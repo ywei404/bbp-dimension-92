@@ -1,0 +1,3 @@
+'BBP.Period.RelativeData.columns' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Period.RelativeData.occurrence' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Period.Family.from_relative_pairs' depends on axioms: [propext, Classical.choice, Quot.sound]

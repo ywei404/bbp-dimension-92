@@ -1,0 +1,4 @@
+'BBP.Seven.z8_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Seven.zr_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Seven.extra1_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Seven.extra2_sum' depends on axioms: [propext, Classical.choice, Quot.sound]

@@ -1,0 +1,3 @@
+'BBP.Prime13.represented_of_row' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Prime13.weighted_in_sineSpace' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Prime13.seventh_cosecants' depends on axioms: [propext, Classical.choice, Quot.sound]

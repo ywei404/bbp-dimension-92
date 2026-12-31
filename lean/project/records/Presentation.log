@@ -1,0 +1,6 @@
+'BBP.Formal94.generated_true' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Formal94.difference_class' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Formal94.principal_input' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Formal94.mix_generated' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Formal94.six_generated' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Formal94.six_zero_classes' depends on axioms: [propext, Classical.choice, Quot.sound]

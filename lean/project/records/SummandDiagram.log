@@ -1,0 +1,4 @@
+'BBP.Summand.Diagram.cup_bijective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Summand.Diagram.forget_bijective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Summand.Diagram.open_bijective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Summand.direct_summand' depends on axioms: [propext, Classical.choice, Quot.sound]

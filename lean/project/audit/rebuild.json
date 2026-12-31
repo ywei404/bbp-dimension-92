@@ -1,0 +1,2315 @@
+[
+  {
+    "module": "SharpBasis",
+    "threads": 2,
+    "seconds": 1900.245,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "AdmitDefs",
+    "threads": 2,
+    "seconds": 133.523,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "AdmitPhase",
+    "threads": 2,
+    "seconds": 7.95,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "Admit",
+    "threads": 2,
+    "seconds": 8.458,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "AdmitTrace",
+    "threads": 2,
+    "seconds": 7.424,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "MixRows",
+    "threads": 2,
+    "seconds": 7.671,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "MixPeriod",
+    "threads": 2,
+    "seconds": 7.283,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "AdmitTable",
+    "threads": 2,
+    "seconds": 9.408,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "AdmitRows",
+    "threads": 2,
+    "seconds": 8.757,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "AdmitBridge",
+    "threads": 2,
+    "seconds": 7.366,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "MixSingle",
+    "threads": 2,
+    "seconds": 7.24,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "MixDet",
+    "threads": 2,
+    "seconds": 7.609,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "MixDyadic",
+    "threads": 2,
+    "seconds": 7.673,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "MixMain",
+    "threads": 2,
+    "seconds": 9.316,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "Section14",
+    "threads": 2,
+    "seconds": 8.166,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "ShortRows",
+    "threads": 2,
+    "seconds": 7.924,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "ShortLog",
+    "threads": 2,
+    "seconds": 9.149,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "ShortCert",
+    "threads": 2,
+    "seconds": 13.151,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "ShortBranch",
+    "threads": 2,
+    "seconds": 10.915,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "ShortSums",
+    "threads": 2,
+    "seconds": 7.687,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "PrincipalData",
+    "threads": 2,
+    "seconds": 8.204,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "Germ",
+    "threads": 2,
+    "seconds": 7.433,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "Regroup",
+    "threads": 4,
+    "seconds": 7.661,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "Catalogue",
+    "threads": 4,
+    "seconds": 7.774,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "Evaluation",
+    "threads": 4,
+    "seconds": 8.141,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "Witness",
+    "threads": 4,
+    "seconds": 8.649,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "Rank94",
+    "threads": 4,
+    "seconds": 9.111,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "Dimension94",
+    "threads": 4,
+    "seconds": 8.088,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "Radices94",
+    "threads": 4,
+    "seconds": 7.598,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "StarIrred",
+    "threads": 4,
+    "seconds": 8.557,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "Padding",
+    "threads": 4,
+    "seconds": 7.056,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "LiftExact",
+    "threads": 4,
+    "seconds": 6.929,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "Presentation",
+    "threads": 4,
+    "seconds": 7.149,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "ClassicalRows",
+    "threads": 4,
+    "seconds": 7.338,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "KernelArray",
+    "threads": 4,
+    "seconds": 7.315,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "KernelBasis",
+    "threads": 4,
+    "seconds": 6.903,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "KernelTests",
+    "threads": 4,
+    "seconds": 7.346,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "KernelValues",
+    "threads": 4,
+    "seconds": 8.044,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "SharpData",
+    "threads": 4,
+    "seconds": 18.219,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "SharpThree",
+    "threads": 4,
+    "seconds": 149.021,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "GroupedRanks21",
+    "threads": 4,
+    "seconds": 98.731,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "GroupedDyadic",
+    "threads": 4,
+    "seconds": 66.738,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "GroupedProjection21A",
+    "threads": 4,
+    "seconds": 939.398,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "GroupedProjection21B",
+    "threads": 4,
+    "seconds": 1576.169,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "GroupedProjection21C",
+    "threads": 4,
+    "seconds": 1706.954,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "GroupedProjection21D",
+    "threads": 4,
+    "seconds": 1253.192,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "GroupedProjection21E",
+    "threads": 4,
+    "seconds": 1579.511,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "GroupedProjection21F",
+    "threads": 4,
+    "seconds": 1271.425,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "GroupedProjection21G",
+    "threads": 4,
+    "seconds": 1967.762,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "ProjectionFamily21",
+    "threads": 4,
+    "seconds": 26.361,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "SharpConclusion",
+    "threads": 4,
+    "seconds": 7.374,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "KernelModel",
+    "threads": 4,
+    "seconds": 7.873,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "KernelBound",
+    "threads": 4,
+    "seconds": 7.431,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "KernelSpan",
+    "threads": 4,
+    "seconds": 7.186,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "KernelRestrict",
+    "threads": 4,
+    "seconds": 7.117,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "Kernel",
+    "threads": 4,
+    "seconds": 6.851,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "GridProjection",
+    "threads": 4,
+    "seconds": 7.077,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "GridReduce",
+    "threads": 4,
+    "seconds": 6.922,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "GridInputs",
+    "threads": 4,
+    "seconds": 6.798,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "GridPeriods",
+    "threads": 4,
+    "seconds": 6.747,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "GridDual",
+    "threads": 4,
+    "seconds": 6.963,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "GridChecks",
+    "threads": 4,
+    "seconds": 10.265,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "GridSeparate",
+    "threads": 4,
+    "seconds": 6.936,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "Primitive15",
+    "threads": 4,
+    "seconds": 7.232,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "Section15",
+    "threads": 4,
+    "seconds": 6.905,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "AdmitDilog",
+    "threads": 4,
+    "seconds": 8.804,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "AdmitAnalytic",
+    "threads": 4,
+    "seconds": 22.066,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "AdmitSums",
+    "threads": 4,
+    "seconds": 26.414,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "BBP1415",
+    "threads": 4,
+    "seconds": 6.857,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "SevenTypes",
+    "threads": 4,
+    "seconds": 7.146,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "SevenPeriod",
+    "threads": 4,
+    "seconds": 7.482,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "CubicBasis",
+    "threads": 4,
+    "seconds": 9.388,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "CubicProjections",
+    "threads": 4,
+    "seconds": 9.993,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "CubicArc",
+    "threads": 4,
+    "seconds": 12.1,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "CubicSeven",
+    "threads": 4,
+    "seconds": 33.491,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "CubicTen",
+    "threads": 4,
+    "seconds": 12.646,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "CubicAttain",
+    "threads": 4,
+    "seconds": 8.204,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "CubicTable",
+    "threads": 4,
+    "seconds": 9.885,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "CubicParallel",
+    "threads": 4,
+    "seconds": 7.419,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "SevenCubic",
+    "threads": 4,
+    "seconds": 7.186,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "CubicAngle",
+    "threads": 4,
+    "seconds": 7.422,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "Coord",
+    "threads": 4,
+    "seconds": 7.514,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "CubicAtoms",
+    "threads": 4,
+    "seconds": 7.215,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "CubicMoments",
+    "threads": 4,
+    "seconds": 7.655,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "CubicKernel",
+    "threads": 4,
+    "seconds": 7.561,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "CubicResidues",
+    "threads": 4,
+    "seconds": 7.255,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "CubicUnpacked",
+    "threads": 4,
+    "seconds": 7.039,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "CubicCertificate",
+    "threads": 4,
+    "seconds": 7.313,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "ZeroFibre",
+    "threads": 4,
+    "seconds": 8.526,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "ZeroBound",
+    "threads": 4,
+    "seconds": 7.461,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "ZeroLarge",
+    "threads": 4,
+    "seconds": 7.401,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "ZeroOrders",
+    "threads": 4,
+    "seconds": 8.042,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "ZeroExclude",
+    "threads": 4,
+    "seconds": 7.287,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "SpectrumCoord",
+    "threads": 4,
+    "seconds": 7.091,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "LogGridTable",
+    "threads": 4,
+    "seconds": 7.063,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "LogGridMaps",
+    "threads": 4,
+    "seconds": 9.287,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "LogGridBound",
+    "threads": 4,
+    "seconds": 6.897,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "ZeroRefine",
+    "threads": 4,
+    "seconds": 11.451,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "Normalize",
+    "threads": 4,
+    "seconds": 6.946,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "CoordProject",
+    "threads": 4,
+    "seconds": 7.22,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "ZeroPad",
+    "threads": 4,
+    "seconds": 6.768,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "CoordPad",
+    "threads": 4,
+    "seconds": 7.004,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "Split",
+    "threads": 4,
+    "seconds": 7.342,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "OddCert",
+    "threads": 4,
+    "seconds": 7.533,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "SevenDual",
+    "threads": 4,
+    "seconds": 8.77,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "SevenDyadic",
+    "threads": 4,
+    "seconds": 7.147,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "LogGridRows",
+    "threads": 4,
+    "seconds": 7.818,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "SevenOther",
+    "threads": 4,
+    "seconds": 8.882,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "LogGridSums",
+    "threads": 4,
+    "seconds": 9.824,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "LogGridSpan",
+    "threads": 4,
+    "seconds": 7.155,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "SevenCover",
+    "threads": 4,
+    "seconds": 6.825,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "SevenCarried",
+    "threads": 4,
+    "seconds": 6.662,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "RationalProjection",
+    "threads": 4,
+    "seconds": 7.003,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "CubicReference",
+    "threads": 4,
+    "seconds": 6.791,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "LogGridCRT",
+    "threads": 4,
+    "seconds": 7.277,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "LogGridBridge",
+    "threads": 4,
+    "seconds": 7.109,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "LogGridAtoms",
+    "threads": 4,
+    "seconds": 9.976,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "LogGridHigh",
+    "threads": 4,
+    "seconds": 12.258,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "LogGridOdd",
+    "threads": 4,
+    "seconds": 6.699,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "LogGridTest",
+    "threads": 4,
+    "seconds": 7.053,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "LogGridLinear",
+    "threads": 4,
+    "seconds": 6.88,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "LogGridIntervals",
+    "threads": 4,
+    "seconds": 47.78,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "LogGridEliminate",
+    "threads": 4,
+    "seconds": 45.127,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "LogGridSigma",
+    "threads": 4,
+    "seconds": 7.03,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "LogGridAction",
+    "threads": 4,
+    "seconds": 7.132,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "LogGridFourier",
+    "threads": 4,
+    "seconds": 6.914,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "LogGridLink",
+    "threads": 4,
+    "seconds": 13.335,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "SevenZero",
+    "threads": 4,
+    "seconds": 7.026,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "SevenPowers",
+    "threads": 4,
+    "seconds": 6.891,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "SevenCert",
+    "threads": 4,
+    "seconds": 6.97,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "SevenEven",
+    "threads": 4,
+    "seconds": 6.887,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "SevenDyadicSpan",
+    "threads": 4,
+    "seconds": 7.052,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "SevenDyadicRat",
+    "threads": 4,
+    "seconds": 7.584,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "SevenLift",
+    "threads": 4,
+    "seconds": 6.983,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "UnitRat",
+    "threads": 4,
+    "seconds": 8.473,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "High",
+    "threads": 4,
+    "seconds": 7.03,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "SevenTheorem",
+    "threads": 4,
+    "seconds": 6.78,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "FullReduction",
+    "threads": 4,
+    "seconds": 7.239,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "Classified",
+    "threads": 4,
+    "seconds": 6.904,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "SevenProfile",
+    "threads": 4,
+    "seconds": 7.354,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "SevenWeights",
+    "threads": 4,
+    "seconds": 6.889,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "SevenMove",
+    "threads": 4,
+    "seconds": 6.968,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "SevenTransport",
+    "threads": 4,
+    "seconds": 6.725,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "Three",
+    "threads": 4,
+    "seconds": 6.805,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "FieldThree",
+    "threads": 4,
+    "seconds": 6.88,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "CoordinatesQ",
+    "threads": 4,
+    "seconds": 7.571,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "UnitSpan",
+    "threads": 4,
+    "seconds": 7.069,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "LogGridTen",
+    "threads": 4,
+    "seconds": 9.811,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "LogGridResidue",
+    "threads": 4,
+    "seconds": 6.961,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "LogGridTransfer",
+    "threads": 4,
+    "seconds": 7.021,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "LogGridExact",
+    "threads": 4,
+    "seconds": 7.378,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "CubicDisc",
+    "threads": 4,
+    "seconds": 7.445,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "CubicBloch",
+    "threads": 4,
+    "seconds": 6.924,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "CubicRoots",
+    "threads": 4,
+    "seconds": 8.372,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "CubicCancel",
+    "threads": 4,
+    "seconds": 7.054,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "CubicOddRows",
+    "threads": 4,
+    "seconds": 10.119,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "CubicPhases",
+    "threads": 4,
+    "seconds": 10.236,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "CubicLanden",
+    "threads": 4,
+    "seconds": 7.131,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "CubicGaussian",
+    "threads": 4,
+    "seconds": 8.488,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "CubicFive",
+    "threads": 4,
+    "seconds": 7.289,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "CubicOddSpan",
+    "threads": 4,
+    "seconds": 6.892,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "Thirteen",
+    "threads": 4,
+    "seconds": 6.791,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "BlockEvaluation",
+    "threads": 4,
+    "seconds": 6.892,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "PaperTest",
+    "threads": 4,
+    "seconds": 6.902,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "BBPSecond",
+    "threads": 4,
+    "seconds": 6.801,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "OrbitBase",
+    "threads": 4,
+    "seconds": 9.364,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "PeriodCoordinates",
+    "threads": 4,
+    "seconds": 7.884,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "OrbitCoordinates",
+    "threads": 4,
+    "seconds": 7.741,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "PeriodMatrix",
+    "threads": 4,
+    "seconds": 7.547,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "PeriodBridge",
+    "threads": 4,
+    "seconds": 7.138,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "PeriodFilter",
+    "threads": 4,
+    "seconds": 10.026,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "PeriodTests",
+    "threads": 4,
+    "seconds": 7.01,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "PeriodNumberField",
+    "threads": 4,
+    "seconds": 6.9,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "PeriodSigned",
+    "threads": 4,
+    "seconds": 6.929,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "PeriodClassification",
+    "threads": 4,
+    "seconds": 6.862,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "OrbitFull",
+    "threads": 4,
+    "seconds": 6.842,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "PeriodPreprint",
+    "threads": 4,
+    "seconds": 6.843,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "PeriodSpan",
+    "threads": 4,
+    "seconds": 7.563,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "SummandExact",
+    "threads": 4,
+    "seconds": 7.135,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "SummandDiagram",
+    "threads": 4,
+    "seconds": 7.067,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "GeoSmooth",
+    "threads": 4,
+    "seconds": 7.861,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "GeoData",
+    "threads": 4,
+    "seconds": 6.788,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "SummandTheory",
+    "threads": 4,
+    "seconds": 7.048,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "SummandStalk",
+    "threads": 4,
+    "seconds": 7.226,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "SummandTransfer",
+    "threads": 4,
+    "seconds": 7.278,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "GeoProducts",
+    "threads": 4,
+    "seconds": 7.192,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "GeoDiscs",
+    "threads": 4,
+    "seconds": 7.071,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "GeoFinal",
+    "threads": 4,
+    "seconds": 7.222,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "SummandComparison",
+    "threads": 4,
+    "seconds": 6.853,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "SummandFiltration",
+    "threads": 4,
+    "seconds": 6.904,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "GeoPoints",
+    "threads": 4,
+    "seconds": 7.389,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "GeoRelative",
+    "threads": 4,
+    "seconds": 7.501,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "OrbitReduction",
+    "threads": 4,
+    "seconds": 6.78,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "OrbitDirect",
+    "threads": 4,
+    "seconds": 7.576,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "OrbitUntwist",
+    "threads": 4,
+    "seconds": 7.113,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "OrbitAmbient",
+    "threads": 4,
+    "seconds": 7.543,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "PeriodGeometry",
+    "threads": 4,
+    "seconds": 7.114,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "PeriodTwoInputs",
+    "threads": 4,
+    "seconds": 6.74,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "SummandRelative",
+    "threads": 4,
+    "seconds": 6.901,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "SummandProduct",
+    "threads": 4,
+    "seconds": 6.86,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "PeriodConcrete",
+    "threads": 4,
+    "seconds": 7.088,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "BBPPeriod",
+    "threads": 4,
+    "seconds": 6.781,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "AbelDefs",
+    "threads": 4,
+    "seconds": 7.158,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "AbelOk",
+    "threads": 4,
+    "seconds": 7.091,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "AbelPeriod",
+    "threads": 4,
+    "seconds": 7.444,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "AbelTrace",
+    "threads": 4,
+    "seconds": 7.56,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "CatalogueAudit",
+    "threads": 4,
+    "seconds": 7.587,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "DegreeAudit",
+    "threads": 4,
+    "seconds": 6.951,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "ForcePlace",
+    "threads": 4,
+    "seconds": 6.945,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "LogLiftField",
+    "threads": 4,
+    "seconds": 7.278,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "LogLiftGroup",
+    "threads": 4,
+    "seconds": 7.354,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "OrderSines",
+    "threads": 4,
+    "seconds": 7.004,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "OrderUpperBase",
+    "threads": 4,
+    "seconds": 22.982,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "PentField",
+    "threads": 4,
+    "seconds": 7.77,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "PentSym",
+    "threads": 4,
+    "seconds": 7.339,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "PlaneFinish",
+    "threads": 4,
+    "seconds": 51.067,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "Section13",
+    "threads": 4,
+    "seconds": 6.872,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "AbelCircle",
+    "threads": 4,
+    "seconds": 7.203,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "AbelDiff",
+    "threads": 4,
+    "seconds": 7.402,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "AbelFirst",
+    "threads": 4,
+    "seconds": 7.179,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "AbelMoments",
+    "threads": 4,
+    "seconds": 7.516,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "AbelP",
+    "threads": 4,
+    "seconds": 46.328,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "ForceGrid",
+    "threads": 4,
+    "seconds": 6.901,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "LogLift",
+    "threads": 4,
+    "seconds": 6.978,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "OrderPositive",
+    "threads": 4,
+    "seconds": 23.52,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "PentRows",
+    "threads": 4,
+    "seconds": 6.796,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "PentTable",
+    "threads": 4,
+    "seconds": 12.196,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "PentWord",
+    "threads": 4,
+    "seconds": 6.867,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "AbelBranch",
+    "threads": 4,
+    "seconds": 8.221,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "AbelCorrection",
+    "threads": 4,
+    "seconds": 6.811,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "AbelEuler",
+    "threads": 4,
+    "seconds": 7.213,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "AbelLiftMoment",
+    "threads": 4,
+    "seconds": 6.953,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "AbelSlope",
+    "threads": 4,
+    "seconds": 7.314,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "AbelStationary",
+    "threads": 4,
+    "seconds": 7.211,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "AbelWeights",
+    "threads": 4,
+    "seconds": 6.924,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "ForceFactor",
+    "threads": 4,
+    "seconds": 6.891,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "ForceSeries",
+    "threads": 4,
+    "seconds": 6.947,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "OrderIff",
+    "threads": 4,
+    "seconds": 7.306,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "PentBalance",
+    "threads": 4,
+    "seconds": 7.019,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "PentLift",
+    "threads": 4,
+    "seconds": 6.939,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "PentSeven",
+    "threads": 4,
+    "seconds": 7.128,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "AbelFinal",
+    "threads": 4,
+    "seconds": 6.876,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "ForceCandidates",
+    "threads": 4,
+    "seconds": 6.757,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "ForceOrbit",
+    "threads": 4,
+    "seconds": 6.955,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "ForceResidue",
+    "threads": 4,
+    "seconds": 7.069,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "ForceTernary",
+    "threads": 4,
+    "seconds": 8.23,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "ForceTwist",
+    "threads": 4,
+    "seconds": 6.949,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "PentApply",
+    "threads": 4,
+    "seconds": 6.959,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "PentConclusion",
+    "threads": 4,
+    "seconds": 6.804,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "PentMembers",
+    "threads": 4,
+    "seconds": 8.45,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "AbelLattice",
+    "threads": 4,
+    "seconds": 7.224,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "ForceDyadic",
+    "threads": 4,
+    "seconds": 8.199,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "ForceFraction",
+    "threads": 4,
+    "seconds": 9.654,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "ForceProjection",
+    "threads": 4,
+    "seconds": 7.22,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "ForceExamples",
+    "threads": 4,
+    "seconds": 7.031,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "ForceComplete",
+    "threads": 4,
+    "seconds": 6.824,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  },
+  {
+    "module": "BBPFinal",
+    "threads": 4,
+    "seconds": 7.235,
+    "sourceMatches": true,
+    "reportNamesMatch": true,
+    "objectMatches": true,
+    "transcriptMatches": true
+  }
+]

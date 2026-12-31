@@ -1,0 +1,3 @@
+'BBP.Zero.Images.exposed2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Zero.Images.exposed3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Zero.Images.exposed5' depends on axioms: [propext, Classical.choice, Quot.sound]

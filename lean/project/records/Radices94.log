@@ -1,0 +1,2 @@
+'BBP.Formal94.prim2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Formal94.prim92' depends on axioms: [propext, Classical.choice, Quot.sound]

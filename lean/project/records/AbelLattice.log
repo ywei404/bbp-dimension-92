@@ -1,0 +1,4 @@
+'BBP.Abel.select_integer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Abel.printed_enclosures' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Abel.compress_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Abel.lattice' depends on axioms: [propext, Classical.choice, Quot.sound]

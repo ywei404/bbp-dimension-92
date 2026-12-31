@@ -1,0 +1,4 @@
+'BBP.Angle.d9_cert' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Angle.d10_cert' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Angle.d9_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Angle.d10_zero' depends on axioms: [propext, Classical.choice, Quot.sound]

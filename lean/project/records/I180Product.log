@@ -1,0 +1,2 @@
+'BBP.I180.productG_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.I180.productG' depends on axioms: [propext, Classical.choice, Quot.sound]

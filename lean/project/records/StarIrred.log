@@ -1,0 +1,3 @@
+'BBP.Formal94.all_twelve_irreducible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Formal94.period_eight_residuals' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Formal94.period_840_samples' depends on axioms: [propext, Classical.choice, Quot.sound]

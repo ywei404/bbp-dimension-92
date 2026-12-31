@@ -1,0 +1,2 @@
+'BBP.Abel.LogLift.powers_torsionFree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Abel.LogLift.exists_lift' depends on axioms: [propext, Classical.choice, Quot.sound]

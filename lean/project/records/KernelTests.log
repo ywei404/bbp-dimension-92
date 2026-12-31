@@ -1,0 +1,3 @@
+'BBP.SmallKernel.coeff8_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.SmallKernel.coeff20_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.SmallKernel.zeroVec_independent' depends on axioms: [propext, Classical.choice, Quot.sound]

@@ -1,0 +1,6 @@
+'BBP.I180.truncation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.I180.log_tail' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.I180.li2_tail' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.I180.tailG' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.I180.tailT' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.I180.realG' depends on axioms: [propext, Classical.choice, Quot.sound]

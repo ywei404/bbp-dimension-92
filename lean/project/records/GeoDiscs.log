@@ -1,0 +1,2 @@
+'BBP.Geometry.local_inverse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Geometry.discs' depends on axioms: [propext, Classical.choice, Quot.sound]

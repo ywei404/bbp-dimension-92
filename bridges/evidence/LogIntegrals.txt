@@ -1,0 +1,6 @@
+'BBP.LogIntegrals.paper_arguments' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.LogIntegrals.full_block' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.LogIntegrals.complex_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.LogIntegrals.integral_Z8' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.LogIntegrals.integral_ZR' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.LogIntegrals.integral_ZI' depends on axioms: [propext, Classical.choice, Quot.sound]

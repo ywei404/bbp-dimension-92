@@ -1,0 +1,3 @@
+'BBP.Pent.row_direct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Pent.apply_all' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Pent.simultaneous' depends on axioms: [propext, Classical.choice, Quot.sound]

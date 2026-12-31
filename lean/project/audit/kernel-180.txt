@@ -1,0 +1,48 @@
+PASS I180Defs 7
+PASS I180Calc 32
+PASS I180EmbedDefs 5
+PASS I180Embed 15
+PASS I180Mach 22
+PASS I180Numbers 18
+PASS I180Pair 22
+PASS I180Product 5
+PASS I180Tail 15
+PASS I180Transfer 14
+PASS I180Select 16
+PASS I180Evaluation 8
+PASS I180Bounds 5
+PASS I180Final 6
+PASS I180All 0
+Kernel replay passed for 15 modules and 190 constant entries.
+USES BBP.I180.selected_values
+USES BBP.I180.select180
+USES BBP.I180.lattice180
+USES BBP.Pent.certificate34
+USES BBP.I180.productG
+USES BBP.I180.G_interval
+USES BBP.I180.T_intervals
+USES BBP.I180.tailG
+USES BBP.I180.tailT
+USES BBP.I180.evalG180
+USES BBP.I180.evalT180
+USES BBP.I180.finiteChecks
+USES BBP.I180.pair_eval
+USES BBP.I180.pi_bounds
+USES BBP.I180.machin
+USES BBP.I180.real_bound
+USES BBP.I180.pair_bound
+EXCLUDES BBP.Abel.exact_values
+EXCLUDES BBP.Abel.printed_enclosures
+EXCLUDES BBP.Abel.first_moment
+EXCLUDES BBP.Abel.third_moment
+EXCLUDES BBP.Abel.real_moment
+EXCLUDES BBP.Abel.exp_moment
+EXCLUDES BBP.Abel.select_integer
+EXCLUDES BBP.Abel.lattice
+EXCLUDES BBP.Evaluations.Nine.both9
+EXCLUDES BBP.Evaluations.d9_sum
+EXCLUDES BBP.Evaluations.d10_sum
+EXCLUDES sorryAx
+EXCLUDES Lean.ofReduceBool
+EXCLUDES Lean.ofReduceNat
+PASS independent interval proof

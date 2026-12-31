@@ -1,0 +1,2 @@
+'BBP.Pairs.trace_init' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Pairs.trace_step' depends on axioms: [propext, Classical.choice, Quot.sound]

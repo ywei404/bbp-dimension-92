@@ -1,0 +1,3 @@
+'BBP.Second.Part.normalized' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Second.Part.coord' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Second.rational_necessity' depends on axioms: [propext, Classical.choice, Quot.sound]

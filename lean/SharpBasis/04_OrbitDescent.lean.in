@@ -1,0 +1,4229 @@
+-- BakerBridge.lean
+namespace BBP.Coordinates
+
+theorem baker_verified : BakerIndependence := by
+  intro K hK ι _ L alg hind
+  rw [Fintype.linearIndependent_iff]
+  intro g hg i
+  have h : (0 : ℂ) + ∑ j, (g j : ℂ) * L j = 0 := by
+    rw [zero_add]
+    exact hg
+  have hi := (Transcendental.baker (β := fun j => (g j : ℂ)) alg hind isAlgebraic_zero
+    (fun j => hK (g j)) h).2 i
+  exact Subtype.ext hi
+
+#print axioms baker_verified
+end BBP.Coordinates
+
+-- Fourier.lean
+/-!
+The rational-product step after the orbit trace. The logarithms in L
+retain their given branches. Fourier inversion is applied to the
+coefficients only, after subtracting a common rational expansion.
+-/
+noncomputable section
+namespace BBP.Prime13
+open BBP.Coordinates Polynomial
+set_option maxHeartbeats 1800000
+
+private def algCoeffs : Subfield ℂ where
+  carrier := {z | IsAlgebraic ℚ z}
+  zero_mem' := isAlgebraic_zero
+  one_mem' := isAlgebraic_one
+  add_mem' := fun hx hy => IsAlgebraic.add hx hy
+  neg_mem' := fun hx => IsAlgebraic.neg hx
+  mul_mem' := fun hx hy => IsAlgebraic.mul hx hy
+  inv_mem' := fun _ hx => IsAlgebraic.inv hx
+
+variable {p : ℕ} [hP : Fact p.Prime] {q : ℂ}
+
+private theorem twist_frequency (hq : IsPrimitiveRoot q p) {k : ℕ}
+    (hk : k < p) (hk0 : k ≠ 0) : ∃ σ : ℂ ≃ₐ[ℚ] ℂ, σ q = q^k := by
+  have hp := hP.out.pos
+  have : NeZero (p : ℚ) := ⟨by positivity⟩
+  have : NeZero (p : ℂ) := ⟨by positivity⟩
+  have hi := cyclotomic.irreducible_rat hp
+  have root {z : ℂ} (hz : IsPrimitiveRoot z p) : aeval z (cyclotomic p ℚ) = 0 := by
+    rw [hz.minpoly_eq_cyclotomic_of_irreducible (K := ℚ) hi]
+    exact minpoly.aeval ℚ z
+  have hc := (hP.out.coprime_iff_not_dvd.mpr (Nat.not_dvd_of_pos_of_lt (by omega) hk)).symm
+  exact BBP.Stage.roots_conjugate (cyclotomic.monic p ℚ) hi (root hq)
+    (root (hq.pow_of_coprime k hc))
+
+/-- A prime-length transform vanishing at one primitive frequency
+vanishes at every nonconstant frequency, by Baker transport. -/
+theorem frequency_zero (baker : BakerIndependence) (hq : IsPrimitiveRoot q p)
+    (M : Fin p → ℂ) (ha : ∀ i, IsAlgebraic ℚ (Complex.exp (M i)))
+    (h : (∑ j : Fin p, q^j.val * M j) = 0)
+    (k : ℕ) (hk : k < p) (hk0 : k ≠ 0) :
+    (∑ j : Fin p, (q^j.val)^k * M j) = 0 := by
+  obtain ⟨σ,hσ⟩ := twist_frequency hq hk hk0
+  have hqa := (hq.isIntegral hP.out.pos).tower_top (A := ℚ) |>.isAlgebraic
+  let f : algCoeffs →ₗ[ℚ] ℂ :=
+    { toFun := fun r => σ (r:ℂ)
+      map_add' := by intros; simp
+      map_smul' := by intro r b; simp [Algebra.smul_def] }
+  let a := fun j : Fin p => (⟨q^j.val,hqa.pow _⟩ : algCoeffs)
+  have ht := transport baker (K := algCoeffs) (fun x => x.2) M ha Finset.univ a f h
+  have eq (i : Fin p) : f (a i) = (q^i.val)^k := by
+    change σ (q^i.val) = _
+    rw [_root_.map_pow,hσ,← pow_mul,← pow_mul,Nat.mul_comm]
+  simpa only [eq] using ht
+
+theorem fourier_constant (baker : BakerIndependence) (hq : IsPrimitiveRoot q p)
+    (M : Fin p → ℂ) (ha : ∀ i, IsAlgebraic ℚ (Complex.exp (M i)))
+    (h : (∑ j : Fin p, q^j.val * M j) = 0) (i j : Fin p) : M i = M j := by
+  have hp := hP.out.pos
+  have H (r : Fin p) : (p:ℂ) * M r = ∑ l, M l := by
+    calc
+      _ = ∑ l : Fin p, (∑ k ∈ Finset.range p, (q^l.val / q^r.val)^k) * M l := by
+        simp only [BBP.Analytic.orthogonality hp hq, Nat.mod_eq_of_lt (Fin.isLt _),
+          Fin.val_inj, ite_mul, zero_mul, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+      _ = ∑ k ∈ Finset.range p, ∑ l : Fin p, (q^l.val / q^r.val)^k * M l := by
+        simp only [Finset.sum_mul]
+        rw [Finset.sum_comm]
+      _ = _ := by
+        rw [Finset.sum_eq_single_of_mem 0 (Finset.mem_range.mpr hp)]
+        · simp
+        · intro k hk hk0
+          have hz := frequency_zero baker hq M ha h k (Finset.mem_range.mp hk) hk0
+          simp only [div_pow, div_mul_eq_mul_div, ← Finset.sum_div, hz, zero_div]
+  exact mul_left_cancel₀ (by positivity : (p:ℂ) ≠ 0) ((H i).trans (H j).symm)
+
+/-- The common denominator is cleared *before* exponentiation.
+No equality involving the principal logarithm of a product is required. -/
+theorem equal_vertex_powers (baker : BakerIndependence) (hq : IsPrimitiveRoot q p)
+    (L : Fin p → ℂ) (ha : ∀ i, IsAlgebraic ℚ (Complex.exp (L i)))
+    (t : Fin p → ℚ)
+    (h : (∑ j : Fin p, q^j.val * L j) =
+      (∑ j : Fin p, q^j.val * (t j:ℂ)) * (Real.pi * Complex.I)) :
+    ∃ d : ℕ, 0 < d ∧ ∀ i j, Complex.exp (L i) ^ d = Complex.exp (L j) ^ d := by
+  obtain ⟨m,hm,e,he⟩ := clearIntegers t
+  have hc (i : Fin p) : (e i : ℂ) = (m:ℂ) * (t i:ℂ) := by exact_mod_cast he i
+  let M := fun i => (m:ℂ) * L i - (e i:ℂ) * (Real.pi * Complex.I)
+  have h0 : (∑ j : Fin p, q^j.val * M j) = 0 := by
+    unfold M
+    simp only [hc, mul_sub, Finset.sum_sub_distrib]
+    have h1 (j : Fin p) : q^j.val * ((m:ℂ) * L j) = m * (q^j.val * L j) := by ring
+    have h2 (j : Fin p) : q^j.val * ((m:ℂ) * (t j:ℂ) * (Real.pi * Complex.I)) =
+        m * (q^j.val * (t j:ℂ)) * (Real.pi * Complex.I) := by ring
+    simp only [h1,h2,← Finset.mul_sum,← Finset.sum_mul,h]
+    ring
+  have hM (i : Fin p) :
+      Complex.exp (M i) = Complex.exp (L i)^m / (-1:ℂ)^(e i) := by
+    rw [show M i = _ - _ from rfl, Complex.exp_sub, Complex.exp_natCast_mul,
+      Complex.exp_intCast_mul, Complex.exp_pi_mul_I]
+  have alg (i : Fin p) : IsAlgebraic ℚ (Complex.exp (M i)) := by
+    rw [hM]
+    change _ ∈ algCoeffs
+    exact algCoeffs.div_mem (algCoeffs.pow_mem (ha i) m)
+      (algCoeffs.zpow_mem (algCoeffs.neg_mem algCoeffs.one_mem) _)
+  have sq (i : Fin p) : Complex.exp (M i) ^ 2 = Complex.exp (L i) ^ (m*2) := by
+    rw [hM, div_pow, ← zpow_natCast ((-1:ℂ) ^ e i), ← zpow_mul, mul_comm (e i), zpow_mul]
+    norm_num [pow_mul]
+  refine ⟨m*2,by omega,?_⟩
+  intro i j
+  rw [← sq i, ← sq j, fourier_constant baker hq M alg h0 i j]
+
+#print axioms frequency_zero
+#print axioms fourier_constant
+#print axioms equal_vertex_powers
+
+end BBP.Prime13
+end
+
+-- Radical.lean
+/-! The fixed part of a radical extension and its monomial eigenvectors. -/
+noncomputable section
+namespace BBP.Prime13
+open Polynomial
+set_option maxHeartbeats 1400000
+
+variable {p : ℕ} [Fact p.Prime] {x ζ : ℂ}
+
+private theorem orbit_power (σ : ℂ ≃ₐ[ℚ] ℂ) {w r : ℂ}
+    (hw : σ w = r * w) (hr : σ r = r) (i : ℕ) :
+    (σ ^ i) w = r ^ i * w := by
+  induction i with
+  | zero => simp
+  | succ i ih =>
+    rw [pow_succ' σ, AlgEquiv.mul_apply, ih, map_mul, map_pow, hr, hw, pow_succ, mul_assoc]
+
+private theorem as_polynomial (hxp : ∃ c : ℚ, x ^ p = c) {w : ℂ}
+    (hw : w ∈ IntermediateField.adjoin ℚ ({x} : Set ℂ)) :
+    ∃ P : Polynomial ℚ, aeval x P = w := by
+  obtain ⟨c, hc⟩ := hxp
+  have hi : IsIntegral ℚ x :=
+    ⟨X ^ p - C c, monic_X_pow_sub_C c (Fact.out : p.Prime).ne_zero, by simp [hc]⟩
+  change w ∈ (IntermediateField.adjoin ℚ ({x} : Set ℂ)).toSubalgebra at hw
+  rw [IntermediateField.adjoin_simple_toSubalgebra_of_isAlgebraic hi.isAlgebraic,
+    Algebra.adjoin_singleton_eq_range_aeval] at hw
+  exact hw
+
+omit [Fact p.Prime] in
+private theorem orbit_sum (σ : ℂ ≃ₐ[ℚ] ℂ) (hx : σ x = ζ*x) (hz : σ ζ = ζ)
+    (hp : IsPrimitiveRoot ζ p) (hxp : ∃ c : ℚ, x ^ p = c) (P : Polynomial ℚ) :
+    ∃ c : ℚ, ∑ i ∈ Finset.range p, (σ ^ i) (aeval x P) = c := by
+  obtain ⟨c, hc⟩ := hxp
+  induction P using Polynomial.induction_on' with
+  | add A B hA hB =>
+    obtain ⟨a, ha⟩ := hA
+    obtain ⟨b, hb⟩ := hB
+    exact ⟨a + b, by simp only [map_add, Finset.sum_add_distrib, ha, hb, Rat.cast_add]⟩
+  | monomial n q =>
+    have hterm (i : ℕ) : (σ ^ i) (aeval x (monomial n q)) =
+        (q : ℂ) * x ^ n * (ζ ^ n) ^ i := by
+      rw [← C_mul_X_pow_eq_monomial, map_mul, map_pow, aeval_C, aeval_X,
+        map_mul, map_pow, orbit_power σ hx hz, mul_pow, ← pow_mul, Nat.mul_comm i, pow_mul]
+      simp
+      ring
+    simp only [hterm, ← Finset.mul_sum]
+    by_cases hn : ζ ^ n = 1
+    · obtain ⟨k, hk⟩ := hp.dvd_of_pow_eq_one n hn
+      refine ⟨q * c ^ k * p, ?_⟩
+      rw [hn, hk, pow_mul, hc]
+      simp
+    · have hg : ∑ i ∈ Finset.range p, (ζ ^ n) ^ i = 0 := by
+        apply (mul_eq_zero.mp (show (∑ i ∈ Finset.range p, (ζ ^ n) ^ i) *
+            (ζ ^ n - 1) = 0 by
+          rw [geom_sum_mul, ← pow_mul, Nat.mul_comm n, pow_mul, hp.pow_eq_one, one_pow,
+            sub_self])).resolve_right
+        exact sub_ne_zero.mpr hn
+      exact ⟨0, by rw [hg, mul_zero, Rat.cast_zero]⟩
+
+/-- An element of the rational radical field fixed by the twist is rational. -/
+theorem fixed_rational (σ : ℂ ≃ₐ[ℚ] ℂ) (hx : σ x = ζ*x) (hz : σ ζ = ζ)
+    (hp : IsPrimitiveRoot ζ p) (hxp : ∃ c : ℚ, x ^ p = c) {w : ℂ}
+    (hw : w ∈ IntermediateField.adjoin ℚ ({x} : Set ℂ)) (hs : σ w = w) :
+    ∃ c : ℚ, w = c := by
+  obtain ⟨P, hP⟩ := as_polynomial hxp hw
+  obtain ⟨q, hq⟩ := orbit_sum σ hx hz hp hxp P
+  have hfix (i : ℕ) : (σ ^ i) w = w := by
+    simpa using orbit_power σ (r := 1) (by simpa using hs : σ w = 1 * w) (map_one σ) i
+  have he : (p : ℂ) * w = q := by simpa [hP, hfix] using hq
+  refine ⟨q / p, ?_⟩
+  have hn : (p : ℂ) ≠ 0 := by exact_mod_cast (Fact.out : p.Prime).ne_zero
+  rw [Rat.cast_div, Rat.cast_natCast, eq_div_iff hn, mul_comm, he]
+
+private theorem orbit_close (σ : ℂ ≃ₐ[ℚ] ℂ) (hx : σ x = ζ*x) (hz : σ ζ = ζ)
+    (hp : IsPrimitiveRoot ζ p) (hxp : ∃ c : ℚ, x ^ p = c) {w : ℂ}
+    (hw : w ∈ IntermediateField.adjoin ℚ ({x} : Set ℂ)) :
+    (σ ^ p) w = w := by
+  obtain ⟨P, rfl⟩ := as_polynomial hxp hw
+  clear hw
+  have he : (σ ^ p) x = x := by rw [orbit_power σ hx hz, hp.pow_eq_one, one_mul]
+  induction P using Polynomial.induction_on' with
+  | add A B hA hB => rw [map_add, map_add, hA, hB]
+  | monomial n q =>
+    rw [← C_mul_X_pow_eq_monomial]
+    rw [map_mul, map_pow, aeval_C, aeval_X, map_mul, map_pow, he,
+      AlgEquiv.commutes]
+
+/-- Iterating in pairs makes the triangular exponent an explicit multiple
+of p. Hence no valuation or norm calculation is needed to divide the relation. -/
+private theorem ratio_power (σ : ℂ ≃ₐ[ℚ] ℂ) (hz : σ ζ = ζ)
+    (hp : IsPrimitiveRoot ζ p) (ho : Odd p) (z : ℂ) (hne : z ≠ 0)
+    (hc : (σ ^ p) z = z) (hr : σ ((σ z / z) ^ p) = (σ z / z) ^ p) :
+    (σ z / z) ^ p = 1 := by
+  let r := σ z / z
+  have hn : r ≠ 0 := div_ne_zero ((map_ne_zero_iff σ σ.injective).mpr hne) hne
+  have hs : σ z = z * r := by rw [mul_comm]; exact (div_mul_cancel₀ _ hne).symm
+  have hq : (σ r / r) ^ p = 1 := by
+    rw [div_pow, ← map_pow, show σ (r ^ p) = r ^ p from hr, div_self (pow_ne_zero _ hn)]
+  obtain ⟨j, _, hj⟩ := hp.eq_pow_of_pow_eq_one hq
+  let t := ζ ^ j
+  have hrt : σ r = r * t := by rw [mul_comm]; exact (div_eq_iff hn).mp hj.symm
+  have ht : σ t = t := by simp [t, hz]
+  have ht1 : t ^ p = 1 := by rw [show t = σ r / r from hj]; exact hq
+  have hit (k : ℕ) : (σ ^ (2*k+1)) z =
+      z * r ^ (2*k+1) * t ^ (k * (2*k+1)) := by
+    induction k with
+    | zero => simp [hs]
+    | succ k ih =>
+      rw [show 2 * (k+1) + 1 = 2*k + 1 + 1 + 1 by omega, pow_succ' σ, pow_succ' σ,
+        AlgEquiv.mul_apply, AlgEquiv.mul_apply, ih]
+      simp only [map_mul, map_pow, hs, hrt, ht]
+      ring
+  obtain ⟨k, hk⟩ := ho
+  have he := hit k
+  rw [← hk, hc, Nat.mul_comm k, pow_mul, ht1, one_pow, mul_one] at he
+  exact mul_left_cancel₀ hne (he.symm.trans (mul_one z).symm)
+
+theorem monomial_root (σ : ℂ ≃ₐ[ℚ] ℂ) (hx : σ x = ζ*x) (hz : σ ζ = ζ)
+    (hp : IsPrimitiveRoot ζ p) (ho : Odd p) (hxp : ∃ c : ℚ, x ^ p = c)
+    (hn : x ≠ 0) {z : ℂ} (hZ : z ∈ IntermediateField.adjoin ℚ ({x} : Set ℂ))
+    (hne : z ≠ 0) (c : ℚ) (J : ℤ) (he : z ^ p = c * x ^ J) :
+    ∃ q : ℚ, ∃ k : ℤ, z = q * x ^ k := by
+  have hratio : (σ z / z) ^ p = ζ ^ J := by
+    rw [div_pow, ← map_pow, div_eq_iff (pow_ne_zero _ hne), he, map_mul,
+      map_ratCast, map_zpow₀, hx, mul_zpow]
+    ring
+  have hfix : σ ((σ z / z) ^ p) = (σ z / z) ^ p := by rw [hratio, map_zpow₀, hz]
+  have hr := ratio_power σ hz hp ho z hne (orbit_close σ hx hz hp hxp hZ) hfix
+  obtain ⟨k, _, hk⟩ := hp.eq_pow_of_pow_eq_one hr
+  have hs : σ z = ζ ^ k * z := (div_eq_iff hne).mp hk.symm
+  have h₁ : σ (z / x ^ k) = z / x ^ k := by
+    rw [map_div₀, map_pow, hx, hs, mul_pow, mul_div_mul_left _ _ (pow_ne_zero _ (hp.ne_zero
+      (Fact.out : p.Prime).ne_zero))]
+  have h₂ : z / x ^ k ∈ IntermediateField.adjoin ℚ ({x} : Set ℂ) :=
+    div_mem hZ (pow_mem (IntermediateField.mem_adjoin_simple_self ℚ x) _)
+  obtain ⟨q, hq⟩ := fixed_rational σ hx hz hp hxp h₂ h₁
+  exact ⟨q, k, by rw [zpow_natCast]; exact (div_eq_iff (pow_ne_zero _ hn)).mp hq⟩
+
+/-- Divide out common factors p until at least one exponent survives.
+One nonzero starting coordinate suffices as the decreasing measure. -/
+theorem primitive_relation {ι : Type*} [Fintype ι] (σ : ℂ ≃ₐ[ℚ] ℂ)
+    (hx : σ x = ζ*x) (hz : σ ζ = ζ) (hp : IsPrimitiveRoot ζ p)
+    (ho : Odd p) (hxp : ∃ c : ℚ, x ^ p = c) (hn : x ≠ 0)
+    (A : ι → ℂ) (ha : ∀ i, A i ≠ 0)
+    (hA : ∀ i, A i ∈ IntermediateField.adjoin ℚ ({x} : Set ℂ))
+    (e : ι → ℤ) (hne : ∃ i, e i ≠ 0)
+    (c : ℚ) (J : ℤ) (h : (∏ i, A i ^ e i) = c * x ^ J) :
+    ∃ d : ι → ℤ, (∃ j, ¬ (p : ℤ) ∣ d j) ∧
+      ∃ q : ℚ, ∃ k : ℤ, (∏ i, A i ^ d i) = q * x ^ k := by
+  obtain ⟨i, hi⟩ := hne
+  generalize hy : (e i).natAbs = n
+  induction n using Nat.strong_induction_on generalizing e c J with
+  | ind n ih =>
+    by_cases hex : ∃ j, ¬ (p : ℤ) ∣ e j
+    · exact ⟨e, hex, c, J, h⟩
+    push Not at hex
+    choose d hd using hex
+    have hdi : d i ≠ 0 := by intro he; exact hi (by rw [hd, he, mul_zero])
+    have hsmall : (d i).natAbs < n := by
+      rw [← hy, hd, Int.natAbs_mul, Int.natAbs_natCast]
+      exact lt_mul_of_one_lt_left (Int.natAbs_pos.mpr hdi) (Fact.out : p.Prime).one_lt
+    have hmem : (∏ j, A j ^ d j) ∈ IntermediateField.adjoin ℚ ({x} : Set ℂ) :=
+      prod_mem fun j _ => zpow_mem (hA j) _
+    have hz0 : (∏ j, A j ^ d j) ≠ 0 :=
+      Finset.prod_ne_zero_iff.mpr fun j _ => zpow_ne_zero _ (ha j)
+    have heq : (∏ j, A j ^ d j) ^ p = c * x ^ J := by
+      rw [← h, ← Finset.prod_pow]
+      refine Finset.prod_congr rfl fun j _ => ?_
+      rw [hd, mul_comm, zpow_mul, zpow_natCast]
+    obtain ⟨q, k, hq⟩ := monomial_root σ hx hz hp ho hxp hn hmem hz0 c J heq
+    exact ih _ hsmall d q k hq hdi rfl
+
+#print axioms primitive_relation
+#print axioms fixed_rational
+#print axioms monomial_root
+end BBP.Prime13
+end
+
+-- RationalProduct.lean
+/-! Recover a rational relation from the Fourier identity without
+changing any branch. No restriction is imposed on the number of factors. -/
+noncomputable section
+namespace BBP.Prime13
+open BBP.Coordinates Polynomial
+open scoped ComplexConjugate
+set_option maxHeartbeats 2400000
+
+variable {p : ℕ} [hP : Fact p.Prime] {x ζ q : ℂ} {ι : Type} [Fintype ι]
+
+private theorem rational_eval (x : ℂ) (P : ℚ[X]) :
+    aeval x P ∈ IntermediateField.adjoin ℚ ({x} : Set ℂ) := by
+  have hm : x ∈ IntermediateField.adjoin ℚ ({x} : Set ℂ) :=
+    IntermediateField.subset_adjoin ℚ _ (by simp)
+  induction P using Polynomial.induction_on' with
+  | add A B hA hB => rw [_root_.map_add]; exact add_mem hA hB
+  | monomial n r =>
+    rw [← C_mul_X_pow_eq_monomial, _root_.map_mul, _root_.map_pow, aeval_C, aeval_X]
+    exact mul_mem (IntermediateField.algebraMap_mem _ _) (pow_mem hm n)
+
+private theorem map_eval (σ : ℂ ≃ₐ[ℚ] ℂ) (x : ℂ) (P : ℚ[X]) :
+    σ (aeval x P) = aeval (σ x) P := by
+  induction P using Polynomial.induction_on' with
+  | add A B hA hB => simp only [_root_.map_add,hA,hB]
+  | monomial n r =>
+    rw [← C_mul_X_pow_eq_monomial]
+    simp
+
+/-- L records a sum of the logarithms of the original linear factors.
+Its exponential at each vertex is the orbit product. -/
+theorem rational_product (baker : BakerIndependence)
+    (ho : Odd p) (hz : IsPrimitiveRoot ζ p) (hq : IsPrimitiveRoot q p)
+    (hx : x^p = ((2:ℂ)^((p+1)/2))⁻¹) (hr : conj x = x)
+    (P : ι → ℚ[X]) (e : ι → ℤ) (hne : ∃ i, e i ≠ 0)
+    (L : Fin p → ℂ) (ha : ∀ j, IsAlgebraic ℚ (Complex.exp (L j)))
+    (hL : ∀ j, Complex.exp (L j) = ∏ i, aeval (ζ^j.val*x) (P i) ^ e i)
+    (t : Fin p → ℚ)
+    (h : (∑ j : Fin p, q^j.val * L j) =
+      (∑ j : Fin p, q^j.val * (t j:ℂ)) * (Real.pi * Complex.I)) :
+    ∃ E : ι → ℤ, (∃ i, E i ≠ 0) ∧ ∃ c : ℚ, c ≠ 0 ∧
+      ∏ i, aeval x (P i) ^ E i = (c : ℂ) := by
+  obtain ⟨d,hd,he⟩ := equal_vertex_powers baker hq L ha t h
+  obtain ⟨σ,hσ,hfix⟩ := dyadic_twist ho hz hx hr
+  let E := fun i => e i * (d:ℤ)
+  let Z : ℂ → ℂ := fun y => ∏ i, aeval y (P i) ^ E i
+  have hZ (j : Fin p) : Complex.exp (L j)^d = Z (ζ^j.val*x) := by
+    rw [hL, ← Finset.prod_pow]
+    refine Finset.prod_congr rfl (fun i _ => ?_)
+    rw [show E i = e i * (d:ℤ) from rfl, zpow_mul, zpow_natCast]
+  let j₀ : Fin p := ⟨0,hP.out.pos⟩
+  let j₁ : Fin p := ⟨1,hP.out.one_lt⟩
+  have h0 : Complex.exp (L j₀)^d = Z x := by simpa [j₀] using hZ j₀
+  have h1 : Complex.exp (L j₁)^d = Z (ζ*x) := by simpa [j₁] using hZ j₁
+  have hσZ : σ (Z x) = Z x := by
+    have hh : σ (Z x) = Z (ζ*x) := by
+      unfold Z
+      simp only [map_prod, map_zpow₀, map_eval, hσ]
+    exact hh.trans (h1.symm.trans ((he _ _).trans h0))
+  have hxp : ∃ r : ℚ, x^p = r := ⟨((2 : ℚ)^((p+1)/2))⁻¹, by push_cast; exact hx⟩
+  have hmem : Z x ∈ IntermediateField.adjoin ℚ ({x} : Set ℂ) := by
+    apply prod_mem
+    intro i _
+    exact zpow_mem (rational_eval x (P i)) _
+  obtain ⟨c,hc⟩ := fixed_rational σ hσ hfix hz hxp hmem hσZ
+  obtain ⟨i,hi⟩ := hne
+  refine ⟨E,⟨i, mul_ne_zero hi (by exact_mod_cast hd.ne')⟩, c, ?_, hc⟩
+  rintro rfl
+  rw [Rat.cast_zero] at hc
+  exact pow_ne_zero d (Complex.exp_ne_zero (L j₀)) (h0.trans hc)
+
+
+/-- Use the twisted radical to remove every common power of p in
+the exponents. A monomial is allowed on the right after this step. -/
+theorem primitive_fourier_product (baker : BakerIndependence)
+    (ho : Odd p) (hz : IsPrimitiveRoot ζ p) (hq : IsPrimitiveRoot q p)
+    (hx : x^p = ((2:ℂ)^((p+1)/2))⁻¹) (hr : conj x = x)
+    (P : ι → ℚ[X]) (hn : ∀ i, aeval x (P i) ≠ 0)
+    (e : ι → ℤ) (hne : ∃ i, e i ≠ 0)
+    (L : Fin p → ℂ) (ha : ∀ j, IsAlgebraic ℚ (Complex.exp (L j)))
+    (hL : ∀ j, Complex.exp (L j) = ∏ i, aeval (ζ^j.val*x) (P i) ^ e i)
+    (t : Fin p → ℚ)
+    (h : (∑ j : Fin p, q^j.val * L j) =
+      (∑ j : Fin p, q^j.val * (t j:ℂ)) * (Real.pi * Complex.I)) :
+    ∃ d : ι → ℤ, (∃ i, ¬ (p : ℤ) ∣ d i) ∧
+      ∃ c : ℚ, ∃ J : ℤ, (∏ i, aeval x (P i) ^ d i) = c * x ^ J := by
+  obtain ⟨E,hE,c,_,he⟩ := rational_product baker ho hz hq hx hr P e hne L ha hL t h
+  obtain ⟨σ,hσ,hfix⟩ := dyadic_twist ho hz hx hr
+  have hx0 : x ≠ 0 := by
+    rintro rfl
+    rw [zero_pow hP.out.ne_zero] at hx
+    exact (by norm_num : ((2:ℂ)^((p+1)/2))⁻¹ ≠ 0) hx.symm
+  have hxp : ∃ r : ℚ, x^p = r := ⟨((2 : ℚ)^((p+1)/2))⁻¹, by push_cast; exact hx⟩
+  exact primitive_relation σ hσ hfix hz ho hxp hx0 (fun i => aeval x (P i)) hn
+    (fun i => rational_eval x (P i)) E hE c 0 (by simpa using he)
+
+#print axioms primitive_fourier_product
+
+#print axioms rational_product
+end BBP.Prime13
+end
+
+-- TraceData.lean
+/-! Fourier inversion from an orbit description of the traced weights.
+The data below concern algebraic numbers, a rational-linear map, and
+finite sets. The equality of the logarithmic sums is proved from HasSum. -/
+noncomputable section
+namespace BBP.Prime13
+open BBP.Coordinates BBP.Transform Polynomial
+open scoped ComplexConjugate
+set_option maxHeartbeats 2200000
+set_option maxRecDepth 8192
+variable {p N : ℕ} {q : ℂ}
+
+/-- Expansion in the powers of any chosen primitive pth root. -/
+theorem sine_expansion (hp : 0 < p) (hq : IsPrimitiveRoot q p)
+    {W : ℝ} (hw : W ∈ sineSpace p) :
+    ∃ t : Fin p → ℚ, (W:ℂ)/Complex.I = ∑ j, q^j.val * (t j:ℂ) := by
+  have : NeZero p := ⟨hp.ne'⟩
+  have one {z : ℂ} (hz : z^p = 1) :
+      ∃ t : Fin p → ℚ, z = ∑ j, q^j.val * (t j:ℂ) := by
+    obtain ⟨k,hk,he⟩ := hq.eq_pow_of_pow_eq_one hz
+    refine ⟨fun j => if j = ⟨k,hk⟩ then 1 else 0,?_⟩
+    rw [Finset.sum_eq_single_of_mem (⟨k,hk⟩ : Fin p) (Finset.mem_univ _)]
+    · simpa using he.symm
+    · intro i _ hn
+      simp [hn]
+  unfold sineSpace at hw
+  induction hw using Submodule.span_induction with
+  | zero => exact ⟨fun _ => 0, by simp⟩
+  | add x y _ _ hx hy =>
+    obtain ⟨r,hr⟩ := hx
+    obtain ⟨s,hs⟩ := hy
+    exact ⟨fun j => r j + s j,by simp [Complex.ofReal_add,add_div,hr,hs,mul_add,Finset.sum_add_distrib]⟩
+  | smul a x _ hx =>
+    obtain ⟨r,hr⟩ := hx
+    refine ⟨fun j => a * r j,?_⟩
+    rw [Rat.smul_def,Complex.ofReal_mul,Complex.ofReal_ratCast,mul_div_assoc,hr,Finset.mul_sum]
+    exact Finset.sum_congr rfl (fun j _ => by push_cast; ring)
+  | mem x hx =>
+    obtain ⟨j,_,_,rfl⟩ := hx
+    let θ := ((2*Real.pi*j/p : ℝ):ℂ)
+    let z := Complex.exp (θ * Complex.I)
+    have he : (p:ℂ) * (θ * Complex.I) = (j:ℂ) * (2*Real.pi*Complex.I) := by
+      unfold θ
+      push_cast
+      field_simp
+    have hz : z^p = 1 := by
+      unfold z
+      rw [← Complex.exp_natCast_mul,he,Complex.exp_natCast_mul,Complex.exp_two_pi_mul_I,one_pow]
+    obtain ⟨r,hr⟩ := one hz
+    obtain ⟨s,hs⟩ := one (z := z⁻¹) (by rw [inv_pow,hz,inv_one])
+    refine ⟨fun i => (s i - r i)/2,?_⟩
+    have hu : (Real.sin (2*Real.pi*j/p):ℂ) / Complex.I = (z⁻¹-z)/2 := by
+      rw [Complex.ofReal_sin]
+      change Complex.sin θ / Complex.I = _
+      unfold z
+      rw [← Complex.exp_neg,← neg_mul,Complex.exp_mul_I,Complex.exp_mul_I,
+        Complex.cos_neg,Complex.sin_neg,Complex.div_I]
+      ring
+    rw [hu,hs,hr,← Finset.sum_sub_distrib,Finset.sum_div]
+    exact Finset.sum_congr rfl (fun i _ => by push_cast; ring)
+
+variable {ι : Type} [Fintype ι]
+
+/-- These are the algebraic data needed from the trace. The preimages
+s i j specify which logarithms enter each orbit at each vertex.
+An endpoint outside their union receives zero traced weight. -/
+structure TracePresentation (p N : ℕ) (A : ℕ → ℚ) (w : ℂ)
+    (W : ℝ) (t z x ζ q : ℂ) (P : ι → ℚ[X]) where
+  F : ℂ →ₗ[ℚ] ℂ
+  D : ℚ
+  e : ι → ℤ
+  s : ι → Fin p → Finset (Fin N)
+  D0 : D ≠ 0
+  target : F w = (D : ℂ) * ((W:ℂ)/Complex.I)
+  weight : ∀ k : Fin N, F (rawWeight N A (t*z^k.val)) =
+    ∑ j : Fin p, ∑ i, if k ∈ s i j then q^j.val * (e i:ℂ) else 0
+  orbit : ∀ i (j : Fin p), (∏ k ∈ s i j, (1 - t*z^k.val)) = aeval (ζ^j.val*x) (P i)
+
+variable {A : ℕ → ℚ} {w : ℂ} {W : ℝ} {t z x ζ : ℂ} {P : ι → ℚ[X]}
+
+def TracePresentation.logs (d : TracePresentation p N A w W t z x ζ q P) (j : Fin p) : ℂ :=
+  ∑ i, (d.e i:ℂ) * ∑ k ∈ d.s i j, Complex.log (1 - t*z^k.val)
+
+theorem TracePresentation.regroup (d : TracePresentation p N A w W t z x ζ q P) :
+    (∑ k : Fin N, d.F (rawWeight N A (t*z^k.val)) * Complex.log (1 - t*z^k.val)) =
+    ∑ j : Fin p, q^j.val * d.logs j := by
+  simp only [d.weight,Finset.sum_mul]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl ?_
+  intro j _
+  rw [Finset.sum_comm,logs,Finset.mul_sum]
+  refine Finset.sum_congr rfl ?_
+  intro i _
+  rw [← mul_assoc,Finset.mul_sum]
+  simp only [ite_mul,zero_mul,← Finset.sum_filter,Finset.filter_mem_eq_inter,Finset.univ_inter]
+
+theorem TracePresentation.vertex (d : TracePresentation p N A w W t z x ζ q P)
+    (hi : ∀ k : ℕ, ‖t*z^k‖ < 1) (j : Fin p) :
+    Complex.exp (d.logs j) = ∏ i, aeval (ζ^j.val*x) (P i) ^ d.e i := by
+  rw [logs,Complex.exp_sum]
+  refine Finset.prod_congr rfl ?_
+  intro i _
+  rw [Complex.exp_intCast_mul,Complex.exp_sum,← d.orbit]
+  congr 1
+  refine Finset.prod_congr rfl ?_
+  intro k _
+  apply Complex.exp_log
+  intro he
+  have hk := hi k.val
+  rw [← sub_eq_zero.mp he,norm_one] at hk
+  exact lt_irrefl _ hk
+
+/-- No log relation is an input. Once the finite trace has the displayed
+form, an actual degree-one series gives a primitive rational product. -/
+theorem product_from_trace (baker : BakerIndependence) [hp : Fact p.Prime]
+    (ho : Odd p) (hq : IsPrimitiveRoot q p) (hz : IsPrimitiveRoot ζ p)
+    (hx : x^p = ((2:ℂ)^((p+1)/2))⁻¹) (hr : conj x = x)
+    (hW : W ∈ sineSpace p) (hw0 : W ≠ 0)
+    (d : TracePresentation p N A w W t z x ζ q P)
+    {B : ℚ} {y : ℝ} (hN : 0 < N) (hB : 1 < |B|) (hzn : IsPrimitiveRoot z N)
+    (ht : t^N = (B : ℂ)⁻¹) (hw : IsAlgebraic ℚ w)
+    (hy : (y:ℂ) = w*(Real.pi*Complex.I)) (hs : HasSum (term 1 B N A) y) :
+    ∃ E : ι → ℤ, (∃ i, ¬ (p:ℤ) ∣ E i) ∧
+      ∃ c : ℚ, ∃ J : ℤ, (∏ i, aeval x (P i) ^ E i) = c * x ^ J := by
+  have hi := (grid_inside hN hB hzn ht).2
+  rw [← Complex.hasSum_ofReal] at hs
+  have h := filter_transport baker hN hB hzn ht hw
+    (((raw_hasSum hN hB hzn ht A).unique hs).trans hy) d.F
+  rw [d.regroup,d.target] at h
+  have hne : ∃ i, d.e i ≠ 0 := by
+    by_contra! hu
+    have h0 : (d.D:ℂ) ≠ 0 := by exact_mod_cast d.D0
+    have h1 : (W:ℂ) ≠ 0 := by exact_mod_cast hw0
+    have h2 : (Real.pi:ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
+    exact (mul_ne_zero (mul_ne_zero h0 (div_ne_zero h1 Complex.I_ne_zero))
+      (mul_ne_zero h2 Complex.I_ne_zero)) (by simpa [TracePresentation.logs,hu] using h.symm)
+  have hn (i : ι) : aeval x (P i) ≠ 0 := by
+    let j : Fin p := ⟨0,hp.out.pos⟩
+    have h0 := d.orbit i j
+    change _ = aeval (ζ^0*x) (P i) at h0
+    rw [pow_zero,one_mul] at h0
+    rw [← h0]
+    refine Finset.prod_ne_zero_iff.mpr ?_
+    intro k _ he
+    have hh := hi k.val
+    rw [← sub_eq_zero.mp he,norm_one] at hh
+    exact lt_irrefl _ hh
+  have ha (j : Fin p) : IsAlgebraic ℚ (Complex.exp (d.logs j)) := by
+    rw [d.vertex hi j]
+    change _ ∈ algCoeffs
+    refine prod_mem ?_
+    intro i _
+    rw [← d.orbit]
+    apply algCoeffs.zpow_mem
+    refine prod_mem ?_
+    intro k _
+    apply algCoeffs.sub_mem algCoeffs.one_mem
+    change IsAlgebraic ℚ _
+    apply IsAlgebraic.of_pow hN
+    rw [mul_pow,← pow_mul,Nat.mul_comm,pow_mul,hzn.pow_eq_one,one_pow,mul_one,ht]
+    have hb : IsAlgebraic ℚ (B:ℂ) := ⟨X-C B,(monic_X_sub_C B).ne_zero,by simp⟩
+    exact hb.inv
+  obtain ⟨v,hv⟩ := sine_expansion hp.out.pos hq hW
+  apply primitive_fourier_product baker ho hz hq hx hr P hn d.e hne d.logs ha
+    (d.vertex hi) (fun j => d.D * v j)
+  rw [h,hv,Finset.mul_sum]
+  congr 1
+  refine Finset.sum_congr rfl ?_
+  intro j _
+  push_cast
+  ring
+
+#print axioms sine_expansion
+#print axioms TracePresentation.regroup
+#print axioms TracePresentation.vertex
+#print axioms product_from_trace
+
+end BBP.Prime13
+end
+
+-- Polynomials.lean
+/-! Integer coefficient lists, in ascending order. The checked operations below
+represent actual polynomials over any commutative ring. -/
+namespace BBP.Prime13
+open Polynomial
+set_option maxHeartbeats 1600000
+abbrev ZL := List ℤ
+
+def plus : ZL → ZL → ZL
+  | [], v => v
+  | u, [] => u
+  | x :: u, y :: v => (x+y) :: plus u v
+
+def scale (z : ℤ) (v : ZL) : ZL := v.map (z * ·)
+
+def times : ZL → ZL → ZL
+  | [], _ => []
+  | x :: u, v => plus (scale x v) (0 :: times u v)
+
+def minus (u v : ZL) : ZL := plus u (scale (-1) v)
+
+def eul : ZL → ZL
+  | [] => []
+  | _ :: v => 0 :: plus v (eul v)
+
+noncomputable section
+variable {R : Type} [CommRing R]
+
+def pol (R : Type) [CommRing R] : ZL → R[X]
+  | [] => 0
+  | x :: v => C (x : R) + X * pol R v
+
+theorem pol_plus (u v : ZL) : pol R (plus u v) = pol R u + pol R v := by
+  induction u generalizing v with
+  | nil => simp [plus, pol]
+  | cons x u ih =>
+    cases v with
+    | nil => simp [plus, pol]
+    | cons y v => simp only [plus, pol, ih, Int.cast_add, map_add]; ring
+
+theorem pol_scale (z : ℤ) (v : ZL) : pol R (scale z v) = C (z : R) * pol R v := by
+  induction v with
+  | nil => simp [scale, pol]
+  | cons x v ih =>
+    rw [show scale z (x::v) = z*x :: scale z v from rfl, pol, pol, ih, Int.cast_mul, map_mul]
+    ring
+
+theorem pol_times (u v : ZL) : pol R (times u v) = pol R u * pol R v := by
+  induction u with
+  | nil => simp [times, pol]
+  | cons x u ih =>
+    simp only [times, pol_plus, pol_scale, pol, ih, Int.cast_zero, map_zero]
+    ring
+
+theorem pol_minus (u v : ZL) : pol R (minus u v) = pol R u - pol R v := by
+  simp [minus, pol_plus, pol_scale, sub_eq_add_neg]
+
+theorem pol_eul (u : ZL) : pol R (eul u) = X * derivative (pol R u) := by
+  induction u with
+  | nil => simp [pol, eul]
+  | cons x u ih =>
+    simp only [eul, pol, pol_plus, ih, Int.cast_zero, map_zero, map_add, derivative_C,
+               derivative_mul, derivative_X]
+    ring
+
+theorem pol_map (u : ZL) :
+    (pol ℤ u).map (Int.castRingHom R) = pol R u := by
+  induction u with
+  | nil => simp [pol]
+  | cons x u ih => simp [pol, ih]
+
+theorem pol_degree (u : ZL) : (pol R u).natDegree ≤ u.length - 1 := by
+  induction u with
+  | nil => simp [pol]
+  | cons x u ih =>
+    cases u with
+    | nil => simp [pol]
+    | cons y v =>
+      rw [pol]
+      refine (natDegree_add_le _ _).trans (max_le ?_ ?_)
+      · simp
+      · refine natDegree_mul_le.trans ?_
+        have h : (X : R[X]).natDegree ≤ 1 := natDegree_X_le
+        simp only [List.length_cons] at *
+        omega
+
+/-- A linear functional with prescribed values on the monomials. -/
+def probe (w : ℕ → ℤ) : R[X] →ₗ[R] R :=
+  Polynomial.lsum (fun i => (w i : R) • LinearMap.id)
+
+theorem probe_mono (w : ℕ → ℤ) (i : ℕ) (r : R) :
+    probe w (C r * X ^ i) = (w i : R) * r := by
+  rw [probe, C_mul_X_pow_eq_monomial, lsum_apply, sum_monomial_index]
+  · simp
+  · simp
+
+theorem probe_scale (w : ℕ → ℤ) (t : R) (u : R[X]) :
+    probe w (C t * u) = t * probe w u := by
+  rw [← smul_eq_C_mul, map_smul, smul_eq_mul]
+
+end
+
+def readZ (w : ℕ → ℤ) : ℕ → ZL → ℤ
+  | _, [] => 0
+  | i, x :: v => w i * x + readZ w (i+1) v
+
+noncomputable section
+variable {R : Type} [CommRing R]
+theorem probe_read (w : ℕ → ℤ) (v : ZL) (i : ℕ) :
+    probe w (X ^ i * pol R v) = (readZ w i v : R) := by
+  induction v generalizing i with
+  | nil => simp [pol, readZ]
+  | cons x v ih =>
+    rw [pol, mul_add, mul_comm (X^i) (C _), ← mul_assoc, ← pow_succ,
+        map_add, probe_mono, ih, readZ, Int.cast_add, Int.cast_mul]
+
+theorem probe_pol (w : ℕ → ℤ) (v : ZL) :
+    probe w (pol R v) = (readZ w 0 v : R) := by
+  simpa using (probe_read (R := R) w v 0)
+
+end
+
+def folded (p : ℕ) (b : ℤ) (w : ZL) (i : ℕ) : ℤ :=
+  b ^ (i / p) * w[i % p]?.getD 0
+
+noncomputable section
+variable {p : ℕ} [Fact p.Prime]
+
+theorem fold_zero (b : ℤ) (w : ZL) (P : (ZMod p)[X])
+    (h : (X - C (b : ZMod p)) ^ p ∣ P) : probe (folded p b w) P = 0 := by
+  rw [sub_pow_char, ← map_pow, ZMod.pow_card] at h
+  obtain ⟨q, rfl⟩ := h
+  induction q using Polynomial.induction_on' with
+  | add u v hu hv => rw [mul_add, map_add, hu, hv, add_zero]
+  | monomial i r =>
+    rw [← C_mul_X_pow_eq_monomial, sub_mul, map_sub, probe_scale, probe_mono,
+        mul_comm (X ^ p), mul_assoc, ← pow_add, probe_mono]
+    have hz : 0 < p := (Fact.out : p.Prime).pos
+    simp only [folded, Nat.add_mod_right, Nat.add_div_right _ hz, pow_succ, Int.cast_mul]
+    ring
+
+end
+end BBP.Prime13
+
+-- Frame.lean
+/-! The five reduced factors A, D*, G*, B₀/E, C*/H* and the monomial.
+The last column is reserved for a possible nonunit. -/
+namespace BBP.Prime13
+open Polynomial
+set_option maxHeartbeats 3000000
+set_option maxRecDepth 16384
+
+structure Seven (α : Type) where
+  a : α
+  d : α
+  g : α
+  b : α
+  c : α
+  x : α
+  u : α
+deriving DecidableEq
+
+def chi (p : ℕ) : ℤ := if p % 8 = 1 ∨ p % 8 = 7 then 1 else -1
+
+/-- The seven polynomials in the order A,D*,G*,B₀,E,C*,H*.
+Index i differentiates the ith factor with the Euler operator. -/
+def single (e : ℤ) (i : ℕ) : ZL :=
+  let f := fun (j : ℕ) (v : ZL) => if i = j then eul v else v
+  times (f 1 [1,0,-2]) <|
+  times (f 2 [1,-2*e,2]) <|
+  times (f 3 [1,-2*e,2,-4*e,4]) <|
+  times (f 4 [1,0,2]) <|
+  times (f 5 [1,0,-2,0,4]) <|
+  times (f 6 [1,2*e,2]) (f 7 [1,-2*e,2,0,-4,0,8,-16*e,16])
+
+def baseCols (e : ℤ) : Seven ZL :=
+  ⟨single e 1, single e 2, single e 3, minus (single e 4) (single e 5),
+    minus (single e 6) (single e 7), single e 0, []⟩
+
+def fullCols (e : ℤ) (u : ZL) : Seven ZL :=
+  let v := baseCols e
+  ⟨times v.a u, times v.d u, times v.g u, times v.b u, times v.c u,
+    times v.x u, times v.x (eul u)⟩
+
+def moments (m : ℕ) (w : ℕ → ℤ) (v : Seven ZL) : Seven ℤ :=
+  let g := fun q => readZ w 0 q % (m : ℤ)
+  ⟨g v.a, g v.d, g v.g, g v.b, g v.c, g v.x, g v.u⟩
+
+structure Five (α : Type) where
+  r : α
+  s : α
+  t : α
+  u : α
+  v : α
+deriving DecidableEq
+
+def matrix5 (m : ℕ) (φ : ZL → ℕ → ℤ) (k : Five ZL) (v : Seven ZL) : Five (Seven ℤ) :=
+  let g := fun w => moments m (φ w) v
+  ⟨g k.r, g k.s, g k.t, g k.u, g k.v⟩
+
+def target5 (z : ℤ) : Five (Seven ℤ) :=
+  ⟨⟨z,0,0,0,0,0,0⟩,⟨0,z,0,0,0,0,0⟩,⟨0,0,z,0,0,0,0⟩,⟨0,0,0,z,0,0,0⟩,⟨0,0,0,0,z,0,0⟩⟩
+
+noncomputable section
+variable {p : ℕ}
+def combo (t : Seven (ZMod p)) (v : Seven ZL) : (ZMod p)[X] :=
+  C t.a * pol _ v.a + C t.d * pol _ v.d + C t.g * pol _ v.g +
+  C t.b * pol _ v.b + C t.c * pol _ v.c + C t.x * pol _ v.x + C t.u * pol _ v.u
+
+def active (t : Seven (ZMod p)) : Prop :=
+  t.a ≠ 0 ∨ t.d ≠ 0 ∨ t.g ≠ 0 ∨ t.b ≠ 0 ∨ t.c ≠ 0
+
+def lin (t : Seven (ZMod p)) (r : Seven ℤ) : ZMod p :=
+  t.a * r.a + t.d * r.d + t.g * r.g + t.b * r.b + t.c * r.c + t.x * r.x + t.u * r.u
+
+theorem probe_combo (t : Seven (ZMod p)) (v : Seven ZL) (w : ℕ → ℤ)
+    (m : ℕ) (hm : m = p ∨ m = 0) :
+    probe w (combo t v) = lin t (moments m w v) := by
+  rcases hm with rfl | rfl <;>
+    simp only [combo, lin, moments, map_add, probe_scale, probe_pol, ZMod.intCast_mod,
+      Nat.cast_zero, Int.emod_zero]
+
+theorem isolate [Fact p.Prime] (t : Seven (ZMod p)) (ht : active t) (v : Seven ZL)
+    (m : ℕ) (hm : m = p ∨ m = 0) (φ : ZL → ℕ → ℤ)
+    (k : Five ZL) (z : ℤ) (hz : (z : ZMod p) ≠ 0)
+    (h : matrix5 m φ k v = target5 z)
+    (h0 : ∀ w, probe (φ w) (combo t v) = 0) : False := by
+  have hh (w : ZL) : lin t (moments m (φ w) v) = 0 := by
+    rw [← probe_combo t v _ m hm, h0]
+  simp only [matrix5, target5, Five.mk.injEq] at h
+  obtain ⟨ha, hd, hg, hb, hc⟩ := h
+  have ea := hh k.r
+  have ed := hh k.s
+  have eg := hh k.t
+  have eb := hh k.u
+  have ec := hh k.v
+  rw [ha] at ea
+  rw [hd] at ed
+  rw [hg] at eg
+  rw [hb] at eb
+  rw [hc] at ec
+  simp [lin, hz] at ea ed eg eb ec
+  simp [active, ea, ed, eg, eb, ec] at ht
+
+def numerator (t : Seven (ZMod p)) := combo t (baseCols (chi p))
+def denom (p : ℕ) := pol (ZMod p) (single (chi p) 0)
+
+def obstruction (t : Seven (ZMod p)) (b : ℤ) (U : (ZMod p)[X]) : Prop :=
+  (X - C (b : ZMod p)) ^ p ∣
+    numerator t * U + C t.u * denom p * (X * derivative U)
+
+theorem full_eq (t : Seven (ZMod p)) (u : ZL) :
+    combo t (fullCols (chi p) u) =
+      numerator t * pol _ u + C t.u * denom p * (X * derivative (pol _ u)) := by
+  simp only [numerator, denom, combo, fullCols, baseCols, pol_times, pol_eul, pol]
+  ring
+
+def raw (w : ZL) (i : ℕ) : ℤ := w[i]?.getD 0
+
+def plusKeys : Five ZL := ⟨[880,480,280,160,66,24],[2080,1200,640,280,96,24],[-1120,-480,-160,-40,0,0],[1040,480,200,80,33,12],[960,480,240,120,48,12]⟩
+theorem plusKeys_check : matrix5 0 raw plusKeys (baseCols (1)) = target5 480 := by
+  decide +kernel
+
+def minusKeys : Five ZL := ⟨[880,-480,280,-160,66,-24],[2080,-1200,640,-280,96,-24],[-1120,480,-160,40,0,0],[1040,-480,200,-80,33,-12],[960,-480,240,-120,48,-12]⟩
+theorem minusKeys_check : matrix5 0 raw minusKeys (baseCols (-1)) = target5 480 := by
+  decide +kernel
+
+theorem sign_choice (p : ℕ) : chi p = 1 ∨ chi p = -1 := by
+  unfold chi
+  split <;> simp
+
+theorem numerator_ne [Fact p.Prime] (hp : 17 ≤ p) (t : Seven (ZMod p)) (ht : active t) :
+    numerator t ≠ 0 := by
+  have h (n : ℕ) (h1 : 0 < n) (h2 : n < p) : (n : ZMod p) ≠ 0 := by
+    rw [Ne, ZMod.natCast_eq_zero_iff]
+    exact Nat.not_dvd_of_pos_of_lt h1 h2
+  have h2 : (2 : ZMod p) ≠ 0 := by exact_mod_cast h 2 (by decide) (by omega)
+  have h3 : (3 : ZMod p) ≠ 0 := by exact_mod_cast h 3 (by decide) (by omega)
+  have h5 : (5 : ZMod p) ≠ 0 := by exact_mod_cast h 5 (by decide) (by omega)
+  have hz : ((480 : ℤ) : ZMod p) ≠ 0 := by
+    rw [show (480 : ℤ) = 2^5 * 3 * 5 by decide]
+    simp only [Int.cast_mul, Int.cast_pow, Int.cast_ofNat]
+    exact mul_ne_zero (mul_ne_zero (pow_ne_zero 5 h2) h3) h5
+  unfold numerator
+  intro he
+  rcases sign_choice p with hs | hs
+  · rw [hs] at he
+    exact isolate t ht _ 0 (.inr rfl) _ _ _ hz plusKeys_check (fun w => by rw [he, map_zero])
+  · rw [hs] at he
+    exact isolate t ht _ 0 (.inr rfl) _ _ _ hz minusKeys_check (fun w => by rw [he, map_zero])
+
+def shortCols (v : Seven ZL) : Prop :=
+  v.a.length ≤ 25 ∧ v.d.length ≤ 25 ∧ v.g.length ≤ 25 ∧ v.b.length ≤ 25 ∧
+    v.c.length ≤ 25 ∧ v.x.length ≤ 25 ∧ v.u.length ≤ 25
+
+instance (v : Seven ZL) : Decidable (shortCols v) := by unfold shortCols; infer_instance
+
+theorem short_sign (p : ℕ) : shortCols (baseCols (chi p)) := by
+  rcases sign_choice p with hs | hs <;> rw [hs] <;> decide +kernel
+
+theorem short_combo (v : Seven ZL) (hv : shortCols v) (t : Seven (ZMod p)) :
+    (combo t v).natDegree ≤ 24 := by
+  have H (r : ZMod p) (w : ZL) (hw : w.length ≤ 25) :
+      (C r * pol _ w).natDegree ≤ 24 :=
+    (natDegree_C_mul_le _ _).trans ((pol_degree w).trans (by omega))
+  obtain ⟨h₁,h₂,h₃,h₄,h₅,h₆,h₇⟩ := hv
+  unfold combo
+  refine (natDegree_add_le _ _).trans (max_le ?_ (H _ _ h₇))
+  refine (natDegree_add_le _ _).trans (max_le ?_ (H _ _ h₆))
+  refine (natDegree_add_le _ _).trans (max_le ?_ (H _ _ h₅))
+  refine (natDegree_add_le _ _).trans (max_le ?_ (H _ _ h₄))
+  refine (natDegree_add_le _ _).trans (max_le ?_ (H _ _ h₃))
+  refine (natDegree_add_le _ _).trans (max_le ?_ (H _ _ h₂))
+  exact H _ _ h₁
+
+theorem degree_bounds (t : Seven (ZMod p)) :
+    (numerator t).natDegree ≤ 24 ∧ (denom p).natDegree ≤ 24 := by
+  have h := short_sign p
+  refine ⟨short_combo _ h t, (pol_degree _).trans ?_⟩
+  have h' : (single (chi p) 0).length ≤ 25 := h.2.2.2.2.2.1
+  omega
+
+#print axioms numerator_ne
+#print axioms degree_bounds
+end
+end BBP.Prime13
+
+-- Degree.lean
+/-!
+# The large-prime obstruction
+
+We eliminate the auxiliary polynomial by differentiation. This does not require
+its invertibility. In characteristic p the coefficient of degree p d of every
+Euler derivative vanishes. Applied with d = deg V, this observation replaces a
+Laurent expansion at a possible pole.
+-/
+noncomputable section
+namespace BBP.Prime13
+
+open Polynomial
+
+variable {p : ℕ} [Fact p.Prime]
+
+private theorem euler_coeff (P : Polynomial (ZMod p)) (n : ℕ) :
+    (X * derivative P).coeff n = P.coeff n * (n : ZMod p) := by
+  cases n with
+  | zero => simp
+  | succ n => simp [coeff_X_mul, coeff_derivative]
+
+/-- A rational function over the prime field cannot have a nonzero constant
+Euler derivative. We use a polynomial identity with the denominators cleared. -/
+theorem euler_obstruction (hp : 2 ≤ p) (l : ZMod p) (V W : Polynomial (ZMod p))
+    (hV : V ≠ 0)
+    (he : C l * X * (derivative W * V - W * derivative V) + V ^ 2 = 0) : False := by
+  have hm : ((p - 1 : ℕ) : Polynomial (ZMod p)) = -1 := by
+    rw [Nat.cast_sub (by omega : 1 ≤ p), CharP.cast_eq_zero _ p, Nat.cast_one, zero_sub]
+  have hs : V ^ (p - 1) = V ^ (p - 2) * V := by
+    rw [← pow_succ, show p - 2 + 1 = p - 1 by omega]
+  have ht : V ^ p = V ^ (p - 2) * V ^ 2 := by
+    rw [← pow_add, show p - 2 + 2 = p by omega]
+  have hidentity : C l * (X * derivative (W * V ^ (p - 1))) + V ^ p = 0 := by
+    calc
+      _ = V ^ (p - 2) *
+          (C l * X * (derivative W * V - W * derivative V) + V ^ 2) := by
+            rw [derivative_mul, derivative_pow, _root_.map_natCast, hm, hs, ht,
+              show p - 1 - 1 = p - 2 by omega]
+            ring
+      _ = 0 := by rw [he, mul_zero]
+  have hz : (((V ^ p).natDegree : ℕ) : ZMod p) = 0 := by
+    rw [natDegree_pow, Nat.cast_mul, CharP.cast_eq_zero _ p]
+    simp
+  have hc := congrArg (fun Q : Polynomial (ZMod p) => Q.coeff (V ^ p).natDegree) hidentity
+  simp only [coeff_add, coeff_C_mul, euler_coeff, hz, mul_zero, zero_add, coeff_zero] at hc
+  exact (leadingCoeff_ne_zero.mpr (pow_ne_zero p hV)) hc
+
+private theorem diff_dvd (n : ℕ) (Y A : Polynomial (ZMod p))
+    (h : Y ^ (n + 1) ∣ A) : Y ^ n ∣ derivative A := by
+  obtain ⟨T, rfl⟩ := h
+  rw [derivative_mul, derivative_pow, _root_.map_natCast, Nat.add_sub_cancel, pow_succ]
+  refine ⟨(↑(n + 1) * derivative Y * T + Y * derivative T), ?_⟩
+  ring
+
+/-- Eliminating U loses only two orders of contact with the original modulus. -/
+theorem degree_identity_dvd (hp : 2 ≤ p) (a l : ZMod p) (U V W : Polynomial (ZMod p))
+    (hU : (X - C a) ^ (p - 1) ∣ X * derivative U + C a)
+    (h : (X - C a) ^ p ∣ V * U + C l * W * (X * derivative U)) :
+    (X - C a) ^ (p - 2) ∣
+      C a * (C l * X * (derivative W * V - W * derivative V) + V ^ 2) := by
+  let Y : Polynomial (ZMod p) := X - C a
+  let A := V * U - C l * W * C a
+  have hA : Y ^ (p - 1) ∣ A := by
+    have h₁ := dvd_trans (pow_dvd_pow Y (by omega : p - 1 ≤ p)) h
+    have h₂ := dvd_mul_of_dvd_right hU (C l * W)
+    convert dvd_sub h₁ h₂ using 1
+    dsimp [A]
+    ring
+  have hD : Y ^ (p - 2) ∣ derivative A :=
+    diff_dvd (p - 2) Y A (by rw [show p - 2 + 1 = p - 1 by omega]; exact hA)
+  have hl := pow_dvd_pow Y (by omega : p - 2 ≤ p - 1)
+  have hB := dvd_sub (dvd_mul_of_dvd_right hD X)
+    (dvd_mul_of_dvd_right (dvd_trans hl hU) V)
+  have hF := dvd_sub (dvd_mul_of_dvd_right (dvd_trans hl hA) (X * derivative V))
+    (dvd_mul_of_dvd_right hB V)
+  convert hF using 1
+  dsimp [A]
+  simp only [map_sub, derivative_mul, derivative_C]
+  ring
+
+/-- The two polynomial congruences of Section 11 exclude every p ≥ 53.
+The same proof covers absence of the auxiliary column by taking l = 0. -/
+theorem large_exclusion (hp : 53 ≤ p) (a l : ZMod p) (U V W : Polynomial (ZMod p))
+    (ha : a ≠ 0) (hV : V ≠ 0) (hv : V.natDegree ≤ 24) (hw : W.natDegree ≤ 24)
+    (hU : (X - C a) ^ (p - 1) ∣ X * derivative U + C a)
+    (h : (X - C a) ^ p ∣ V * U + C l * W * (X * derivative U)) : False := by
+  have hd := degree_identity_dvd (by omega) a l U V W hU h
+  let R := C l * X * (derivative W * V - W * derivative V) + V ^ 2
+  have hr : R ≠ 0 := fun he => euler_obstruction (by omega) l V W hV he
+  have hn : C a * R ≠ 0 := mul_ne_zero (by simpa using ha) hr
+  have hdeg := natDegree_le_of_dvd hd hn
+  rw [natDegree_pow, natDegree_X_sub_C, mul_one] at hdeg
+  have h₁ : (derivative W * V - W * derivative V).natDegree ≤ 48 := by
+    refine (natDegree_sub_le _ _).trans (max_le ?_ ?_)
+    · refine natDegree_mul_le.trans ?_
+      have := natDegree_derivative_le W
+      omega
+    · refine natDegree_mul_le.trans ?_
+      have := natDegree_derivative_le V
+      omega
+  have h₂ : R.natDegree ≤ 49 := by
+    refine (natDegree_add_le _ _).trans (max_le ?_ ?_)
+    · refine natDegree_mul_le.trans ?_
+      have hh := natDegree_C_mul_le l X
+      rw [natDegree_X] at hh
+      omega
+    · rw [natDegree_pow]
+      omega
+  have h₃ := hdeg.trans ((natDegree_C_mul_le a R).trans h₂)
+  omega
+
+/-- The two descriptions of the local modulus coincide in characteristic p. -/
+theorem local_modulus (a : ZMod p) :
+    (X - C a) ^ p = X ^ p - C a := by
+  rw [← frobenius_def, _root_.map_sub, frobenius_def, frobenius_def,
+    ← _root_.map_pow, ZMod.pow_card]
+
+/-- An integer representative b gives an integral polynomial before reduction.
+The numerator vanishes coefficientwise modulo p. -/
+theorem lift_exists (b : ℤ) :
+    ∃ T : Polynomial ℤ, C (p : ℤ) * T = (X - C b) ^ p - X ^ p + C b := by
+  let A : Polynomial ℤ := (X - C b) ^ p - X ^ p + C b
+  have hm : A.map (Int.castRingHom (ZMod p)) = 0 := by
+    simp only [A, Polynomial.map_add, Polynomial.map_sub, Polynomial.map_pow,
+      map_X, map_C, local_modulus]
+    ring
+  have hd : C (p : ℤ) ∣ A := by
+    rw [C_dvd_iff_dvd_coeff]
+    intro n
+    have hn := congrArg (fun Q : Polynomial (ZMod p) => Q.coeff n) hm
+    simp only [coeff_map, coeff_zero] at hn
+    exact (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp hn
+  obtain ⟨T, ht⟩ := hd
+  exact ⟨T, ht.symm⟩
+
+/-- Differentiate before reducing. The full Euler derivative modulo p is
+X (X - b)^(p-1) - X^p, so adding b leaves a multiple of (X - b)^(p-1). -/
+theorem lift_derivative (b : ℤ) (T : Polynomial ℤ)
+    (ht : C (p : ℤ) * T = (X - C b) ^ p - X ^ p + C b) :
+    (X - C (b : ZMod p)) ^ (p - 1) ∣
+      X * derivative (T.map (Int.castRingHom (ZMod p))) + C (b : ZMod p) := by
+  have hn : (p : Polynomial ℤ) ≠ 0 := by
+    exact_mod_cast (Fact.out : Nat.Prime p).ne_zero
+  have hd : derivative T = (X - C b) ^ (p - 1) - X ^ (p - 1) := by
+    have h := congrArg (fun Q : Polynomial ℤ => derivative Q) ht
+    simp only [derivative_mul, derivative_C, _root_.map_add, _root_.map_sub,
+      derivative_pow, derivative_X, zero_mul, zero_add, sub_zero, add_zero, mul_one] at h
+    simp only [_root_.map_natCast] at h
+    apply mul_left_cancel₀ hn
+    rw [mul_sub]
+    exact h
+  let π := Int.castRingHom (ZMod p)
+  have hdπ : derivative (T.map π) = (X - C (b : ZMod p)) ^ (p - 1) - X ^ (p - 1) := by
+    calc
+      _ = (derivative T).map π := by
+        ext i
+        simp [coeff_derivative]
+      _ = _ := by rw [hd]; simp [π]
+  rw [hdπ, mul_sub, ← pow_succ', Nat.sub_add_cancel (Fact.out : Nat.Prime p).pos]
+  refine ⟨C (b : ZMod p), ?_⟩
+  have hm : (X - C (b : ZMod p)) ^ (p - 1) * (X - C (b : ZMod p)) =
+      X ^ p - C (b : ZMod p) := by
+    rw [← pow_succ, Nat.sub_add_cancel (Fact.out : Nat.Prime p).pos, local_modulus]
+  linear_combination hm
+
+#print axioms lift_exists
+#print axioms lift_derivative
+#print axioms euler_obstruction
+#print axioms degree_identity_dvd
+#print axioms large_exclusion
+
+end BBP.Prime13
+end
+
+-- Finite.lean
+/-! Recover the divided polynomial over the integers. No division in the
+residue field is used to construct the extra column. -/
+namespace BBP.Prime13
+open Polynomial
+set_option maxHeartbeats 5000000
+set_option maxRecDepth 16384
+
+def bin (b : ℤ) : ℕ → ZL
+  | 0 => [1]
+  | n+1 => times [-b,1] (bin b n)
+
+def mono : ℕ → ZL
+  | 0 => [1]
+  | n+1 => 0 :: mono n
+
+def top (p : ℕ) (b : ℤ) := plus (minus (bin b p) (mono p)) [b]
+def divided (p : ℕ) (b : ℤ) := (top p b).map (fun c => c / (p : ℤ))
+
+theorem bin_pol (b : ℤ) (n : ℕ) : pol ℤ (bin b n) = (X - C b) ^ n := by
+  induction n with
+  | zero => simp [bin, pol]
+  | succ n ih =>
+    rw [bin, pol_times, ih, pow_succ]
+    simp [pol]
+    ring
+
+theorem mono_pol (n : ℕ) : pol ℤ (mono n) = X ^ n := by
+  induction n with
+  | zero => simp [mono, pol]
+  | succ n ih => simp [mono, pol, ih, pow_succ']
+
+theorem top_pol (p : ℕ) (b : ℤ) :
+    pol ℤ (top p b) = (X - C b) ^ p - X ^ p + C b := by
+  simp [top, pol_plus, pol_minus, bin_pol, mono_pol, pol]
+
+def Valid (p : ℕ) (b : ℤ) : Prop :=
+  0 ≤ b ∧ b < (p:ℤ)^2 ∧ (2^((p+1)/2) * b) % ((p:ℤ)^2) = 1
+
+theorem finite_case {p : ℕ} [Fact p.Prime] (b : ℤ) (T : ℤ[X])
+    (htop : C (p:ℤ) * T = (X - C b) ^ p - X ^ p + C b)
+    (t : Seven (ZMod p)) (ht : active t)
+    (h : obstruction t b (T.map (Int.castRingHom (ZMod p))))
+    (k : Five ZL)
+    (hdiv : scale p (divided p b) = top p b)
+    (hmat : matrix5 p (folded p b) k (fullCols (chi p) (divided p b)) = target5 1) : False := by
+  have he : T = pol ℤ (divided p b) := by
+    have hn : C (p:ℤ) ≠ (0 : ℤ[X]) := by
+      exact C_ne_zero.mpr (by exact_mod_cast (Fact.out : p.Prime).ne_zero)
+    apply mul_left_cancel₀ hn
+    have hd := congrArg (pol ℤ) hdiv
+    rw [pol_scale, Int.cast_id, top_pol] at hd
+    exact htop.trans hd.symm
+  rw [he, pol_map] at h
+  apply isolate t ht _ p (.inl rfl) _ _ _ (by simp : ((1:ℤ) : ZMod p) ≠ 0) hmat
+  intro w
+  apply fold_zero b w
+  rw [full_eq]
+  exact h
+
+
+def keys17 : Five ZL := ⟨[10,11,0,7,4,14,1],[13,16,4,7,16,13,7],[0,4,4,12,2,10,11],[12,4,6,14,4,8,9],[5,16,5,7,8,14,13]⟩
+theorem div17 : scale 17 (divided 17 162) = top 17 162 := by decide +kernel
+theorem mat17 : matrix5 17 (folded 17 162) keys17
+    (fullCols (chi 17) (divided 17 162)) = target5 1 := by decide +kernel
+
+def keys47 : Five ZL := ⟨[44,41,0,15,32,39,29],[4,46,27,19,1,6,14],[46,37,39,45,38,8,24],[31,32,32,16,11,30,46],[36,18,26,33,25,31,22]⟩
+theorem div47 : scale 47 (divided 47 588) = top 47 588 := by decide +kernel
+theorem mat47 : matrix5 47 (folded 47 588) keys47
+    (fullCols (chi 47) (divided 47 588)) = target5 1 := by decide +kernel
+
+def keys19 : Five ZL := ⟨[13,3,7,16,5,7,18],[17,9,13,2,16,0,10],[18,4,11,1,8,4,11],[9,0,14,12,12,14,7],[9,12,18,2,10,15,2]⟩
+theorem div19 : scale 19 (divided 19 104) = top 19 104 := by decide +kernel
+theorem mat19 : matrix5 19 (folded 19 104) keys19
+    (fullCols (chi 19) (divided 19 104)) = target5 1 := by decide +kernel
+
+def keys23 : Five ZL := ⟨[3,13,9,15,20,8,13],[2,22,10,9,22,7,21],[22,16,9,13,11,11,20],[16,17,22,17,7,1,19],[17,19,14,11,3,2,9]⟩
+theorem div23 : scale 23 (divided 23 35) = top 23 35 := by decide +kernel
+theorem mat23 : matrix5 23 (folded 23 35) keys23
+    (fullCols (chi 23) (divided 23 35)) = target5 1 := by decide +kernel
+
+def keys29 : Five ZL := ⟨[0,20,2,26,7,6,3],[3,5,15,2,14,0,9],[28,4,23,2,11,12,7],[14,14,12,6,18,14,3],[25,14,24,28,22,15,7]⟩
+theorem div29 : scale 29 (divided 29 217) = top 29 217 := by decide +kernel
+theorem mat29 : matrix5 29 (folded 29 217) keys29
+    (fullCols (chi 29) (divided 29 217)) = target5 1 := by decide +kernel
+
+def keys31 : Five ZL := ⟨[27,19,30,1,10,17,2],[1,27,11,26,7,5,13],[3,28,8,4,1,24,0],[20,19,10,14,18,7,11],[5,3,6,13,21,3,17]⟩
+theorem div31 : scale 31 (divided 31 915) = top 31 915 := by decide +kernel
+theorem mat31 : matrix5 31 (folded 31 915) keys31
+    (fullCols (chi 31) (divided 31 915)) = target5 1 := by decide +kernel
+
+def keys37 : Five ZL := ⟨[5,17,19,1,18,31,16],[32,18,16,17,10,3,13],[3,1,26,31,25,5,22],[31,13,4,33,7,24,3],[18,14,29,21,0,35,16]⟩
+theorem div37 : scale 37 (divided 37 351) = top 37 351 := by decide +kernel
+theorem mat37 : matrix5 37 (folded 37 351) keys37
+    (fullCols (chi 37) (divided 37 351)) = target5 1 := by decide +kernel
+
+def keys41 : Five ZL := ⟨[31,22,19,24,39,22,6],[17,32,14,16,27,25,29],[17,3,36,17,1,5,30],[29,40,38,37,13,40,30],[9,39,10,35,15,27,27]⟩
+theorem div41 : scale 41 (divided 41 185) = top 41 185 := by decide +kernel
+theorem mat41 : matrix5 41 (folded 41 185) keys41
+    (fullCols (chi 41) (divided 41 185)) = target5 1 := by decide +kernel
+
+def keys43 : Five ZL := ⟨[12,3,38,16,7,9,1],[31,0,23,6,36,14,4],[3,6,28,15,24,4,16],[25,4,23,10,16,32,34],[7,40,38,7,22,28,3]⟩
+theorem div43 : scale 43 (divided 43 1655) = top 43 1655 := by decide +kernel
+theorem mat43 : matrix5 43 (folded 43 1655) keys43
+    (fullCols (chi 43) (divided 43 1655)) = target5 1 := by decide +kernel
+
+/-- Exhaustion uses the actual integral lift and the seven columns,
+including the auxiliary one even when its coefficient is zero. -/
+theorem finite_obstruction {p : ℕ} [hp : Fact p.Prime] (hlo : 17 ≤ p) (hhi : p < 53)
+    (b : ℤ) (hb : Valid p b) (T : ℤ[X])
+    (hT : C (p:ℤ) * T = (X - C b) ^ p - X ^ p + C b)
+    (t : Seven (ZMod p)) (ht : active t)
+    (h : obstruction t b (T.map (Int.castRingHom (ZMod p)))) : False := by
+  have hs : p = 17 ∨ p = 19 ∨ p = 23 ∨ p = 29 ∨ p = 31 ∨
+      p = 37 ∨ p = 41 ∨ p = 43 ∨ p = 47 := by
+    have hp' := hp.out
+    interval_cases p <;> first | omega | exact absurd hp' (by decide)
+  rcases hs with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · have eq : b = 162 := by norm_num [Valid] at hb; omega
+    subst b
+    exact finite_case _ T hT t ht h keys17 div17 mat17
+  · have eq : b = 104 := by norm_num [Valid] at hb; omega
+    subst b
+    exact finite_case _ T hT t ht h keys19 div19 mat19
+  · have eq : b = 35 := by norm_num [Valid] at hb; omega
+    subst b
+    exact finite_case _ T hT t ht h keys23 div23 mat23
+  · have eq : b = 217 := by norm_num [Valid] at hb; omega
+    subst b
+    exact finite_case _ T hT t ht h keys29 div29 mat29
+  · have eq : b = 915 := by norm_num [Valid] at hb; omega
+    subst b
+    exact finite_case _ T hT t ht h keys31 div31 mat31
+  · have eq : b = 351 := by norm_num [Valid] at hb; omega
+    subst b
+    exact finite_case _ T hT t ht h keys37 div37 mat37
+  · have eq : b = 185 := by norm_num [Valid] at hb; omega
+    subst b
+    exact finite_case _ T hT t ht h keys41 div41 mat41
+  · have eq : b = 1655 := by norm_num [Valid] at hb; omega
+    subst b
+    exact finite_case _ T hT t ht h keys43 div43 mat43
+  · have eq : b = 588 := by norm_num [Valid] at hb; omega
+    subst b
+    exact finite_case _ T hT t ht h keys47 div47 mat47
+
+/-- No differential relation of the prescribed form survives at any prime ≥ 17. -/
+theorem prime_obstruction {p : ℕ} [Fact p.Prime] (hp : 17 ≤ p)
+    (b : ℤ) (hb : Valid p b) (T : ℤ[X])
+    (hT : C (p:ℤ) * T = (X - C b) ^ p - X ^ p + C b)
+    (t : Seven (ZMod p)) (ht : active t)
+    (h : obstruction t b (T.map (Int.castRingHom (ZMod p)))) : False := by
+  by_cases hlt : p < 53
+  · exact finite_obstruction hp hlt b hb T hT t ht h
+  have ha : (b : ZMod p) ≠ 0 := by
+    intro h0
+    have h1 := congrArg (fun x : ℤ => (x : ZMod p)) hb.2.2
+    rw [Int.emod_def, Int.cast_sub, Int.cast_mul, h0, mul_zero, Int.cast_mul,
+      Int.cast_pow, Int.cast_natCast, ZMod.natCast_self, zero_pow (by decide : 2 ≠ 0),
+      zero_mul, sub_zero, Int.cast_one] at h1
+    exact zero_ne_one h1
+  obtain ⟨hv, hw⟩ := degree_bounds t
+  exact large_exclusion (by omega : 53 ≤ p) _ _ _ _ _ ha
+    (numerator_ne hp t ht) hv hw (lift_derivative b T hT) h
+
+/-- The sharp bound in the reduced local problem of Section 11. -/
+theorem local_prime_bound {p : ℕ} [hp : Fact p.Prime]
+    (b : ℤ) (hb : Valid p b) (T : ℤ[X])
+    (hT : C (p:ℤ) * T = (X - C b) ^ p - X ^ p + C b)
+    (t : Seven (ZMod p)) (ht : active t)
+    (h : obstruction t b (T.map (Int.castRingHom (ZMod p)))) : p ≤ 13 := by
+  have hlt : p < 17 := lt_of_not_ge (fun hge => prime_obstruction hge b hb T hT t ht h)
+  by_contra! hgt
+  have hn := hp.out
+  interval_cases p <;> exact absurd hn (by decide)
+
+#print axioms finite_case
+#print axioms finite_obstruction
+#print axioms prime_obstruction
+#print axioms local_prime_bound
+
+end BBP.Prime13
+
+-- LogProduct.lean
+/-!
+# Logarithmic derivatives modulo (X - a)^p
+
+One may use any realization of the quotient by the local modulus. Integer
+exponents appear on opposite sides according to sign. The ring of residues
+need not be a domain.
+-/
+noncomputable section
+namespace BBP.Prime13
+
+open Polynomial
+
+variable {ι S : Type*} [CommRing S] {p : ℕ} [Fact p.Prime]
+
+/-- The Euler derivative respects reduction modulo the local modulus. -/
+theorem euler_congr (a : ZMod p) (f : Polynomial (ZMod p) →+* S)
+    (hf : ∀ P, f P = 0 ↔ (X - C a) ^ p ∣ P) (P Q : Polynomial (ZMod p))
+    (h : f P = f Q) : f (X * derivative P) = f (X * derivative Q) := by
+  have hd : (X - C a) ^ p ∣ P - Q := (hf _).mp (by rw [_root_.map_sub, h, sub_self])
+  obtain ⟨T, ht⟩ := hd
+  apply sub_eq_zero.mp
+  rw [← _root_.map_sub, ← mul_sub, ← _root_.map_sub, ht, derivative_mul,
+    derivative_pow, CharP.cast_eq_zero (ZMod p) p, _root_.map_zero,
+    zero_mul, zero_mul, zero_mul, zero_add]
+  exact (hf _).mpr (dvd_mul_of_dvd_right (dvd_mul_right _ _) X)
+
+private theorem log_mul (f : Polynomial (ZMod p) →+* S)
+    (P Q : Polynomial (ZMod p)) (x y : S) (hp : f (X * derivative P) = x * f P)
+    (hq : f (X * derivative Q) = y * f Q) :
+    f (X * derivative (P * Q)) = (x + y) * f (P * Q) := by
+  rw [derivative_mul, show X * (derivative P * Q + P * derivative Q) =
+      (X * derivative P) * Q + P * (X * derivative Q) by ring,
+    _root_.map_add, _root_.map_mul, _root_.map_mul f P, hp, hq, _root_.map_mul]
+  ring
+
+private theorem log_pow (f : Polynomial (ZMod p) →+* S)
+    (P : Polynomial (ZMod p)) (x : S) (hp : f (X * derivative P) = x * f P)
+    (n : ℕ) : f (X * derivative (P ^ n)) = (n * x) * f (P ^ n) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ, log_mul f _ _ _ _ ih hp, Nat.cast_succ]
+    ring
+
+private theorem log_prod (f : Polynomial (ZMod p) →+* S)
+    (A : ι → Polynomial (ZMod p)) (L : ι → S)
+    (hL : ∀ i, f (X * derivative (A i)) = L i * f (A i))
+    (m : ι → ℕ) (s : Finset ι) :
+    f (X * derivative (∏ i ∈ s, (A i) ^ (m i))) =
+      (∑ i ∈ s, m i * L i) * f (∏ i ∈ s, (A i) ^ (m i)) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | @insert i s hi ih =>
+    rw [Finset.prod_insert hi, Finset.sum_insert hi]
+    exact log_mul f _ _ _ _ (log_pow f _ _ (hL i) _) ih
+
+/-- Apply logarithmic differentiation to a rational product of local units.
+The constant c disappears. Dividing by the common product only uses its
+invertibility in the quotient. -/
+theorem log_relation [Fintype ι] (a : ZMod p) (f : Polynomial (ZMod p) →+* S)
+    (hf : ∀ P, f P = 0 ↔ (X - C a) ^ p ∣ P)
+    (A : ι → Polynomial (ZMod p)) (L : ι → S) (e : ι → ℤ) (c : ZMod p)
+    (hA : ∀ i, IsUnit (f (A i)))
+    (hL : ∀ i, f (X * derivative (A i)) = L i * f (A i))
+    (h : (∏ i, (f (A i)) ^ (e i).toNat) =
+      f (C c) * ∏ i, (f (A i)) ^ (-e i).toNat) :
+    ∑ i, (e i : S) * L i = 0 := by
+  let m : ι → ℕ := fun i => (e i).toNat
+  let n : ι → ℕ := fun i => (-e i).toNat
+  let P := ∏ i, A i ^ m i
+  let Q := ∏ i, A i ^ n i
+  have hPQ : f P = f (C c * Q) := by
+    simpa only [P, Q, _root_.map_prod, _root_.map_mul, _root_.map_pow] using h
+  have hP : IsUnit (f P) := by
+    simp only [P, _root_.map_prod, _root_.map_pow]
+    exact Finset.prod_induction _ IsUnit (fun _ _ => IsUnit.mul) isUnit_one
+      (fun i _ => (hA i).pow _)
+  have hc : f (X * derivative (C c)) = 0 * f (C c) := by simp
+  have he := euler_congr a f hf P (C c * Q) hPQ
+  have h1 := log_prod f A L hL m Finset.univ
+  have h2 := log_mul f _ _ _ _ hc (log_prod f A L hL n Finset.univ)
+  change f (X * derivative P) = _ * f P at h1
+  change f (X * derivative (C c * Q)) = _ * f (C c * Q) at h2
+  rw [h1, h2, zero_add, ← hPQ] at he
+  have hcst (i : ι) : (e i : S) = (m i : S) - (n i : S) := by
+    have hi : e i = (m i : ℤ) - (n i : ℤ) := by dsimp [m,n]; omega
+    simpa only [Int.cast_sub, Int.cast_natCast] using congrArg (fun z : ℤ => (z : S)) hi
+  simp only [hcst, sub_mul, Finset.sum_sub_distrib]
+  apply sub_eq_zero.mpr
+  obtain ⟨u, hu⟩ := hP
+  rw [← hu] at he
+  simpa [mul_assoc] using
+    congrArg (fun z : S => z * (↑u⁻¹ : S)) he
+
+#print axioms euler_congr
+#print axioms log_relation
+
+end BBP.Prime13
+end
+
+-- Clear.lean
+/-! Clearing the seven denominators in the local logarithmic relation. -/
+noncomputable section
+namespace BBP.Prime13
+
+open Polynomial
+set_option maxHeartbeats 2400000
+set_option maxRecDepth 8192
+
+variable {p : ℕ} {S : Type*} [CommRing S]
+
+/-- The index agrees with the differentiated position in single. -/
+def orbitFactor (e : ℤ) : ℕ → ZL
+  | 1 => [1,0,-2]
+  | 2 => [1,-2*e,2]
+  | 3 => [1,-2*e,2,-4*e,4]
+  | 4 => [1,0,2]
+  | 5 => [1,0,-2,0,4]
+  | 6 => [1,2*e,2]
+  | 7 => [1,-2*e,2,0,-4,0,8,-16*e,16]
+  | _ => []
+
+def localF (f : Polynomial (ZMod p) →+* S) (t : Seven (ZMod p)) (L : ℕ → S) : S :=
+  f (C t.a) * L 1 + f (C t.d) * L 2 + f (C t.g) * L 3 +
+  f (C t.b) * (L 4 - L 5) + f (C t.c) * (L 6 - L 7) + f (C t.x)
+
+def logWeights (f : Polynomial (ZMod p) →+* S) (L : ℕ → S) : Prop :=
+  ∀ i, 1 ≤ i → i ≤ 7 →
+    f (X * derivative (pol _ (orbitFactor (chi p) i))) =
+    L i * f (pol _ (orbitFactor (chi p) i))
+
+private theorem mapped_single (f : Polynomial (ZMod p) →+* S) (L : ℕ → S)
+    (hL : logWeights f L) (i : ℕ) (hi : 1 ≤ i) (hj : i ≤ 7) :
+    f (pol _ (single (chi p) i)) = L i * f (denom p) := by
+  have hmul (u v : ZL) : f (pol _ (times u v)) = f (pol _ u) * f (pol _ v) := by
+    rw [pol_times, _root_.map_mul]
+  have h := hL i hi hj
+  rw [← pol_eul] at h
+  interval_cases i <;> simp [orbitFactor] at h <;>
+    simp [single, denom, hmul, h] <;> ring
+
+/-- The signed differences B₀/E and C*/H* are taken before reducing the
+denominator. The coefficient of X contributes a constant. -/
+theorem clear_numerator (f : Polynomial (ZMod p) →+* S) (t : Seven (ZMod p))
+    (L : ℕ → S) (hL : logWeights f L) :
+    f (numerator t) = localF f t L * f (denom p) := by
+  have hm := mapped_single f L hL
+  have hz : f (pol (ZMod p) []) = 0 := by simp [pol]
+  simp only [numerator, combo, baseCols, pol_minus, _root_.map_add, _root_.map_mul,
+    _root_.map_sub, hz, hm 1 (by decide) (by decide), hm 2 (by decide) (by decide),
+    hm 3 (by decide) (by decide), hm 4 (by decide) (by decide),
+    hm 5 (by decide) (by decide), hm 6 (by decide) (by decide),
+    hm 7 (by decide) (by decide), localF]
+  unfold denom
+  ring
+
+/-- The auxiliary factor may be absent, in which case take t.u = 0.
+No division by its residue occurs in clearing the other factors. -/
+theorem clear_obstruction (f : Polynomial (ZMod p) →+* S) (t : Seven (ZMod p))
+    (b : ℤ) (U : Polynomial (ZMod p)) (L : ℕ → S)
+    (hf : ∀ P, f P = 0 ↔ (X - C (b : ZMod p)) ^ p ∣ P)
+    (hL : logWeights f L)
+    (h : localF f t L * f U + f (C t.u) * f (X * derivative U) = 0) :
+    obstruction t b U := by
+  apply (hf _).mp
+  rw [_root_.map_add, _root_.map_mul, _root_.map_mul f (C t.u * denom p),
+    _root_.map_mul f (C t.u), clear_numerator f t L hL]
+  linear_combination f (denom p) * h
+
+#print axioms clear_numerator
+#print axioms clear_obstruction
+
+end BBP.Prime13
+end
+
+-- ProductBridge.lean
+/-! From a normalized local product to the seven-column polynomial obstruction. -/
+noncomputable section
+namespace BBP.Prime13
+open Polynomial
+set_option maxHeartbeats 2400000
+set_option maxRecDepth 8192
+
+variable {p : ℕ} {S : Type*} [CommRing S]
+
+def reduceSeven (p : ℕ) (t : Seven ℤ) : Seven (ZMod p) :=
+  ⟨t.a, t.d, t.g, t.b, t.c, t.x, t.u⟩
+
+/-- The two trailing slots permit arbitrary pth powers of units on both sides.
+If the nonunit is absent, U need not be a unit. -/
+def localFactors (t : Seven ℤ) (U P Q : Polynomial (ZMod p)) : Fin 11 → Polynomial (ZMod p) :=
+  let g := fun i => pol (ZMod p) (orbitFactor (chi p) i)
+  ![g 1, g 2, g 3, g 4, g 5, g 6, g 7, X, if t.u = 0 then 1 else U, P, Q]
+
+def localExponents (p : ℕ) (t : Seven ℤ) : Fin 11 → ℤ :=
+  ![t.a, t.d, t.g, t.b, -t.b, t.c, -t.c, t.x, t.u, p, -(p : ℤ)]
+
+def normalizedProduct (f : Polynomial (ZMod p) →+* S) (t : Seven ℤ)
+    (U P Q : Polynomial (ZMod p)) (c : ZMod p) : Prop :=
+  let A := localFactors t U P Q
+  let e := localExponents p t
+  (∀ i, IsUnit (f (A i))) ∧
+  (∏ i, (f (A i)) ^ (e i).toNat) = f (C c) * ∏ i, (f (A i)) ^ (-e i).toNat
+
+private theorem local_log_exists (f : Polynomial (ZMod p) →+* S) (P : Polynomial (ZMod p))
+    (hP : IsUnit (f P)) : ∃ l : S, f (X * derivative P) = l * f P := by
+  obtain ⟨u, hu⟩ := hP
+  exact ⟨f (X * derivative P) * (↑u⁻¹ : S), by rw [← hu, mul_assoc]; simp⟩
+
+/-- Differentiate the normalized product identity, discard the two pth powers,
+combine the two pairs of opposite exponents and clear the seven denominators. -/
+theorem obstruction_of_product [Fact p.Prime]
+    (f : Polynomial (ZMod p) →+* S) (t : Seven ℤ) (b : ℤ)
+    (U P Q : Polynomial (ZMod p)) (c : ZMod p)
+    (hf : ∀ A, f A = 0 ↔ (X - C (b : ZMod p)) ^ p ∣ A)
+    (h : normalizedProduct f t U P Q c) :
+    obstruction (reduceSeven p t) b U := by
+  let A := localFactors t U P Q
+  obtain ⟨hA, hrel⟩ := h
+  choose L hL using fun i => local_log_exists f (A i) (hA i)
+  have he := log_relation (b : ZMod p) f hf A L (localExponents p t) c hA hL hrel
+  let G : ℕ → S := fun i => L ⟨(i - 1) % 11, Nat.mod_lt _ (by decide)⟩
+  have hG : logWeights f G := by
+    intro i hi hj
+    interval_cases i
+    · exact hL 0
+    · exact hL 1
+    · exact hL 2
+    · exact hL 3
+    · exact hL 4
+    · exact hL 5
+    · exact hL 6
+  have hx : L 7 = 1 := by
+    have h7 : f (X * derivative X) = L 7 * f X := hL 7
+    rw [derivative_X, mul_one] at h7
+    obtain ⟨u, hu⟩ := (show IsUnit (f X) from hA 7)
+    rw [← hu] at h7
+    simpa [mul_assoc] using congrArg (fun z : S => z * (↑u⁻¹ : S)) h7.symm
+  have hp : (p : S) = 0 := by
+    rw [← _root_.map_natCast f, CharP.cast_eq_zero _ p, _root_.map_zero]
+  have hs : localF f (reduceSeven p t) G + f (C ((t.u : ℤ) : ZMod p)) * L 8 = 0 := by
+    simp only [Fin.sum_univ_succ, Finset.univ_eq_empty, Finset.sum_empty, add_zero] at he
+    change (t.a : S) * L 0 + ((t.d : S) * L 1 + ((t.g : S) * L 2 +
+      ((t.b : S) * L 3 + (((-t.b : ℤ) : S) * L 4 + ((t.c : S) * L 5 +
+      (((-t.c : ℤ) : S) * L 6 + ((t.x : S) * L 7 + ((t.u : S) * L 8 +
+      (((p : ℤ) : S) * L 9 + ((-(p : ℤ) : ℤ) : S) * L 10))))))))) = 0 at he
+    simp only [Int.cast_neg, Int.cast_natCast, hp, hx, neg_zero, zero_mul, add_zero] at he
+    simp only [localF, reduceSeven, _root_.map_intCast]
+    change (t.a : S) * L 0 + t.d * L 1 + t.g * L 2 + t.b * (L 3 - L 4) +
+      t.c * (L 5 - L 6) + t.x + t.u * L 8 = 0
+    linear_combination he
+  apply clear_obstruction f _ b U G hf hG
+  by_cases hu : t.u = 0
+  · have hz : f (C ((t.u : ℤ) : ZMod p)) = 0 := by simp [hu]
+    rw [hz, zero_mul, add_zero] at hs
+    change localF f (reduceSeven p t) G * f U +
+      f (C ((t.u : ℤ) : ZMod p)) * f (X * derivative U) = 0
+    rw [hz, hs, zero_mul, zero_mul, add_zero]
+  · have h8 : f (X * derivative U) = L 8 * f U := by
+      have h8 := hL 8
+      change f (X * derivative (if t.u = 0 then 1 else U)) =
+        L 8 * f (if t.u = 0 then 1 else U) at h8
+      simpa only [ite_eq_right hu] using h8
+    rw [h8]
+    change localF f (reduceSeven p t) G * f U +
+      f (C ((t.u : ℤ) : ZMod p)) * (L 8 * f U) = 0
+    rw [← mul_assoc, ← add_mul, hs, zero_mul]
+
+#print axioms obstruction_of_product
+
+end BBP.Prime13
+end
+
+-- Descent.lean
+/-!
+The descent through the squared phase orders in §11.5.
+An orbit not occurring in the product may be included with exponent zero
+to give each of the seven named factors a position in the finite family.
+The inputs about primitive divisors and the congruences are explicit.
+-/
+
+namespace BBP.Prime13
+
+open Finset
+set_option linter.unusedSimpArgs false
+
+/-- The order and divisibility test on an odd prime divisor of the orbit norm. -/
+def PrimAt (n T ℓ : ℕ) : Prop :=
+  ℓ.Prime ∧ 3 ≤ ℓ ∧ ℓ ∣ T ∧ n = orderOf (2 : ZMod ℓ)
+
+/-- The order, odd norm, valuations and reduced exponent of each factor.
+The maximal-order condition is needed only at orders larger than twenty.
+The last two fields are the norm congruences and the consequence of minimality. -/
+structure NormData (p : ℕ) (ι : Type*) [Fintype ι] where
+  n : ι → ℕ
+  T : ι → ℕ
+  ν : ι → ℕ → ℕ
+  e : ι → ZMod p
+  A : ι
+  D : ι
+  G : ι
+  B : ι
+  E : ι
+  C : ι
+  H : ι
+  rowA : n A = 1 ∧ T A = 1
+  rowD : n D = 4 ∧ T D = 1
+  rowG : n G = 12 ∧ T G = 1
+  rowB : n B = 2 ∧ T B = 3
+  rowE : n E = 6 ∧ T E = 3
+  rowC : n C = 4 ∧ T C = 5
+  rowH : n H = 20 ∧ T H = 5
+  pos : ∀ i, 0 < n i
+  divides : ∀ i, T i ∣ 2 ^ n i - 1
+  val_iff : ∀ i ℓ, ℓ.Prime → ∀ k, k ≤ ν i ℓ ↔ ℓ ^ k ∣ T i
+  small : ∀ i, (¬ ∃ ℓ, PrimAt (n i) (T i) ℓ) →
+    i = A ∨ i = D ∨ i = G ∨ i = E ∨ i = H
+  maximal : ∀ i, 20 < n i → (∀ j, n i ∣ n j → n i = n j) →
+    ∀ ℓ, PrimAt (n i) (T i) ℓ → ℓ = p
+  unique : ∀ i j ℓ, PrimAt (n i) (T i) ℓ → ℓ ∣ T j → n i = n j → i = j
+  congr : ∀ ℓ, ℓ.Prime → 3 ≤ ℓ → ∑ i, e i * (ν i ℓ : ZMod p) = 0
+  minimal : ∃ i, e i ≠ 0
+
+namespace NormData
+
+variable {p : ℕ} {ι : Type*} [Fintype ι] (d : NormData p ι)
+
+def Listed (i : ι) : Prop :=
+  i = d.A ∨ i = d.D ∨ i = d.G ∨ i = d.B ∨ i = d.E ∨ i = d.C ∨ i = d.H
+
+theorem order_bound (i : ι) : d.n i ≤ max 20 (p - 1) := by
+  obtain ⟨j, _, hj⟩ := Finset.exists_max_image univ d.n ⟨i, mem_univ _⟩
+  apply (hj i (mem_univ _)).trans
+  by_cases h : d.n j ≤ 20
+  · exact le_max_of_le_left h
+  have hm : ∀ k, d.n j ∣ d.n k → d.n j = d.n k :=
+    fun k hd => le_antisymm (Nat.le_of_dvd (d.pos k) hd) (hj k (mem_univ _))
+  have hex : ∃ ℓ, PrimAt (d.n j) (d.T j) ℓ := by
+    by_contra hn
+    rcases d.small j hn with rfl | rfl | rfl | rfl | rfl <;>
+      simp [d.rowA.1, d.rowD.1, d.rowG.1, d.rowE.1, d.rowH.1] at h
+  obtain ⟨ℓ, hl⟩ := hex
+  have he := d.maximal j (by omega) hm ℓ hl
+  have : Fact ℓ.Prime := ⟨hl.1⟩
+  have h2 : (2 : ZMod ℓ) ≠ 0 := by
+    intro h0
+    have hv := (ZMod.natCast_eq_zero_iff 2 ℓ).mp (by simpa using h0)
+    exact (not_le_of_gt (show 2 < ℓ from hl.2.1)) (Nat.le_of_dvd (by decide) hv)
+  apply le_max_of_le_right
+  rw [hl.2.2.2, ← he]
+  exact Nat.le_of_dvd (by have := hl.2.1; omega)
+    (orderOf_dvd_of_pow_eq_one (ZMod.pow_card_sub_one_eq_one h2))
+
+theorem norm_lt (hp : 17 ≤ p) (i : ι) : d.T i < 3 ^ p := by
+  have h2 : 1 < 2 ^ d.n i := one_lt_pow₀ (by decide) (d.pos i).ne'
+  have ht := Nat.le_of_dvd (by omega : 0 < 2 ^ d.n i - 1) (d.divides i)
+  apply lt_of_le_of_lt (ht.trans (Nat.sub_le _ _))
+  rcases le_max_iff.mp (d.order_bound i) with h | h
+  · exact lt_of_le_of_lt (Nat.pow_le_pow_right (by decide) h)
+      (lt_of_lt_of_le (by decide : 2 ^ 20 < 3 ^ 17) (Nat.pow_le_pow_right (by decide) hp))
+  · exact lt_of_le_of_lt (Nat.pow_le_pow_right (by decide) (h.trans (Nat.sub_le _ _)))
+      (pow_lt_pow_left₀ (by decide) (by decide) (by omega))
+
+theorem multiplicity_lt (hp : 17 ≤ p) (i : ι) {ℓ : ℕ}
+    (hℓ : ℓ.Prime) (h3 : 3 ≤ ℓ) : d.ν i ℓ < p := by
+  by_contra! h
+  have hd := (d.val_iff i ℓ hℓ p).mp h
+  have ht : 0 < d.T i := by
+    have h2 : 1 < 2 ^ d.n i := one_lt_pow₀ (by decide) (d.pos i).ne'
+    exact Nat.pos_of_dvd_of_pos (d.divides i) (by omega)
+  exact (d.norm_lt hp i).not_ge ((Nat.pow_le_pow_left h3 _).trans (Nat.le_of_dvd ht hd))
+
+theorem val_zero (i : ι) {ℓ : ℕ} (hl : ℓ.Prime) (hn : ¬ ℓ ∣ d.T i) :
+    d.ν i ℓ = 0 := by
+  by_contra h
+  exact hn (by simpa using (d.val_iff i ℓ hl 1).mp (by omega))
+
+theorem val_one (i : ι) {ℓ : ℕ} (hl : ℓ.Prime) (he : d.T i = ℓ) :
+    d.ν i ℓ = 1 := by
+  have h := d.val_iff i ℓ hl 1
+  rw [pow_one, he] at h
+  have h1 := h.mpr (dvd_refl ℓ)
+  have h2 : ¬ 2 ≤ d.ν i ℓ := by
+    intro hk
+    have hd := (d.val_iff i ℓ hl 2).mp hk
+    rw [he] at hd
+    have := Nat.le_of_dvd hl.pos hd
+    nlinarith [hl.two_le]
+  omega
+
+theorem comparable {i : ι} {ℓ : ℕ} (hl : PrimAt (d.n i) (d.T i) ℓ)
+    (j : ι) (hj : ℓ ∣ d.T j) : d.n i ∣ d.n j := by
+  have he := (ZMod.natCast_eq_zero_iff _ ℓ).mpr (hj.trans (d.divides j))
+  rw [Nat.cast_sub (by have := one_lt_pow₀ (by decide : (1 : ℕ) < 2) (d.pos j).ne'; omega),
+    Nat.cast_pow, Nat.cast_ofNat, Nat.cast_one, sub_eq_zero] at he
+  rw [hl.2.2.2]
+  exact orderOf_dvd_of_pow_eq_one he
+
+private theorem ord3 : orderOf (2 : ZMod 3) = 2 := by
+  have h := orderOf_dvd_of_pow_eq_one (by decide : (2 : ZMod 3) ^ 2 = 1)
+  have ht := pow_orderOf_eq_one (2 : ZMod 3)
+  have hb := Nat.le_of_dvd (by decide : 0 < 2) h
+  generalize orderOf (2 : ZMod 3) = k at *
+  interval_cases k <;> revert h ht <;> decide
+
+private theorem ord5 : orderOf (2 : ZMod 5) = 4 := by
+  have h := orderOf_dvd_of_pow_eq_one (by decide : (2 : ZMod 5) ^ 4 = 1)
+  have ht := pow_orderOf_eq_one (2 : ZMod 5)
+  have hb := Nat.le_of_dvd (by decide : 0 < 4) h
+  generalize orderOf (2 : ZMod 5) = k at *
+  interval_cases k <;> revert h ht <;> decide
+
+theorem outside_prime (i : ι) (hi : ¬ d.Listed i) :
+    ∃ ℓ, PrimAt (d.n i) (d.T i) ℓ ∧ ℓ ≠ 3 ∧ ℓ ≠ 5 := by
+  have hex : ∃ ℓ, PrimAt (d.n i) (d.T i) ℓ := by
+    by_contra hn
+    apply hi
+    unfold Listed
+    have := d.small i hn
+    tauto
+  obtain ⟨ℓ, hl⟩ := hex
+  refine ⟨ℓ, hl, ?_, ?_⟩
+  · rintro rfl
+    have he := d.unique i d.B 3 hl (by rw [d.rowB.2]) (by rw [hl.2.2.2, ord3, d.rowB.1])
+    exact hi (by simp [Listed, he])
+  · rintro rfl
+    have he := d.unique i d.C 5 hl (by rw [d.rowC.2]) (by rw [hl.2.2.2, ord5, d.rowC.1])
+    exact hi (by simp [Listed, he])
+
+theorem listed_norm (i : ι) (hi : d.Listed i) :
+    d.T i = 1 ∨ d.T i = 3 ∨ d.T i = 5 := by
+  rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    simp [d.rowA.2, d.rowD.2, d.rowG.2, d.rowB.2, d.rowE.2, d.rowC.2, d.rowH.2]
+
+variable [Fact p.Prime]
+
+/-- Choose a counterexample of largest order among the nonzero exponents,
+so every other contribution at its primitive divisor vanishes. -/
+theorem survivors (hp : 17 ≤ p) (i : ι) (hi : d.e i ≠ 0) : d.Listed i := by
+  classical
+  by_contra hn
+  let s := univ.filter fun j => d.e j ≠ 0 ∧ ¬ d.Listed j
+  have his : i ∈ s := mem_filter.mpr ⟨mem_univ _, hi, hn⟩
+  obtain ⟨j, hj, hm⟩ := Finset.exists_max_image s d.n ⟨i, his⟩
+  obtain ⟨hj0, hjn⟩ := (mem_filter.mp hj).2
+  obtain ⟨ℓ, hℓ, h3, h5⟩ := d.outside_prime j hjn
+  have hc := d.congr ℓ hℓ.1 hℓ.2.1
+  rw [Finset.sum_eq_single_of_mem j (mem_univ _)] at hc
+  · have hv1 := (d.val_iff j ℓ hℓ.1 1).mpr (by simpa using hℓ.2.2.1)
+    have hv := (ZMod.natCast_eq_zero_iff _ p).mp ((mul_eq_zero.mp hc).resolve_left hj0)
+    exact (d.multiplicity_lt hp j hℓ.1 hℓ.2.1).not_ge (Nat.le_of_dvd hv1 hv)
+  · intro k _ hkj
+    by_cases hk : d.e k = 0
+    · rw [hk, zero_mul]
+    have hnd : ¬ ℓ ∣ d.T k := by
+      intro hd
+      have hko : ¬ d.Listed k := by
+        intro h
+        rcases d.listed_norm k h with he | he | he <;> rw [he] at hd
+        · exact hℓ.1.not_dvd_one hd
+        · exact h3 ((Nat.prime_dvd_prime_iff_eq hℓ.1 (by decide : Nat.Prime 3)).mp hd)
+        · exact h5 ((Nat.prime_dvd_prime_iff_eq hℓ.1 (by decide : Nat.Prime 5)).mp hd)
+      have hks : k ∈ s := mem_filter.mpr ⟨mem_univ _, hk, hko⟩
+      have he := le_antisymm (Nat.le_of_dvd (d.pos k) (d.comparable hℓ k hd)) (hm k hks)
+      exact hkj (d.unique j k ℓ hℓ hd he).symm
+    rw [d.val_zero k hℓ.1 hnd, Nat.cast_zero, mul_zero]
+
+private theorem pair (hp : 17 ≤ p) {ℓ : ℕ} (hl : ℓ.Prime) (h3 : 3 ≤ ℓ)
+    {u v : ι} (hne : u ≠ v) (hu : d.T u = ℓ) (hv : d.T v = ℓ)
+    (honly : ∀ i, d.Listed i → ℓ ∣ d.T i → i = u ∨ i = v) :
+    d.e u + d.e v = 0 := by
+  classical
+  have hc := d.congr ℓ hl h3
+  rw [← Finset.sum_subset (Finset.subset_univ ({u,v} : Finset ι))] at hc
+  · simpa [hne, d.val_one u hl hu, d.val_one v hl hv] using hc
+  · intro i _ hn
+    by_cases hi : d.e i = 0
+    · rw [hi, zero_mul]
+    have hnd : ¬ ℓ ∣ d.T i := fun hd => hn (by simpa using honly i (d.survivors hp i hi) hd)
+    rw [d.val_zero i hl hnd, Nat.cast_zero, mul_zero]
+
+theorem pair_three (hp : 17 ≤ p) : d.e d.B + d.e d.E = 0 := by
+  have hne : d.B ≠ d.E := by
+    intro h
+    have ht := d.rowB.1
+    rw [h, d.rowE.1] at ht
+    contradiction
+  refine d.pair hp (by decide : Nat.Prime 3) le_rfl hne d.rowB.2 d.rowE.2 ?_
+  intro i hi hd
+  rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    first | exact Or.inl rfl | exact Or.inr rfl |
+      simp [d.rowA.2, d.rowD.2, d.rowG.2, d.rowC.2, d.rowH.2] at hd
+
+theorem pair_five (hp : 17 ≤ p) : d.e d.C + d.e d.H = 0 := by
+  have hne : d.C ≠ d.H := by
+    intro h
+    have ht := d.rowC.1
+    rw [h, d.rowH.1] at ht
+    contradiction
+  refine d.pair hp (by decide : Nat.Prime 5) (by decide) hne d.rowC.2 d.rowH.2 ?_
+  intro i hi hd
+  rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    first | exact Or.inl rfl | exact Or.inr rfl |
+      simp [d.rowA.2, d.rowD.2, d.rowG.2, d.rowB.2, d.rowE.2] at hd
+
+theorem five_nonzero (hp : 17 ≤ p) :
+    d.e d.A ≠ 0 ∨ d.e d.D ≠ 0 ∨ d.e d.G ≠ 0 ∨ d.e d.B ≠ 0 ∨ d.e d.C ≠ 0 := by
+  by_contra! hz
+  obtain ⟨hA,hD,hG,hB,hC⟩ := hz
+  have hE := d.pair_three hp
+  have hH := d.pair_five hp
+  rw [hB, zero_add] at hE
+  rw [hC, zero_add] at hH
+  obtain ⟨i, hi⟩ := d.minimal
+  rcases d.survivors hp i hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> contradiction
+
+end NormData
+
+end BBP.Prime13
+
+#print axioms BBP.Prime13.NormData.order_bound
+#print axioms BBP.Prime13.NormData.norm_lt
+#print axioms BBP.Prime13.NormData.multiplicity_lt
+#print axioms BBP.Prime13.NormData.survivors
+#print axioms BBP.Prime13.NormData.pair_three
+#print axioms BBP.Prime13.NormData.pair_five
+#print axioms BBP.Prime13.NormData.five_nonzero
+
+-- FibreProduct.lean
+/-!
+# Product estimate on a nearly complete power fibre
+
+The roots of X^q - x^q are counted with their algebraic multiplicities.
+After removing the stated subset at most one root remains. This is
+sufficient for a sharp lower bound without a separability argument.
+-/
+
+noncomputable section
+namespace BBP.Plane.OrbitFactor
+open Polynomial
+
+private theorem complete_roots {q : ℕ} {x : ℂ} (hq : 0 < q) (S : Finset ℂ)
+    (hs : ∀ y ∈ S, y^q = x^q) :
+    ∃ D : Multiset ℂ, S.card + D.card = q ∧
+      (∀ y ∈ D, y^q = x^q) ∧
+      1 - x^q = (D.map (fun y => 1-y)).prod * ∏ y ∈ S, (1-y) := by
+  classical
+  let P : Polynomial ℂ := X^q - C (x^q)
+  have hm : P.Monic := monic_X_pow_sub_C _ hq.ne'
+  have mem (y : ℂ) : y ∈ P.roots ↔ y^q = x^q := by
+    rw [mem_roots hm.ne_zero,IsRoot.def]
+    simp [P, sub_eq_zero]
+  have sub : S.val ≤ P.roots := by
+    rw [Multiset.le_iff_subset S.nodup]
+    exact fun y hy => (mem y).mpr (hs y hy)
+  obtain ⟨D,hD⟩ := exists_add_of_le sub
+  refine ⟨D,?_,?_,?_⟩
+  · have h : P.roots.card = q := by
+      rw [← (IsAlgClosed.splits P).natDegree_eq_card_roots]
+      unfold P
+      rw [natDegree_X_pow_sub_C]
+    rw [hD,Multiset.card_add] at h
+    exact h
+  · intro y hy
+    apply (mem y).mp
+    rw [hD,Multiset.mem_add]
+    exact Or.inr hy
+  · have h : P.eval 1 = 1 - x^q := by simp [P]
+    rw [← h,(IsAlgClosed.splits P).eval_eq_prod_roots,hm.leadingCoeff,one_mul]
+    change (P.roots.map (fun y => 1-y)).prod =
+      (D.map (fun y => 1-y)).prod * (S.val.map (fun y => 1-y)).prod
+    rw [hD,Multiset.map_add,Multiset.prod_add,mul_comm]
+
+theorem fibre_card {U V q : ℕ} {x : ℂ} (_hv : 0 < V) (hq : 0 < q)
+    (_hx : (V:ℝ)*‖x‖^2 = U) (S : Finset ℂ) (hs : ∀ y ∈ S, y^q = x^q)
+    (_hu : 0 < U) : S.card ≤ q := by
+  obtain ⟨D,hD,_⟩ := complete_roots hq S hs
+  omega
+
+theorem fibre_product {U V q : ℕ} {x : ℂ} (_hv : 0 < V) (hq : 0 < q)
+    (hx : (V:ℝ)*‖x‖^2 = U) (S : Finset ℂ) (hs : ∀ y ∈ S, y^q = x^q)
+    (hc : q ≤ S.card + 1) (_hu : 0 < U) :
+    Real.sqrt U ^ q - Real.sqrt V ^ q ≤
+      (Real.sqrt U + Real.sqrt V)^(q - S.card) * ∏ y ∈ S, weight V y := by
+  obtain ⟨D,hD,hd,he⟩ := complete_roots hq S hs
+  have hroot : Real.sqrt V * ‖x‖ = Real.sqrt U := by
+    rw [← hx,Real.sqrt_mul (by positivity),Real.sqrt_sq (norm_nonneg _)]
+  have bound : (Real.sqrt V)^D.card * ‖(D.map (fun y => 1-y)).prod‖ ≤
+      (Real.sqrt U + Real.sqrt V)^D.card := by
+    rcases (show D.card = 0 ∨ D.card = 1 by omega) with h|h
+    · rw [Multiset.card_eq_zero.mp h]
+      simp
+    obtain ⟨y,rfl⟩ := Multiset.card_eq_one.mp h
+    have hy := hd y (by simp)
+    have hnorm : ‖y‖ = ‖x‖ := by
+      apply (pow_left_inj₀ (norm_nonneg y) (norm_nonneg x) hq.ne').mp
+      rw [← norm_pow,hy,norm_pow]
+    have hle := mul_le_mul_of_nonneg_left (norm_sub_le (1:ℂ) y) (Real.sqrt_nonneg V)
+    rw [norm_one,hnorm,mul_add,mul_one,hroot,add_comm (Real.sqrt V)] at hle
+    simpa using hle
+  have lower : ‖x‖^q - 1 ≤ ‖1-x^q‖ := by
+    rw [← norm_pow,norm_sub_rev]
+    simpa using norm_sub_norm_le (x^q) (1:ℂ)
+  calc
+    _ = Real.sqrt V ^ q * (‖x‖^q - 1) := by rw [mul_sub,mul_one,← mul_pow,hroot]
+    _ ≤ Real.sqrt V ^ q * ‖1-x^q‖ := mul_le_mul_of_nonneg_left lower (by positivity)
+    _ = (Real.sqrt V ^ D.card * ‖(D.map (fun y => 1-y)).prod‖) *
+        ∏ y ∈ S, weight V y := by
+      rw [he,norm_mul,norm_prod,show q = D.card + S.card by omega,pow_add]
+      unfold weight
+      rw [Finset.prod_mul_distrib,Finset.prod_const,mul_mul_mul_comm]
+    _ ≤ _ := by
+      rw [show q - S.card = D.card by omega]
+      exact mul_le_mul_of_nonneg_right bound
+        (Finset.prod_nonneg fun y _ => mul_nonneg (Real.sqrt_nonneg _) (norm_nonneg _))
+
+#print axioms fibre_card
+#print axioms fibre_product
+
+end BBP.Plane.OrbitFactor
+end
+
+-- OrbitGrowth.lean
+/-!
+# Multiplying over power-map fibres
+
+The map y ↦ y^q partitions the conjugates. At most q points map to any
+one image. Squaring and rescaling maps the original set onto all primitive
+phases, so the number of images is at least the ceiling of φ(n)/q.
+-/
+
+noncomputable section
+namespace BBP.Plane.OrbitFactor
+open scoped Classical
+
+variable {β : ℂ} (F : OrbitFactor β) {U V n q : ℕ} {ζ : ℂ}
+
+theorem conjugate_count (hb : IsAlgebraic ℚ β) (he : (V:ℂ)*β^2 = U*ζ)
+    (hz : IsPrimitiveRoot ζ n) (hn : 0 < n) (hu : 0 < U) :
+    n.totient ≤ F.points.card := by
+  rw [← hz.card_primitiveRoots]
+  apply Finset.card_le_card_of_surjOn (fun x => (V:ℂ)*x^2/U)
+  intro z h
+  obtain ⟨σ,rfl⟩ := root_transport hn hz (isPrimitiveRoot_of_mem_primitiveRoots h)
+  refine ⟨σ β, (F.mem_points hb _).mpr ⟨σ,rfl⟩, ?_⟩
+  have eq := congrArg σ he
+  simp only [map_mul,map_natCast,map_pow] at eq
+  change (V:ℂ)*(σ β)^2 / U = σ ζ
+  rw [eq,mul_div_cancel_left₀ _ (by positivity)]
+
+/-- The lower bound b is independent of the fibre size q. -/
+theorem grow (hb : IsAlgebraic ℚ β) (he : (V:ℂ)*β^2 = U*ζ)
+    (hz : IsPrimitiveRoot ζ n) (hn : 0 < n) (hv : 0 < V) (hu : V < U)
+    (hc : U.Coprime V) (hq : 0 < q) {b : ℕ} (hbpos : 0 < b)
+    (k : ℕ) (hk : (k-1)*q < n.totient)
+    (D : ℝ) (hd : D = 1 ∨ D = Real.sqrt U + Real.sqrt V)
+    (low : ∀ x ∈ F.points, q ≤ (F.points.filter (fun y => y^q = x^q)).card +
+        (if D = 1 then 0 else 1))
+    (hi : (b:ℝ) < ((Real.sqrt U ^ q - Real.sqrt V ^ q) / D)^k) :
+    b < F.T := by
+  let S := F.points.image (fun x => x^q)
+  let C := fun z => F.points.filter (fun y => y^q = z)
+  let a := (Real.sqrt U ^ q - Real.sqrt V ^ q) / D
+  have hmul : ∀ i ∈ F.points, i ^ q ∈ S := fun i h => Finset.mem_image_of_mem _ h
+  have hD : 0 < D := by rcases hd with h|h <;> rw [h] <;> positivity
+  have hU := hv.trans hu
+  have ha : 0 ≤ a := by
+    apply div_nonneg _ hD.le
+    exact sub_nonneg.mpr (pow_le_pow_left₀ (Real.sqrt_nonneg _)
+      (Real.sqrt_le_sqrt (by exact_mod_cast hu.le)) q)
+  have ha1 : 1 ≤ a := by
+    by_contra! h
+    have he' := pow_le_one₀ ha h.le (n := k)
+    have hh : 1 ≤ (b:ℝ) := by exact_mod_cast hbpos
+    exact (not_lt_of_ge (he'.trans hh)) hi
+  have both (z : ℂ) (hzs : z ∈ S) :
+      (C z).card ≤ q ∧ a ≤ ∏ x ∈ C z, weight V x := by
+    obtain ⟨x,hx,rfl⟩ := Finset.mem_image.mp hzs
+    have hnorm := F.modulus hb he hz hn x hx
+    have hpow : ∀ y ∈ C (x^q), y^q = x^q := fun y h => (Finset.mem_filter.mp h).2
+    have hcard := fibre_card hv hq hnorm _ hpow hU
+    have hl := low x hx
+    change q ≤ (C (x^q)).card + _ at hl
+    have hl' : q ≤ (C (x^q)).card + 1 := by split at hl <;> omega
+    have fp := fibre_product hv hq hnorm _ hpow hl' hU
+    refine ⟨hcard,(div_le_iff₀ hD).mpr ?_⟩
+    rw [mul_comm _ D]
+    have hnon : 0 ≤ ∏ y ∈ C (x^q), weight V y :=
+      Finset.prod_nonneg (fun _ _ => mul_nonneg (Real.sqrt_nonneg _) (norm_nonneg _))
+    refine fp.trans (mul_le_mul_of_nonneg_right ?_ hnon)
+    by_cases h : D = 1
+    · rw [ite_eq_left h] at hl
+      rw [show q - (C (x^q)).card = 0 by omega,pow_zero,h]
+    · have h' := hd.resolve_left h
+      have h1 : 1 ≤ Real.sqrt U + Real.sqrt V := by
+        have hu1 : 1 ≤ Real.sqrt U := Real.one_le_sqrt.mpr (by exact_mod_cast hU)
+        linarith [Real.sqrt_nonneg (V:ℝ)]
+      rw [h']
+      exact (pow_le_pow_right₀ h1 (show q - (C (x^q)).card ≤ 1 by omega)).trans_eq (pow_one _)
+  have hcard : n.totient ≤ S.card * q := by
+    refine (F.conjugate_count hb he hz hn hU).trans ?_
+    rw [Finset.card_eq_sum_card_fiberwise (f := fun x : ℂ => x^q) (t := S) hmul]
+    exact (Finset.sum_le_sum (fun z hz' => (both z hz').1)).trans_eq
+      (by rw [Finset.sum_const,smul_eq_mul])
+  have hcount : k ≤ S.card := by
+    by_contra! h
+    exact (not_lt_of_ge (hcard.trans (Nat.mul_le_mul_right q (by omega : S.card ≤ k-1)))) hk
+  have hprod : a^S.card ≤ ∏ x ∈ F.points, weight V x := by
+    rw [← Finset.prod_fiberwise_of_maps_to hmul,← Finset.prod_const]
+    exact Finset.prod_le_prod₀ (fun _ _ => ha) (fun z hz' => (both z hz').2)
+  have hle : (∏ x ∈ F.points, weight V x) ≤ (F.T:ℝ) := by
+    nlinarith [F.product_bound hb he hz hn hc, Nat.cast_nonneg (α := ℝ) F.T]
+  have hqr : (b:ℝ) < F.T :=
+    hi.trans_le ((pow_le_pow_right₀ ha1 hcount).trans (hprod.trans hle))
+  exact_mod_cast hqr
+
+#print axioms conjugate_count
+#print axioms grow
+end BBP.Plane.OrbitFactor
+end
+
+-- OrbitCutoff.lean
+/-!
+# Restrictions on the order of an unsplit orbit
+
+For primitive rational radices U/V, the full-orbit bound forces
+the radix to be two. The only orders above two still to test
+are 3, 5, 6 and 10.
+-/
+
+namespace BBP.Plane
+
+private theorem cutoff_two {n : ℕ} (hn : 3 ≤ n) : 2 ≤ n.totient := by
+  have hf := Nat.totient_pos.mpr (show 0 < n by omega)
+  obtain ⟨k,hk⟩ := Nat.totient_even hn
+  omega
+
+private theorem cutoff_growth {p : ℕ} (h : 7 ≤ p) : p^2 < 2^(p-1) := by
+  induction p,h using Nat.le_induction with
+  | base => decide
+  | succ p h ih =>
+    rw [show p+1-1 = p-1+1 by omega,pow_succ 2 (p-1)]
+    nlinarith
+
+theorem full_orbit_cutoff {U V T n : ℕ} (hv : 0 < V) (hu : V < U) (hn : 3 ≤ n)
+    (ht : T = 1 ∨ (T.Prime ∧ T ∣ n ∧ ¬ T ∣ U*V ∧
+      ∀ q : ℕ, q.Prime → q ∣ n → q ≤ T))
+    (hb : (U*V)^n.totient ≤ T^2) :
+    U = 2 ∧ V = 1 ∧ n ∣ 60 := by
+  have hU : U ≤ U*V := by nlinarith
+  have hUV : 2 ≤ U*V := by omega
+  have hf := cutoff_two hn
+  have sq := (Nat.pow_le_pow_right (by omega : 0 < U*V) hf).trans hb
+  rcases ht with h|⟨hp,hd,hno,_⟩
+  · subst T
+    nlinarith
+  have hT : 3 ≤ T := by
+    have h := hp.two_le
+    by_contra! h'
+    have ht : T = 2 := by omega
+    have he : U*V = 2 := by nlinarith
+    exact hno (by rw [ht,he])
+  have hφ := Nat.le_of_dvd (show 0 < n.totient by omega) (Nat.totient_dvd_of_dvd hd)
+  rw [Nat.totient_prime hp] at hφ
+  have ht : 2^(T-1) ≤ T^2 :=
+    (Nat.pow_le_pow_left hUV _).trans ((Nat.pow_le_pow_right (by omega) hφ).trans hb)
+  have hupp : T < 7 := lt_of_not_ge (fun h => (cutoff_growth h).not_ge ht)
+  have alt : T = 3 ∨ T = 5 := by
+    have h4 : T ≠ 4 := fun h => (by decide : ¬ Nat.Prime 4) (h ▸ hp)
+    have h6 : T ≠ 6 := fun h => (by decide : ¬ Nat.Prime 6) (h ▸ hp)
+    omega
+  have he : U*V = 2 := by
+    rcases alt with rfl|rfl
+    · have hh : U*V ≤ 3 := by nlinarith
+      have h' : U*V ≠ 3 := by intro h; exact hno (by rw [h])
+      omega
+    · by_contra h
+      have hh := (Nat.pow_le_pow_left (by omega : 3 ≤ U*V) 4).trans
+        ((Nat.pow_le_pow_right (by omega) (show 4 ≤ n.totient from hφ)).trans hb)
+      exact (by decide : ¬(3:ℕ)^4 ≤ 5^2) hh
+  have hu' : U = 2 := by omega
+  refine ⟨hu',by omega,?_⟩
+  obtain ⟨k,hk⟩ := hd
+  have hl : k ≤ 2 := by
+    by_contra! h
+    have hfl : 2*(T-1) ≤ n.totient := by
+      by_cases hd' : T ∣ k
+      · have ht2 : T*T ∣ n := by rw [hk]; exact Nat.mul_dvd_mul_left _ hd'
+        have h' := Nat.le_of_dvd (show 0 < n.totient by omega) (Nat.totient_dvd_of_dvd ht2)
+        rcases alt with rfl|rfl
+        · rw [show Nat.totient (3*3) = 6 from by decide +kernel] at h'
+          omega
+        · rw [show Nat.totient (5*5) = 20 from by decide +kernel] at h'
+          omega
+      rw [hk,Nat.totient_mul (hp.coprime_iff_not_dvd.mpr hd'),Nat.totient_prime hp,mul_comm]
+      exact Nat.mul_le_mul_left _ (cutoff_two h)
+    rw [he] at hb
+    have h' := (Nat.pow_le_pow_right (by decide : 0 < 2) hfl).trans hb
+    rcases alt with rfl|rfl <;> norm_num at h'
+  have hk' : 0 < k := by
+    by_contra! h
+    rw [show k = 0 by omega,mul_zero] at hk
+    omega
+  rw [hk]
+  rcases alt with rfl|rfl <;> interval_cases k <;> decide
+
+#print axioms full_orbit_cutoff
+
+/-- An odd-power fibre with one root omitted. The right-hand side
+is independent of the choice of the omitted root. -/
+private theorem odd_fibre {U V : ℕ} (hv : 0 < V) (hu : V < U) (k : ℕ) :
+    ((U:ℝ)^k - (V:ℝ)^k)/2 <
+      ((Real.sqrt U)^(2*k+1) - (Real.sqrt V)^(2*k+1)) /
+      (Real.sqrt U + Real.sqrt V) := by
+  have hu0 := hv.trans hu
+  have hxy : Real.sqrt V < Real.sqrt U :=
+    Real.sqrt_lt_sqrt (by positivity) (by exact_mod_cast hu)
+  rw [lt_div_iff₀ (by positivity),pow_succ,pow_succ,pow_mul,pow_mul,
+    Real.sq_sqrt (by positivity),Real.sq_sqrt (by positivity)]
+  nlinarith [mul_pos (sub_pos.mpr hxy) (show 0 < (U:ℝ)^k+(V:ℝ)^k by positivity)]
+
+private theorem fibre_grow {U V : ℕ} (hv : 0 < V) (hu : V < U)
+    (k : ℕ) (q : ℕ) (hq : k ≤ q) (hk : 1 ≤ k)
+    (hb : (k:ℝ) < (((Real.sqrt U)^k - (Real.sqrt V)^k) /
+      (Real.sqrt U + Real.sqrt V))^2) :
+    (q:ℝ) < (((Real.sqrt U)^q - (Real.sqrt V)^q) /
+      (Real.sqrt U + Real.sqrt V))^2 := by
+  have hu0 := hv.trans hu
+  let x := Real.sqrt U
+  let y := Real.sqrt V
+  have hxy : y < x := Real.sqrt_lt_sqrt (by positivity) (by exact_mod_cast hu)
+  have hx : 0 < x := by unfold x; positivity
+  have hy : 0 < y := by unfold y; positivity
+  have hU : (2:ℝ) ≤ U := by exact_mod_cast (show 2 ≤ U by omega)
+  induction q,hq using Nat.le_induction with
+  | base => exact hb
+  | succ q hq ih =>
+    let b (j : ℕ) := (x^j-y^j)/(x+y)
+    have h1 : x*b q ≤ b (q+1) := by
+      unfold b
+      rw [← mul_div_assoc,pow_succ,pow_succ]
+      have hh := mul_le_mul_of_nonneg_left hxy.le (pow_nonneg hy.le q)
+      exact div_le_div_of_nonneg_right (by nlinarith) (by positivity)
+    have h0 : 0 ≤ x*b q := mul_nonneg hx.le
+      (div_nonneg (sub_nonneg.mpr (pow_le_pow_left₀ hy.le hxy.le _)) (by positivity))
+    have hq' : (1:ℝ) ≤ q := by exact_mod_cast hk.trans hq
+    change (q:ℝ) < (b q)^2 at ih
+    change ((q+1:ℕ):ℝ) < (b (q+1))^2
+    apply lt_of_lt_of_le _ (pow_le_pow_left₀ h0 h1 2)
+    rw [Nat.cast_add,Nat.cast_one,mul_pow,show x^2 = (U:ℝ) from Real.sq_sqrt (by positivity)]
+    nlinarith [mul_le_mul_of_nonneg_right hU (sq_nonneg (b q))]
+
+theorem fibre_pow_two {U V q : ℕ} (hv : 0 < V) (hu : V < U) (hq : 5 ≤ q)
+    (he : 7 ≤ q ∨ 3 ≤ U) :
+    (q:ℝ) < (((Real.sqrt U)^q - (Real.sqrt V)^q) /
+      (Real.sqrt U + Real.sqrt V))^2 := by
+  have hv' : (1:ℝ) ≤ V := by exact_mod_cast (show 1 ≤ V from hv)
+  have hu' : (V:ℝ)+1 ≤ U := by exact_mod_cast (show V+1 ≤ U by omega)
+  rcases he with h|h
+  · apply fibre_grow hv hu 7 q h (by decide)
+    have he' : (7:ℝ) ≤ (U:ℝ)^3-(V:ℝ)^3 := by
+      have hpow := pow_le_pow_left₀ (by positivity) hu' 3
+      nlinarith [pow_le_pow_left₀ (by norm_num) hv' 2]
+    have hw : ((U:ℝ)^3-(V:ℝ)^3)/2 <
+        ((Real.sqrt U)^7-(Real.sqrt V)^7)/(Real.sqrt U + Real.sqrt V) := odd_fibre hv hu 3
+    norm_num
+    nlinarith
+  · apply fibre_grow hv hu 5 q hq (by decide)
+    have hu3 : (3:ℝ) ≤ U := by exact_mod_cast h
+    have he' : (5:ℝ) ≤ (U:ℝ)^2-(V:ℝ)^2 := by
+      nlinarith [mul_nonneg (show 0 ≤ (U:ℝ)-V-1 by linarith)
+        (show 0 ≤ (U:ℝ)+V-1 by linarith)]
+    have hw : ((U:ℝ)^2-(V:ℝ)^2)/2 <
+        ((Real.sqrt U)^5-(Real.sqrt V)^5)/(Real.sqrt U + Real.sqrt V) := odd_fibre hv hu 2
+    norm_num
+    nlinarith
+
+theorem fibre_pow_four :
+    (5:ℝ) < (((Real.sqrt 2)^5 - (Real.sqrt 1)^5) /
+      (Real.sqrt 2 + Real.sqrt 1))^4 := by
+  have hh := odd_fibre (U := 2) (V := 1) (by decide) (by decide) 2
+  norm_num at hh ⊢
+  exact lt_trans (by norm_num : (5:ℝ) < (3/2:ℝ)^4) (pow_lt_pow_left₀ hh (by norm_num) (by decide))
+
+theorem fibre_pow_three {U V : ℕ} (hv : 0 < V) (hu : V < U) :
+    (3:ℝ) < ((Real.sqrt U)^3 - (Real.sqrt V)^3)^2 := by
+  by_cases h : U = 2
+  · have h' : V = 1 := by omega
+    subst U V
+    have hh := Real.sq_sqrt (show (0:ℝ) ≤ 2 by norm_num)
+    have hs := sq_nonneg (Real.sqrt 2 - 3/2)
+    norm_num
+    rw [pow_succ (Real.sqrt 2) 2,hh]
+    nlinarith
+  have hu3 : (3:ℝ) ≤ U := by exact_mod_cast (show 3 ≤ U by omega)
+  have hx : 0 < Real.sqrt U := by positivity
+  have he : Real.sqrt V < Real.sqrt U :=
+    Real.sqrt_lt_sqrt (by positivity) (by exact_mod_cast hu)
+  have hh : Real.sqrt U < (Real.sqrt U)^3 - (Real.sqrt V)^3 := by
+    rw [pow_succ (Real.sqrt U) 2,pow_succ (Real.sqrt V) 2,Real.sq_sqrt (by positivity),Real.sq_sqrt (by positivity)]
+    have hu' : (V:ℝ)+1 ≤ U := by exact_mod_cast (show V+1 ≤ U by omega)
+    nlinarith [mul_le_mul_of_nonneg_right hu' hx.le, mul_lt_mul_of_pos_left he
+      (by positivity : (0:ℝ) < V)]
+  have hp := pow_lt_pow_left₀ hh hx.le (by decide : 2 ≠ 0)
+  rw [Real.sq_sqrt (by positivity)] at hp
+  exact hu3.trans_lt hp
+
+#print axioms fibre_pow_two
+#print axioms fibre_pow_four
+#print axioms fibre_pow_three
+
+set_option maxHeartbeats 1200000 in
+/-- A disallowed split order always contains a prime giving a
+sufficiently large fibre. In the dyadic exceptional case q = 5,
+four or more fibres must occur. -/
+theorem split_bad_prime {n m d T U V : ℕ} (hd : d = 2 ∨ d = 3 ∨ d = 6)
+    (hu : 2 ≤ U) (hd2 : U=2 → d=2) (hm : Odd m) (he : n=2*d*m)
+    (ht : T=1 ∨ (T.Prime ∧ T ∣ n ∧ ¬T ∣ U*V ∧ ∀ q : ℕ,q.Prime → q ∣ n → q ≤ T))
+    (bad : ¬(if d=2 then n ∣ 60 else if d=6 then n ∣ 12 else n ∣ 6)) :
+    ∃ q r : ℕ, q.Prime ∧ Odd q ∧ n=q*r ∧ 0<r ∧ 2*d ∣ r ∧ T≤q ∧ q < n.totient ∧
+      ((q=3 ∧ q ∣ r) ∨ (5 ≤ q ∧ (7 ≤ q ∨ 3 ≤ U)) ∨
+        (q=5 ∧ U=2 ∧ 3*q < n.totient)) := by
+  classical
+  have hd0 : 0 < d := by omega
+  have hd3 : 3 ≤ 2*d := by omega
+  have hdsmall : d < 5 ∨ d = 6 := by omega
+  have h1 : m ≠ 1 := by
+    rintro rfl
+    apply bad
+    rw [he]
+    rcases hd with rfl|rfl|rfl <;> decide
+  obtain ⟨a,ha⟩ := hm
+  have hm0 : 0 < m := by omega
+  have hn0 : 0 < n := by
+    rw [he]
+    positivity
+  have hf := Nat.totient_pos.mpr hn0
+  let S := m.divisors.filter Nat.Prime
+  have mem (p : ℕ) : p ∈ S ↔ p.Prime ∧ p ∣ m := by
+    unfold S
+    rw [Finset.mem_filter,Nat.mem_divisors,and_iff_left hm0.ne',and_comm]
+  obtain ⟨p,hp,hpm⟩ := Nat.exists_prime_and_dvd h1
+  obtain ⟨q,hq,hmax⟩ := Finset.exists_max_image S id ⟨p,(mem p).mpr ⟨hp,hpm⟩⟩
+  obtain ⟨hq',hqm⟩ := (mem q).mp hq
+  have ge3 (l : ℕ) (hl : l.Prime) (hlm : l ∣ m) : 3 ≤ l := by
+    have h := hl.two_le
+    by_contra! h'
+    rw [show l = 2 by omega] at hlm
+    omega
+  have hq3 := ge3 _ hq' hqm
+  have hodd : Odd q := by
+    have := hq'.eq_two_or_odd.resolve_left (by omega)
+    exact ⟨q/2,by omega⟩
+  have hl : T ≤ q := by
+    rcases ht with rfl|⟨hT,hTn,_,_⟩
+    · omega
+    rw [he] at hTn
+    rcases hT.dvd_mul.mp hTn with h|h
+    · rcases hT.dvd_mul.mp h with h|h
+      · have := Nat.le_of_dvd (by decide) h
+        omega
+      rcases hd with rfl|rfl|rfl
+      · exact (Nat.le_of_dvd (by decide) h).trans (by omega)
+      · exact (Nat.le_of_dvd (by decide) h).trans hq3
+      rcases hT.dvd_mul.mp (show T ∣ 2*3 from h) with h'|h'
+      · exact (Nat.le_of_dvd (by decide) h').trans (by omega)
+      exact (Nat.le_of_dvd (by decide) h').trans hq3
+    exact hmax T ((mem T).mpr ⟨hT,h⟩)
+  obtain ⟨k,hk⟩ := hqm
+  let r := 2*d*k
+  have hkr : n = q*r := by unfold r; rw [he,hk]; ring
+  have hr : 0 < r := Nat.pos_of_ne_zero (by intro h; rw [h,mul_zero] at hkr; omega)
+  have hdiv : 2*d ∣ r := dvd_mul_right _ _
+  refine ⟨q,r,hq',hodd,hkr,hr,hdiv,hl,?_⟩
+  have factor (hk1 : k ≠ 1) : ∃ l : ℕ, l.Prime ∧ l ∣ k ∧ 3 ≤ l ∧ l ≤ q := by
+    obtain ⟨l,hl,hdk⟩ := Nat.exists_prime_and_dvd hk1
+    have hlm : l ∣ m := by rw [hk]; exact dvd_mul_of_dvd_right hdk _
+    exact ⟨l,hl,hdk,ge3 _ hl hlm,hmax l ((mem l).mpr ⟨hl,hlm⟩)⟩
+  by_cases hqeq : q = 3
+  · have hqr : q ∣ r := by
+      rcases hd with hd'|hd'|hd'
+      · have hk1 : k ≠ 1 := by
+          intro h
+          apply bad
+          rw [he,hk,h,hqeq,hd']
+          decide
+        obtain ⟨l,_,hd'',hl3,hlq⟩ := factor hk1
+        rw [show l = q by omega] at hd''
+        exact dvd_mul_of_dvd_right hd'' _
+      · exact dvd_trans (by rw [hqeq,hd']; decide : q ∣ 2*d) hdiv
+      exact dvd_trans (by rw [hqeq,hd']; decide : q ∣ 2*d) hdiv
+    have h9 : 9 ∣ n := by
+      rw [hkr,hqeq]
+      rw [hqeq] at hqr
+      exact Nat.mul_dvd_mul_left _ hqr
+    have hh := Nat.le_of_dvd hf (Nat.totient_dvd_of_dvd h9)
+    rw [show Nat.totient 9 = 6 from by decide +kernel] at hh
+    exact ⟨by omega,Or.inl ⟨hqeq,hqr⟩⟩
+  have h4 : q ≠ 4 := fun h => (by decide : ¬ Nat.Prime 4) (h ▸ hq')
+  have h6 : q ≠ 6 := fun h => (by decide : ¬ Nat.Prime 6) (h ▸ hq')
+  have hq5 : 5 ≤ q := by omega
+  have hqr : ¬ q ∣ 2*d := by
+    intro h
+    rcases hq'.dvd_mul.mp h with h'|h'
+    · have := Nat.le_of_dvd (by decide) h'
+      omega
+    have hh := Nat.le_of_dvd hd0 h'
+    have he6 : d = 6 := hdsmall.resolve_left (not_lt.mpr (hq5.trans hh))
+    rw [he6] at h'
+    rcases hq'.dvd_mul.mp (show q ∣ 2*3 from h') with h''|h'' <;>
+      have := Nat.le_of_dvd (by decide) h'' <;> omega
+  have hφ : q < n.totient := by
+    have hh : q*(2*d) ∣ n := by rw [hkr]; exact Nat.mul_dvd_mul_left _ hdiv
+    have hh' := Nat.le_of_dvd hf (Nat.totient_dvd_of_dvd hh)
+    rw [Nat.totient_mul (hq'.coprime_iff_not_dvd.mpr hqr),Nat.totient_prime hq'] at hh'
+    have ht2 := Nat.mul_le_mul_left (q-1) (cutoff_two hd3)
+    omega
+  refine ⟨hφ,Or.inr ?_⟩
+  by_cases ha' : 7 ≤ q ∨ 3 ≤ U
+  · exact Or.inl ⟨hq5,ha'⟩
+  have hqeq' : q = 5 := by omega
+  have hu' : U = 2 := by omega
+  have hd' := hd2 hu'
+  have hk1 : k ≠ 1 := by
+    intro h
+    apply bad
+    rw [he,hk,h,hqeq',hd']
+    decide
+  obtain ⟨l,hl,hkl,hl3,hlq⟩ := factor hk1
+  have hl4 : l ≠ 4 := fun h => (by decide : ¬ Nat.Prime 4) (h ▸ hl)
+  have hh : 20*l ∣ n := by
+    rw [he,hk,hqeq',hd',← Nat.mul_assoc]
+    exact Nat.mul_dvd_mul_left _ hkl
+  have hφ' := Nat.le_of_dvd hf (Nat.totient_dvd_of_dvd hh)
+  refine Or.inr ⟨hqeq',hu',?_⟩
+  rcases (show l = 3 ∨ l = 5 by omega) with rfl|rfl
+  · rw [show Nat.totient (20*3) = 16 from by decide +kernel] at hφ'
+    omega
+  · rw [show Nat.totient (20*5) = 40 from by decide +kernel] at hφ'
+    omega
+
+#print axioms split_bad_prime
+end BBP.Plane
+
+-- Conductor.lean
+/-!
+# An elementary conductor bound by Fourier inversion
+
+For an equivariant choice of one square root above each primitive phase,
+take integer traces of its twists. Every trace is divisible by the squarefree
+radicand. Fourier inversion recovers an individual root and forces that
+radicand to divide the Fourier length. Even orders allow half the length.
+-/
+
+noncomputable section
+namespace BBP.Plane
+open Polynomial
+
+private theorem trace_integer {x : ℂ} (hx : IsIntegral ℤ x)
+    (hf : ∀ σ : AutC, σ x = x) : ∃ m : ℤ, (m:ℂ) = x := by
+  classical
+  have hi : IsIntegral ℚ x := hx.tower_top
+  let P := minpoly ℚ x
+  have he : P.aroots ℂ = {x} := by
+    have hs : (P.map (algebraMap ℚ ℂ)).Separable :=
+      (minpoly.irreducible hi).separable.map
+    apply (Multiset.Nodup.ext (nodup_roots hs) (Multiset.nodup_singleton x)).mpr
+    intro y
+    rw [Multiset.mem_singleton,mem_aroots]
+    constructor
+    · intro h
+      obtain ⟨σ,hσ⟩ := BBP.Stage.roots_conjugate (minpoly.monic hi)
+        (minpoly.irreducible hi) (minpoly.aeval ℚ x) h.2
+      exact hσ.symm.trans (hf σ)
+    · rintro rfl
+      exact ⟨minpoly.ne_zero hi,minpoly.aeval ℚ _⟩
+  have hd : P.natDegree = 1 := by
+    rw [← natDegree_map (algebraMap ℚ ℂ), (IsAlgClosed.splits _).natDegree_eq_card_roots]
+    change (P.aroots ℂ).card = 1
+    rw [he,Multiset.card_singleton]
+  obtain ⟨q,hq⟩ := minpoly.natDegree_eq_one_iff.mp hd
+  have hqi : IsIntegral ℤ q := (isIntegral_algebraMap_iff (B := ℂ)).mp (hq.symm ▸ hx)
+  obtain ⟨m,hm⟩ := IsIntegrallyClosed.algebraMap_eq_of_integral hqi
+  refine ⟨m,?_⟩
+  rw [← hq,← hm]
+  simp
+
+private theorem trace_dvd {u : ℂ} {d : ℕ} (hd : 0 < d) (hs : Squarefree d)
+    (hu : IsIntegral ℤ u) (hf : ∀ σ : AutC, σ u = u)
+    (hi : IsIntegral ℤ (u^2 / d)) : IsIntegral ℤ (u/d) := by
+  obtain ⟨m,rfl⟩ := trace_integer hu hf
+  obtain ⟨k,hk⟩ := trace_integer hi (by intro σ; simp)
+  have h : k*(d:ℤ) = m^2 := by
+    have he := (eq_div_iff (by positivity : (d:ℂ) ≠ 0)).mp hk
+    exact_mod_cast he
+  have hdiv : d ∣ m.natAbs ^ 2 := by
+    have h' := congrArg Int.natAbs h
+    rw [Int.natAbs_mul,Int.natAbs_natCast,Int.natAbs_pow] at h'
+    exact ⟨k.natAbs,by rw [← h',Nat.mul_comm]⟩
+  have hm : (d:ℤ) ∣ m := Int.natCast_dvd.mpr ((hs.dvd_pow_iff_dvd (by decide : 2 ≠ 0)).mp hdiv)
+  obtain ⟨a,ha⟩ := hm
+  rw [ha,Int.cast_mul,Int.cast_natCast,mul_div_cancel_left₀ _ (by positivity)]
+  exact isIntegral_intCast _
+
+private theorem trace_ratio {L d : ℕ} (hd : 0 < d)
+    (hi : IsIntegral ℤ (((L:ℂ)^2) / d)) : d ∣ L^2 := by
+  obtain ⟨k,hk⟩ := trace_integer hi (by intro σ; simp)
+  have h : k*(d:ℤ) = (L:ℤ)^2 := by
+    have he := (eq_div_iff (by positivity : (d:ℂ) ≠ 0)).mp hk
+    exact_mod_cast he
+  have h' := congrArg Int.natAbs h
+  rw [Int.natAbs_mul,Int.natAbs_natCast,Int.natAbs_pow,Int.natAbs_natCast] at h'
+  exact ⟨k.natAbs,by rw [← h',Nat.mul_comm]⟩
+
+theorem trace_length {n d L : ℕ} (hn : 0 < n) (hd : 0 < d) (hs : Squarefree d)
+    (H : ℂ → ℂ) (hp : ∀ z ∈ primitiveRoots n ℂ, H z ^ 2 = d*z)
+    (hf : ∀ z ∈ primitiveRoots n ℂ, ∀ σ : AutC, H (σ z) = σ (H z))
+    (hc : ∀ z w : ℂ, IsPrimitiveRoot z n → IsPrimitiveRoot w n → z^L = w^L) :
+    d ∣ L := by
+  classical
+  let S := primitiveRoots n ℂ
+  let C := fun k : ℕ => ∑ z ∈ S, H z * z^k
+  let R := (Real.sqrt (d:ℝ) : ℂ)
+  have hR : R^2 = d := by
+    rw [← Complex.ofReal_pow,Real.sq_sqrt (by positivity),Complex.ofReal_natCast]
+  have hD : (d:ℂ) ≠ 0 := by positivity
+  have ih (z : ℂ) (hz : z ∈ S) := (isPrimitiveRoot_of_mem_primitiveRoots hz).isIntegral hn
+  have hint (k : ℕ) : IsIntegral ℤ (C k / d) := by
+    apply trace_dvd hd hs
+    · apply IsIntegral.sum
+      intro z hz
+      have hh : IsIntegral ℤ (H z) := by
+        apply IsIntegral.of_pow (by decide : 0 < 2)
+        rw [hp z hz]
+        exact (isIntegral_natCast _).mul (ih z hz)
+      exact hh.mul ((ih z hz).pow _)
+    · intro σ
+      unfold C
+      rw [map_sum]
+      refine Finset.sum_bij (fun z _ => σ z) ?_ (fun _ _ _ _ he => σ.injective he) ?_ ?_
+      · intro z hz
+        exact (mem_primitiveRoots hn).mpr
+          ((isPrimitiveRoot_of_mem_primitiveRoots hz).map_of_injective σ.injective)
+      · intro z hz
+        exact ⟨σ.symm z,(mem_primitiveRoots hn).mpr
+          ((isPrimitiveRoot_of_mem_primitiveRoots hz).map_of_injective σ.symm.injective),
+          σ.apply_symm_apply z⟩
+      · intro z hz
+        rw [hf z hz,map_mul,map_pow]
+    · rw [← hR,← div_pow]
+      apply IsIntegral.pow
+      unfold C
+      rw [Finset.sum_div]
+      apply IsIntegral.sum
+      intro z hz
+      rw [mul_div_right_comm]
+      refine IsIntegral.mul ?_ ((ih z hz).pow _)
+      apply IsIntegral.of_pow (by decide : 0 < 2)
+      rw [div_pow,hp z hz,hR,mul_div_cancel_left₀ _ hD]
+      exact ih z hz
+  let w : ℂ := Complex.exp (2 * Real.pi * Complex.I / n)
+  have hw : IsPrimitiveRoot w n := Complex.isPrimitiveRoot_exp n hn.ne'
+  have hw0 := hw.ne_zero hn.ne'
+  have hwS : w ∈ S := (mem_primitiveRoots hn).mpr hw
+  have hwi : IsIntegral ℤ w⁻¹ := by
+    apply IsIntegral.of_pow hn
+    rw [inv_pow,hw.pow_eq_one,inv_one]
+    exact isIntegral_one
+  have he : ∑ k ∈ Finset.range L, C k / d * (w⁻¹)^k = L * H w / d := by
+    unfold C
+    simp only [Finset.sum_div,Finset.sum_mul]
+    rw [Finset.sum_comm,Finset.sum_eq_single_of_mem w hwS]
+    · have he (k : ℕ) : H w * w^k / d * (w⁻¹)^k = H w / d := by
+        rw [inv_pow]; field_simp
+      simp_rw [he]
+      rw [Finset.sum_const,Finset.card_range,nsmul_eq_mul,mul_div_assoc]
+    · intro z hz hzw
+      have hz' := isPrimitiveRoot_of_mem_primitiveRoots hz
+      have h1 : (z/w)^L = 1 := by
+        rw [div_pow,hc z w hz' hw,div_self (pow_ne_zero _ hw0)]
+      have hne : z/w ≠ 1 := fun h => hzw ((div_eq_one_iff_eq hw0).mp h)
+      have hg : ∑ k ∈ Finset.range L, (z/w)^k = 0 := by
+        apply mul_right_cancel₀ (sub_ne_zero.mpr hne)
+        rw [geom_sum_mul,h1,sub_self,zero_mul]
+      have he (k : ℕ) : H z * z^k / d * (w⁻¹)^k = H z / d * (z/w)^k := by
+        rw [div_pow,inv_pow]; ring
+      simp_rw [he]
+      rw [← Finset.mul_sum,hg,mul_zero]
+  have hu : IsIntegral ℤ ((L:ℂ) * H w / d) := by
+    rw [← he]
+    exact IsIntegral.sum _ fun k _ => (hint k).mul (hwi.pow _)
+  have hv := (hu.pow 2).mul hwi
+  rw [div_pow,mul_pow,hp w hwS] at hv
+  apply (hs.dvd_pow_iff_dvd (by decide : 2 ≠ 0)).mp
+  apply trace_ratio hd
+  convert hv using 1
+  field_simp
+
+private theorem common_half {m : ℕ} (hm : 0 < m) {z : ℂ} (hz : IsPrimitiveRoot z (2*m)) :
+    z^m = -1 := by
+  have h : (z^m)^2 = 1 := by rw [← pow_mul,Nat.mul_comm,hz.pow_eq_one]
+  rcases sq_eq_one_iff.mp h with h|h
+  · have := Nat.le_of_dvd hm (hz.dvd_of_pow_eq_one m h)
+    omega
+  · exact h
+
+theorem trace_conductor {U V n : ℕ} (hn : 0 < n) (hu : 0 < U) (hv : 0 < V)
+    (hs : ∀ a : ℕ, U*V ≠ a^2)
+    (H : ℂ → ℂ) (hp : ∀ z ∈ primitiveRoots n ℂ, (V:ℂ) * (H z)^2 = U*z)
+    (hf : ∀ z ∈ primitiveRoots n ℂ, ∀ σ : AutC, H (σ z) = σ (H z)) :
+    ∃ d g : ℕ, 2 ≤ d ∧ U*V = d*g^2 ∧ (d ∣ n ∧ (2 ∣ d → 4 ∣ n)) := by
+  obtain ⟨g,d,he,hd⟩ := exists_sq_mul_squarefree (U*V)
+  have hUV := Nat.mul_pos hu hv
+  have hg : 0 < g := by
+    by_contra! h
+    rw [Nat.eq_zero_of_le_zero h,zero_pow (by decide : 2 ≠ 0),zero_mul] at he
+    omega
+  have hd2 : 2 ≤ d := by
+    rcases (show d = 0 ∨ d = 1 ∨ 2 ≤ d by omega) with h|h|h
+    · rw [h,mul_zero] at he
+      omega
+    · rw [h,mul_one] at he
+      exact (hs g he.symm).elim
+    · exact h
+  let G := fun z => (V:ℂ) * H z / g
+  have hG (z : ℂ) (hz : z ∈ primitiveRoots n ℂ) : G z ^ 2 = d*z := by
+    have e : (g:ℂ)^2 * d = U*V := by exact_mod_cast he
+    unfold G
+    rw [div_pow,mul_pow,sq (V:ℂ),mul_assoc,hp z hz,div_eq_iff (by positivity)]
+    linear_combination -z * e
+  have hF (z : ℂ) (hz : z ∈ primitiveRoots n ℂ) (σ : AutC) : G (σ z) = σ (G z) := by
+    simp only [G,hf z hz,map_div₀,map_mul,map_natCast]
+  have hd' : 0 < d := by omega
+  have hdn : d ∣ n := trace_length hn hd' hd G hG hF
+    (fun _ _ hz hw => hz.pow_eq_one.trans hw.pow_eq_one.symm)
+  refine ⟨d,g,hd2,he.symm.trans (Nat.mul_comm _ _),hdn,?_⟩
+  intro h2
+  obtain ⟨m,hm⟩ := h2.trans hdn
+  subst n
+  have hm' : 0 < m := by omega
+  have hdm : d ∣ m := trace_length hn hd' hd G hG hF
+    (fun _ _ hz hw => (common_half hm' hz).trans (common_half hm' hw).symm)
+  have := h2.trans hdm
+  omega
+
+#print axioms trace_length
+#print axioms trace_conductor
+
+end BBP.Plane
+end
+
+-- SplitOrders.lean
+/-!
+# The four small radices and their split orders
+
+If the square roots above the primitive n-th roots are equivariant, the
+trace divisibility test supplies a necessary factor of n. A cyclotomic
+automorphism then rules out one further factor of two.
+-/
+
+noncomputable section
+namespace BBP.Plane
+open Polynomial
+
+private theorem half_power {m : ℕ} (hm : 0 < m) {z : ℂ}
+    (hz : IsPrimitiveRoot z (2*m)) : z^m = -1 := by
+  have h : (z^m)^2 = 1 := by rw [← pow_mul,Nat.mul_comm,hz.pow_eq_one]
+  rcases sq_eq_one_iff.mp h with h|h
+  · have := Nat.le_of_dvd hm (hz.dvd_of_pow_eq_one m h)
+    omega
+  · exact h
+
+private theorem flip_half {m : ℕ} (hm : 0 < m) (he : 2 ∣ m) :
+    ∃ σ : AutC, (∀ z : ℂ, z^m = 1 → σ z = z) ∧
+      (∀ z : ℂ, z^m = -1 → σ z = -z) := by
+  have cm : (m+1).Coprime m := by
+    have h := Nat.dvd_sub (Nat.gcd_dvd_left (m+1) m) (Nat.gcd_dvd_right (m+1) m)
+    rw [Nat.add_sub_cancel_left] at h
+    exact Nat.dvd_one.mp h
+  have hc : (m+1).Coprime (2*m) :=
+    ((Nat.prime_two.coprime_iff_not_dvd.mpr (by omega : ¬ 2 ∣ m+1)).symm).mul_right cm
+  have hn : 0 < 2*m := by omega
+  have : NeZero (2*m) := ⟨hn.ne'⟩
+  have : NeZero ((↑(2*m : ℕ)) : ℚ) := ⟨by positivity⟩
+  have : NeZero ((↑(2*m : ℕ)) : ℂ) := ⟨by positivity⟩
+  let w := Complex.exp (2 * Real.pi * Complex.I / (↑(2*m:ℕ) : ℂ))
+  have hw : IsPrimitiveRoot w (2*m) := Complex.isPrimitiveRoot_exp _ hn.ne'
+  have hi := cyclotomic.irreducible_rat hn
+  have root {u : ℂ} (h : IsPrimitiveRoot u (2*m)) : aeval u (cyclotomic (2*m) ℚ) = 0 := by
+    rw [h.minpoly_eq_cyclotomic_of_irreducible (K := ℚ) hi]
+    exact minpoly.aeval ℚ u
+  obtain ⟨σ,hσ⟩ := BBP.Stage.roots_conjugate (cyclotomic.monic (2*m) ℚ) hi
+    (root hw) (root (hw.pow_of_coprime (m+1) hc))
+  have act (z : ℂ) (hz : z^(2*m) = 1) : σ z = z^m*z := by
+    obtain ⟨a,_,rfl⟩ := hw.eq_pow_of_pow_eq_one hz
+    rw [map_pow,hσ,← pow_succ,← pow_mul,← pow_mul,Nat.mul_comm (m+1)]
+  refine ⟨σ,?_,?_⟩
+  · intro z hz
+    rw [act z (by rw [Nat.mul_comm,pow_mul,hz,one_pow]),hz,one_mul]
+  · intro z hz
+    rw [act z (by rw [Nat.mul_comm,pow_mul,hz]; norm_num),hz,neg_one_mul]
+
+private theorem lift_power {z : ℂ} {m n : ℕ} (hd : m ∣ n) (hz : z^m = 1) :
+    z^n = 1 := by
+  obtain ⟨k,rfl⟩ := hd
+  rw [pow_mul,hz,one_pow]
+
+private theorem sqrt_two_fixed {m : ℕ} (hd : 8 ∣ m) (σ : AutC)
+    (hσ : ∀ z : ℂ, z^m = 1 → σ z = z) :
+    ∃ s : ℂ, s^2 = 2 ∧ σ s = s := by
+  let w := Complex.exp (2 * Real.pi * Complex.I / (↑(8:ℕ) : ℂ))
+  have hw : IsPrimitiveRoot w 8 := Complex.isPrimitiveRoot_exp _ (by decide : (8:ℕ) ≠ 0)
+  have h4 : w^4 = -1 := half_power (m := 4) (by decide) hw
+  refine ⟨w-w^3,?_,?_⟩
+  · linear_combination (w^2-2) * h4
+  · rw [map_sub,map_pow,hσ w (lift_power hd hw.pow_eq_one)]
+
+private theorem sqrt_three_action {m : ℕ} (hd : 3 ∣ m) (σ : AutC)
+    (hσ : ∀ z : ℂ, z^m = 1 → σ z = z) (e : ℂ) (hi : σ Complex.I = e*Complex.I) :
+    ∃ s : ℂ, s^2 = 3 ∧ σ s = e*s := by
+  let w := Complex.exp (2 * Real.pi * Complex.I / (↑(3:ℕ) : ℂ))
+  have hw : IsPrimitiveRoot w 3 := Complex.isPrimitiveRoot_exp _ (by decide : (3:ℕ) ≠ 0)
+  have hn : w ≠ 1 := by
+    intro h
+    have hh := hw.dvd_of_pow_eq_one 1 (by rw [pow_one,h])
+    omega
+  have h3 : w^2+w+1 = 0 := by
+    apply mul_right_cancel₀ (sub_ne_zero.mpr hn)
+    rw [zero_mul]
+    linear_combination hw.pow_eq_one
+  refine ⟨Complex.I * (2*w+1),?_,?_⟩
+  · rw [mul_pow,Complex.I_sq]
+    linear_combination -4 * h3
+  · rw [map_mul,map_add,map_mul,map_ofNat,map_one,hi,hσ w (lift_power hd hw.pow_eq_one),mul_assoc]
+
+private theorem fixed_small_root {m d : ℕ} (hd : d = 2 ∨ d = 3 ∨ d = 6)
+    (hdiv : 4*d ∣ m) (σ : AutC) (hσ : ∀ z : ℂ, z^m = 1 → σ z = z) :
+    ∃ s : ℂ, s^2 = d ∧ σ s = s := by
+  have hi : σ Complex.I = 1 * Complex.I := by
+    rw [one_mul]
+    exact hσ _ (lift_power ((dvd_mul_right 4 d).trans hdiv) Complex.I_pow_four)
+  rcases hd with rfl|rfl|rfl
+  · simpa using sqrt_two_fixed hdiv σ hσ
+  · simpa using sqrt_three_action (m := m) ((by decide : 3 ∣ 4*3).trans hdiv) σ hσ 1 hi
+  · obtain ⟨a,ha,hfa⟩ := sqrt_two_fixed ((by decide : 8 ∣ 4*6).trans hdiv) σ hσ
+    obtain ⟨b,hb,hfb⟩ := sqrt_three_action ((by decide : 3 ∣ 4*6).trans hdiv) σ hσ 1 hi
+    refine ⟨a*b,?_,?_⟩
+    · rw [mul_pow,ha,hb]; norm_num
+    · rw [map_mul,hfa,hfb,one_mul]
+
+private theorem cannot_flip {n d : ℕ} (hn : 0 < n) (hd : 0 < d)
+    (H : ℂ → ℂ) (hp : ∀ z ∈ primitiveRoots n ℂ, H z ^ 2 = d*z)
+    (hf : ∀ z ∈ primitiveRoots n ℂ, ∀ σ : AutC, H (σ z) = σ (H z))
+    {z x : ℂ} (hz : IsPrimitiveRoot z n) (hx : x^2 = d*z)
+    (σ : AutC) (hfix : σ z = z) (hneg : σ x = -x) : False := by
+  have hz' := (mem_primitiveRoots hn).mpr hz
+  have hh := hf z hz' σ
+  rw [hfix] at hh
+  have hf' : σ x = x := by
+    rcases sq_eq_sq_iff_eq_or_eq_neg.mp (hx.trans (hp z hz').symm) with h|h
+    · rw [h,← hh]
+    · rw [h,map_neg,← hh]
+  have h0 : x = 0 := by linear_combination (1/2:ℂ) * (hneg - hf')
+  have hne : (d:ℂ)*z ≠ 0 := mul_ne_zero (by positivity) (hz.ne_zero hn.ne')
+  exact hne (by rw [← hx,h0]; norm_num)
+
+theorem split_order {n d : ℕ} (hn : 0 < n) (hd : d = 2 ∨ d = 3 ∨ d = 6)
+    (H : ℂ → ℂ) (hp : ∀ z ∈ primitiveRoots n ℂ, H z ^ 2 = d*z)
+    (hf : ∀ z ∈ primitiveRoots n ℂ, ∀ σ : AutC, H (σ z) = σ (H z)) :
+    ∃ m : ℕ, Odd m ∧ n = 2*d*m := by
+  have hd' : 0 < d := by omega
+  have hs : Squarefree d := by rcases hd with rfl|rfl|rfl <;> decide +kernel
+  have hdn : d ∣ n := trace_length hn hd' hs H hp hf
+    (fun _ _ hz hw => hz.pow_eq_one.trans hw.pow_eq_one.symm)
+  have he : 2 ∣ n := by
+    by_contra h
+    have hd3 : d = 3 := by
+      rcases hd with rfl|rfl|rfl
+      · exact (h hdn).elim
+      · rfl
+      · exact (h ((by decide : 2 ∣ 6).trans hdn)).elim
+    subst d
+    obtain ⟨σ,hσ,hneg⟩ := flip_half (m := 2*n) (by omega) (dvd_mul_right _ _)
+    have hi : σ Complex.I = -1 * Complex.I := by
+      rw [neg_one_mul]
+      apply hneg
+      rw [pow_mul,Complex.I_sq]
+      exact (show Odd n from ⟨n/2,by omega⟩).neg_one_pow
+    obtain ⟨s,hs',hss⟩ := sqrt_three_action (dvd_mul_of_dvd_right hdn 2) σ hσ (-1) hi
+    let w := Complex.exp (2 * Real.pi * Complex.I / (n:ℂ))
+    have hw : IsPrimitiveRoot w n := Complex.isPrimitiveRoot_exp n hn.ne'
+    have hfix := hσ w (lift_power (dvd_mul_left _ 2) hw.pow_eq_one)
+    refine cannot_flip hn (by decide : 0 < 3) H hp hf
+      (hw.pow_of_coprime 2 (Nat.prime_two.coprime_iff_not_dvd.mpr h)) (x := s*w) ?_ σ ?_ ?_
+    · rw [mul_pow,hs']; norm_num
+    · rw [map_pow,hfix]
+    · rw [map_mul,hss,hfix,neg_one_mul,neg_mul]
+  have hne : ¬ 4*d ∣ n := by
+    intro h
+    obtain ⟨σ,hσ,hneg⟩ := flip_half hn he
+    obtain ⟨s,hs',hss⟩ := fixed_small_root hd h σ hσ
+    let w := Complex.exp (2 * Real.pi * Complex.I / (↑(2*n:ℕ) : ℂ))
+    have hw : IsPrimitiveRoot w (2*n) := Complex.isPrimitiveRoot_exp _ (by omega)
+    have hw2 : IsPrimitiveRoot (w^2) n := by
+      simpa using hw.pow_of_dvd (by decide : 2 ≠ 0) (dvd_mul_right 2 n)
+    have hw' := hneg w (half_power hn hw)
+    refine cannot_flip hn hd' H hp hf hw2 (x := s*w) ?_ σ ?_ ?_
+    · rw [mul_pow,hs']
+    · exact hσ _ hw2.pow_eq_one
+    · rw [map_mul,hss,hw',mul_neg]
+  obtain ⟨a,ha⟩ := he
+  subst n
+  have ha' : 0 < a := by omega
+  have hda : d ∣ a := trace_length hn hd' hs H hp hf
+    (fun _ _ hz hw => (half_power ha' hz).trans (half_power ha' hw).symm)
+  obtain ⟨m,hm⟩ := hda
+  subst a
+  refine ⟨m,?_,by ring⟩
+  by_contra h
+  have he' : 2 ∣ m := by
+    by_contra h'
+    exact h ⟨m/2,by omega⟩
+  obtain ⟨r,rfl⟩ := he'
+  exact hne ⟨r,by ring⟩
+
+theorem split_order_scaled {n U V d g : ℕ} (hn : 0 < n) (hd : d = 2 ∨ d = 3 ∨ d = 6)
+    (hg : 0 < g) (he : U*V = d*g^2)
+    (H : ℂ → ℂ) (hp : ∀ z ∈ primitiveRoots n ℂ, (V:ℂ) * (H z)^2 = U*z)
+    (hf : ∀ z ∈ primitiveRoots n ℂ, ∀ σ : AutC, H (σ z) = σ (H z)) :
+    ∃ m : ℕ, Odd m ∧ n = 2*d*m := by
+  apply split_order hn hd (fun z => (V:ℂ) * H z / g)
+  · intro z hz
+    have e : (U:ℂ)*V = d*(g:ℂ)^2 := by exact_mod_cast he
+    rw [div_pow,mul_pow,sq (V:ℂ),mul_assoc,hp z hz,div_eq_iff (by positivity)]
+    linear_combination z * e
+  · intro z hz σ
+    simp only [hf z hz,map_div₀,map_mul,map_natCast]
+
+#print axioms split_order
+#print axioms split_order_scaled
+end BBP.Plane
+end
+
+noncomputable section
+namespace BBP.Plane
+open Polynomial
+open scoped Classical
+
+private theorem power_aut {m a : ℕ} (hm : 0 < m) (hc : a.Coprime m) :
+    ∃ σ : AutC, ∀ z : ℂ, z^m = 1 → σ z = z^a := by
+  have : NeZero m := ⟨hm.ne'⟩
+  have : NeZero (m:ℚ) := ⟨by positivity⟩
+  have : NeZero (m:ℂ) := ⟨by positivity⟩
+  let w := Complex.exp (2 * Real.pi * Complex.I / (m:ℂ))
+  have hw : IsPrimitiveRoot w m := Complex.isPrimitiveRoot_exp m hm.ne'
+  have hi := cyclotomic.irreducible_rat hm
+  have root {u : ℂ} (h : IsPrimitiveRoot u m) : aeval u (cyclotomic m ℚ) = 0 := by
+    rw [h.minpoly_eq_cyclotomic_of_irreducible (K := ℚ) hi]
+    exact minpoly.aeval ℚ u
+  obtain ⟨σ,hσ⟩ := BBP.Stage.roots_conjugate (cyclotomic.monic m ℚ) hi
+    (root hw) (root (hw.pow_of_coprime a hc))
+  refine ⟨σ,?_⟩
+  intro z hz
+  obtain ⟨i,_,rfl⟩ := hw.eq_pow_of_pow_eq_one hz
+  rw [map_pow,hσ,← pow_mul,← pow_mul,Nat.mul_comm a]
+
+private theorem usable_exponents {q r : ℕ} (hq : q.Prime) :
+    (if q ∣ r then q else q-1) ≤
+      ((Finset.range q).filter (fun i => ¬ q ∣ 2*r*i+1)).card := by
+  let bad := (Finset.range q).filter (fun i => q ∣ 2*r*i+1)
+  have total : bad.card + ((Finset.range q).filter (fun i => ¬ q ∣ 2*r*i+1)).card = q := by
+    unfold bad
+    rw [Finset.card_filter_add_card_filter_not,Finset.card_range]
+  have not_dvd (i : ℕ) (hi : i ∈ bad) : ¬ q ∣ 2*r := by
+    intro e
+    have h := Nat.dvd_sub (Finset.mem_filter.mp hi).2 (dvd_mul_of_dvd_left e i)
+    rw [Nat.add_sub_cancel_left] at h
+    exact hq.not_dvd_one h
+  split
+  · rename_i h
+    have e : bad = ∅ := Finset.eq_empty_iff_forall_notMem.mpr
+      (fun i hi => not_dvd i hi (dvd_mul_of_dvd_right h 2))
+    rw [e,Finset.card_empty] at total
+    omega
+  · have le (i j : ℕ) (hi : i ∈ bad) (hj : j ∈ bad) : i ≤ j := by
+      by_contra! h
+      have hd := Nat.dvd_sub (Finset.mem_filter.mp hi).2 (Finset.mem_filter.mp hj).2
+      rw [Nat.add_sub_add_right,← Nat.mul_sub] at hd
+      have hq' := Nat.le_of_dvd (by omega : 0 < i-j) ((hq.dvd_mul.mp hd).resolve_left (not_dvd i hi))
+      have hq'' := Finset.mem_range.mp (Finset.mem_filter.mp hi).1
+      omega
+    have he : bad.card ≤ 1 := Finset.card_le_one.mpr
+      (fun i hi j hj => le_antisymm (le i j hi hj) (le j i hj hi))
+    omega
+
+private theorem power_lift {U V n d g q r : ℕ} {x z : ℂ}
+    (he : (V:ℂ)*x^2 = U*z) (hz : IsPrimitiveRoot z n)
+    (hu : 0 < U) (hv : 0 < V) (hd : d = 2 ∨ d = 3 ∨ d = 6)
+    (hg : 0 < g) (hUV : U*V = d*g^2)
+    (hq : q.Prime) (hqr : n = q*r) (hr : 0 < r) (hdr : 2*d ∣ r)
+    (j : ℕ) (hj : ¬ q ∣ 2*r*j+1) : ∃ σ : AutC, σ x = x * (z^r)^j := by
+  have cm : (2*r*j+1).Coprime (2*r) := by
+    have h := Nat.dvd_sub (Nat.gcd_dvd_left (2*r*j+1) (2*r))
+      (dvd_mul_of_dvd_left (Nat.gcd_dvd_right (2*r*j+1) (2*r)) j)
+    rw [Nat.add_sub_cancel_left] at h
+    exact Nat.dvd_one.mp h
+  have hc : (2*r*j+1).Coprime (2*n) := by
+    rw [hqr,mul_left_comm 2 q]
+    exact (hq.coprime_iff_not_dvd.mpr hj).symm.mul_right cm
+  have hn : 0 < n := by rw [hqr]; exact Nat.mul_pos hq.pos hr
+  obtain ⟨σ,hσ⟩ := power_aut (by omega : 0 < 2*n) hc
+  have fix (w : ℂ) (hw : w^(2*r) = 1) : σ w = w := by
+    have h : 2*r ∣ 2*n := Nat.mul_dvd_mul_left 2 (by rw [hqr]; exact dvd_mul_left _ _)
+    rw [hσ w (lift_power h hw),pow_succ,pow_mul,hw,one_pow,one_mul]
+  have hd' : 4*d ∣ 2*r := by
+    rw [show 4*d = 2*(2*d) by ring]
+    exact Nat.mul_dvd_mul_left 2 hdr
+  obtain ⟨s,hs,hss⟩ := fixed_small_root hd hd' σ fix
+  let B := s * (g:ℂ) / V
+  have hB : (V:ℂ) * B^2 = U := by
+    have h : (U:ℂ)*V = d*(g:ℂ)^2 := by exact_mod_cast hUV
+    unfold B
+    rw [div_pow,mul_pow,hs,← h]
+    field_simp
+  have hs0 : s ≠ 0 := by
+    intro e
+    rw [e,zero_pow (by decide : 2 ≠ 0)] at hs
+    have hd0 : 0 < d := by omega
+    exact (by positivity : (d:ℂ) ≠ 0) hs.symm
+  have hBn : B ≠ 0 := div_ne_zero (mul_ne_zero hs0 (by positivity)) (by positivity)
+  have hfixB : σ B = B := by simp [B,hss]
+  have hw : (x/B)^2 = z := by
+    rw [div_pow,div_eq_iff (pow_ne_zero _ hBn)]
+    apply mul_left_cancel₀ (by positivity : (V:ℂ) ≠ 0)
+    rw [he,mul_left_comm,hB,mul_comm]
+  have h := hσ (x/B) (by rw [pow_mul,hw,hz.pow_eq_one])
+  rw [map_div₀,hfixB,pow_succ,pow_mul,pow_mul,hw,div_eq_iff hBn,
+    mul_assoc,div_mul_cancel₀ _ hBn,mul_comm] at h
+  exact ⟨σ,h⟩
+
+/-- A prime fibre is complete over the repeated part, and lacks at most
+one point otherwise. Every counted point is an actual conjugate. -/
+theorem OrbitFactor.fibre_lower {β : ℂ} (F : OrbitFactor β)
+    {U V n d g q r : ℕ} {ζ : ℂ}
+    (hb : IsAlgebraic ℚ β) (he : (V:ℂ)*β^2 = U*ζ) (hz : IsPrimitiveRoot ζ n)
+    (hu : 0 < U) (hv : 0 < V) (hd : d = 2 ∨ d = 3 ∨ d = 6)
+    (hg : 0 < g) (hUV : U*V = d*g^2)
+    (hq : q.Prime) (hqr : n = q*r) (hr : 0 < r) (hdr : 2*d ∣ r)
+    (x : ℂ) (hx : x ∈ F.points) :
+    (if q ∣ r then q else q-1) ≤ (F.points.filter (fun y => y^q = x^q)).card := by
+  obtain ⟨τ,rfl⟩ := (F.mem_points hb x).mp hx
+  have h := congrArg τ he
+  simp only [map_mul,map_pow,map_natCast] at h
+  have hz' := hz.map_of_injective τ.injective
+  have hn : 0 < n := by rw [hqr]; exact Nat.mul_pos hq.pos hr
+  have hx' : τ β ≠ 0 := by
+    intro e
+    rw [e,zero_pow (by decide : 2 ≠ 0),mul_zero] at h
+    exact mul_ne_zero (by positivity : (U:ℂ) ≠ 0) (hz'.ne_zero hn.ne') h.symm
+  have hp : IsPrimitiveRoot ((τ ζ)^r) q := by
+    have hdiv : r ∣ n := by rw [hqr]; exact dvd_mul_left _ _
+    have h' := hz'.pow_of_dvd hr.ne' hdiv
+    rw [hqr,Nat.mul_div_cancel _ hr] at h'
+    exact h'
+  refine (usable_exponents (r := r) hq).trans (Finset.card_le_card_of_injOn
+    (fun i => τ β * ((τ ζ)^r)^i) ?_ ?_)
+  · intro j hj
+    obtain ⟨σ,hσ⟩ := power_lift h hz' hu hv hd hg hUV hq hqr hr hdr j (Finset.mem_filter.mp hj).2
+    apply Finset.mem_filter.mpr
+    refine ⟨(F.mem_points hb _).mpr ⟨τ.trans σ,hσ⟩,?_⟩
+    rw [mul_pow,← pow_mul,Nat.mul_comm j,pow_mul,hp.pow_eq_one,one_pow,mul_one]
+  · intro i hi j hj hij
+    exact hp.pow_inj (Finset.mem_range.mp (Finset.mem_filter.mp hi).1)
+      (Finset.mem_range.mp (Finset.mem_filter.mp hj).1) (mul_left_cancel₀ hx' hij)
+
+#print axioms OrbitFactor.fibre_lower
+end BBP.Plane
+end
+
+-- SmallExclusion.lean
+/-!
+# The remaining four radices
+
+An excluded period would have a prime factor q whose power-map fibres
+force the absolute norm to exceed q. The local argument bounds that
+same integer by q. This treats every positive period at once.
+-/
+
+noncomputable section
+namespace BBP.Plane
+theorem algebraic_endpoint {U V n : ℕ} {y : ℂ}
+    (hu : 0 < U) (hv : 0 < V) (hn : 0 < n)
+    (hy : IsPrimitiveRoot ((V:ℂ)*y^2 / U) n) : IsAlgebraic ℚ y := by
+  have e : y^2 = ((V:ℂ)*y^2 / U)*U / V := by field_simp
+  apply IsAlgebraic.of_pow (by decide : 0 < 2)
+  rw [e]
+  rw [div_eq_mul_inv _ (V:ℂ)]
+  exact (((hy.isIntegral hn).tower_top (A := ℚ)).isAlgebraic.mul
+    (isIntegral_natCast U).isAlgebraic).mul ((isIntegral_natCast V).isAlgebraic.inv)
+
+
+theorem split_cutoff {β : ℂ} (F : OrbitFactor β)
+    {U V n d g m : ℕ} {ζ : ℂ} (hb : IsAlgebraic ℚ β)
+    (he : (V:ℂ)*β^2 = U*ζ) (hz : IsPrimitiveRoot ζ n)
+    (hn : 0 < n) (hv : 0 < V) (hu : V < U) (hc : U.Coprime V)
+    (hd : d=2 ∨ d=3 ∨ d=6) (hd2 : U=2 → d=2)
+    (hg : 0 < g) (hUV : U*V=d*g^2) (hm : Odd m) (hen : n=2*d*m)
+    (ht : F.T=1 ∨ (F.T.Prime ∧ F.T ∣ n ∧ ¬F.T ∣ U*V ∧
+      ∀ p : ℕ, p.Prime → p ∣ n → p ≤ F.T)) :
+    if d=2 then n ∣ 60 else if d=6 then n ∣ 12 else n ∣ 6 := by
+  classical
+  by_contra bad
+  obtain ⟨q,r,hq,_,hqr,hr,hdr,htq,hφ,alt⟩ :=
+    split_bad_prime hd (by omega) hd2 hm hen ht bad
+  have lo := F.fibre_lower hb he hz (hv.trans hu) hv hd hg hUV hq hqr hr hdr
+  have hD : Real.sqrt U + Real.sqrt V ≠ 1 := by
+    have h1 : 1 ≤ Real.sqrt V := Real.one_le_sqrt.mpr (by exact_mod_cast hv)
+    have hu' := hv.trans hu
+    have h2 : 0 < Real.sqrt U := by positivity
+    linarith
+  have lr (x : ℂ) (hx : x ∈ F.points) :
+      q ≤ (F.points.filter (fun y => y^q = x^q)).card +
+        (if Real.sqrt U + Real.sqrt V = 1 then 0 else 1) := by
+    rw [ite_eq_right hD]
+    have h := lo x hx
+    split at h <;> omega
+  apply not_lt_of_ge htq
+  rcases alt with ⟨h3,hr3⟩|⟨h5,h7⟩|⟨hq5,hu2,hφ4⟩
+  · refine F.grow hb he hz hn hv hu hc hq.pos hq.pos 2 (by simpa using hφ) 1 (Or.inl rfl) ?_ ?_
+    · intro x hx
+      simpa [hr3] using lo x hx
+    · rw [h3,div_one]
+      exact_mod_cast fibre_pow_three hv hu
+  · exact F.grow hb he hz hn hv hu hc hq.pos hq.pos 2 (by simpa using hφ)
+      _ (Or.inr rfl) lr (fibre_pow_two hv hu h5 h7)
+  · refine F.grow hb he hz hn hv hu hc hq.pos hq.pos 4 hφ4 _ (Or.inr rfl) lr ?_
+    rw [hq5,hu2,show V = 1 by omega]
+    simpa using fibre_pow_four
+
+#print axioms algebraic_endpoint
+#print axioms split_cutoff
+end BBP.Plane
+end
+
+-- SmallNorms.lean
+/-!
+# The five exceptional odd norms
+
+Let β have β²/2 of exact order n, and take the absolute value of the
+primitive integral minimal polynomial at 1. We prove the small-norm
+criterion in §11.5 for this actual algebraic orbit. Instead of computing
+Möbius products, we use the power-map estimates from the plane argument.
+An order dividing 60 suffices. Geometric quotients distinguish the two
+nonunit norms. A fifth-power fibre rules out norm one at 20 and 60.
+-/
+
+namespace BBP.Prime13
+
+open BBP.Plane Polynomial
+
+def SmallPair (n T : ℕ) : Prop :=
+  (n = 1 ∧ T = 1) ∨ (n = 4 ∧ T = 1) ∨ (n = 6 ∧ T = 3) ∨
+  (n = 12 ∧ T = 1) ∨ (n = 20 ∧ T = 5)
+
+variable {n : ℕ} {β : ℂ}
+
+theorem orbit_divides (F : OrbitFactor β) (hz : IsPrimitiveRoot (β^2/2) n) :
+    F.T ∣ 2 ^ n - 1 := by
+  let Q : Polynomial ℤ := (X ^ 2)^n - C (2^n)
+  have hpow : (β^2)^n = 2^n := by
+    have h := hz.pow_eq_one
+    rw [div_pow, div_eq_one_iff_eq (by positivity)] at h
+    exact h
+  have hQ : aeval β Q = 0 := by
+    simp only [Q, _root_.map_sub, _root_.map_pow, aeval_X, _root_.map_ofNat, hpow, sub_self]
+  have hd : F.poly.eval 1 ∣ Q.eval 1 := _root_.map_dvd (evalRingHom 1) (F.dvd_of_root hQ)
+  have h' : (F.T:ℤ) ∣ (2:ℤ)^n - 1 := by
+    rw [OrbitFactor.T, Int.natCast_natAbs, abs_dvd, ← dvd_neg, neg_sub]
+    simpa [Q] using hd
+  rw [← Int.natCast_dvd_natCast, Nat.cast_sub (Nat.succ_le_of_lt (by positivity : 0 < (2:ℕ)^n)),
+    Nat.cast_pow, Nat.cast_ofNat, Nat.cast_one]
+  exact h'
+
+private theorem earlier_two {T : ℕ} (hn : 0 < n) (hd : T ∣ 2^n - 1)
+    (hnp : ¬ ∃ ℓ, PrimAt n T ℓ) (ℓ : ℕ) (hℓ : ℓ.Prime) (hT : ℓ ∣ T) :
+    ∃ m : ℕ, 0 < m ∧ m < n ∧ (ℓ:ℤ) ∣ (2:ℤ)^m - (1:ℤ)^m := by
+  have : Fact ℓ.Prime := ⟨hℓ⟩
+  have he := (ZMod.natCast_eq_zero_iff _ ℓ).mpr (hT.trans hd)
+  rw [Nat.cast_sub (Nat.succ_le_of_lt (by positivity : 0 < (2:ℕ)^n)), Nat.cast_pow, Nat.cast_ofNat,
+    Nat.cast_one, sub_eq_zero] at he
+  have h3 : 3 ≤ ℓ := by
+    have h2 := hℓ.two_le
+    by_contra! h
+    have hu : (2 : ZMod ℓ) = 0 := by
+      simpa using (ZMod.natCast_eq_zero_iff 2 ℓ).mpr (by rw [show ℓ = 2 by omega])
+    rw [hu, zero_pow hn.ne'] at he
+    exact zero_ne_one he
+  have hf := orderOf_dvd_of_pow_eq_one he
+  have hne : n ≠ orderOf (2 : ZMod ℓ) := fun e => hnp ⟨ℓ,hℓ,h3,hT,e⟩
+  refine ⟨_,Nat.pos_of_dvd_of_pos hf hn,lt_of_le_of_ne (Nat.le_of_dvd hn hf) hne.symm,?_⟩
+  rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
+  push_cast
+  rw [pow_orderOf_eq_one,one_pow,sub_self]
+
+/-- The fifth-power fibre bound only needs to beat one here. -/
+private theorem fifth_fibre (F : OrbitFactor β) (hn : 0 < n)
+    (hz : IsPrimitiveRoot (β^2/2) n) (hd : 20 ∣ n) : 1 < F.T := by
+  classical
+  have hb := algebraic_endpoint (y := β) (U := 2) (V := 1) (by decide) (by decide) hn
+    (by simpa using hz)
+  have he : ((1:ℕ):ℂ)*β^2 = ((2:ℕ):ℂ)*(β^2/2) := by push_cast; ring
+  obtain ⟨m, hm⟩ := hd
+  have hm' : 0 < m := Nat.pos_of_ne_zero (by intro h; rw [h,mul_zero] at hm; omega)
+  have low := F.fibre_lower hb he hz (by decide) (by decide)
+    (d := 2) (g := 1) (q := 5) (r := 4*m) (by decide) (by decide) (by decide)
+    (by decide) (by rw [hm]; ring) (by positivity) (dvd_mul_right _ _)
+  refine F.grow hb he hz hn (by decide) (by decide) (by decide)
+    (q := 5) (by decide) (by decide) 1 (by simpa using Nat.totient_pos.mpr hn)
+    _ (Or.inr rfl) ?_ ?_
+  · intro x hx
+    have lr := low x hx
+    have hn1 : Real.sqrt (2:ℕ) + Real.sqrt (1:ℕ) ≠ 1 := by
+      norm_num
+    rw [ite_eq_right hn1]
+    split at lr <;> omega
+  · norm_num
+    rw [lt_div_iff₀ (by positivity)]
+    have h4 : Real.sqrt 2 ^ 4 = 4 := by
+      rw [show (4:ℕ) = 2*2 by decide,pow_mul,Real.sq_sqrt (by norm_num)]
+      norm_num
+    rw [pow_succ (Real.sqrt 2) 4,h4]
+    linarith [Real.one_le_sqrt.mpr (by norm_num : (1:ℝ) ≤ 2)]
+
+private theorem indices_three : ∀ k : Fin 61, k.val ∣ 60 → 3 ∣ k.val →
+    ¬ 5 ∣ k.val → 3 ∣ 2^k.val - 1 → k.val = 6 ∨ k.val = 12 := by decide +kernel
+
+private theorem indices_five : ∀ k : Fin 61, k.val ∣ 60 → 5 ∣ k.val →
+    5 ∣ 2^k.val - 1 → k.val = 20 ∨ k.val = 60 := by decide +kernel
+
+private theorem indices_one : ∀ k : Fin 61, k.val ∣ 60 → 4 ∣ k.val →
+    k.val = 4 ∨ k.val = 12 ∨ 20 ∣ k.val := by decide +kernel
+
+private theorem nonunit_table {T : ℕ} (hn : n ∣ 60) (ht : T ∣ 2^n - 1)
+    (hQ : OrderQuotients 2 1 n T) (hp : T.Prime) (hd : T ∣ n) (h2 : ¬T ∣ 2*1)
+    (hmax : ∀ q : ℕ, q.Prime → q ∣ n → q ≤ T) : SmallPair n T := by
+  have h60 : T ∣ 2*(2*(3*5)) := hd.trans hn
+  have h35 : T = 3 ∨ T = 5 := by
+    rcases hp.dvd_mul.mp h60 with h|h
+    · exact (h2 h).elim
+    rcases hp.dvd_mul.mp h with h|h
+    · exact (h2 h).elim
+    rcases hp.dvd_mul.mp h with h|h
+    · exact Or.inl ((Nat.prime_dvd_prime_iff_eq hp (by decide)).mp h)
+    · exact Or.inr ((Nat.prime_dvd_prime_iff_eq hp (by decide)).mp h)
+  have hlt : n < 61 := Nat.lt_succ_of_le (Nat.le_of_dvd (by decide) hn)
+  rcases h35 with rfl|rfl
+  · have hn5 : ¬ 5 ∣ n := fun h => (by decide : ¬ (5:ℕ) ≤ 3) (hmax 5 (by decide) h)
+    rcases indices_three ⟨n,hlt⟩ hn hd hn5 ht with h6|h12
+    · exact Or.inr (Or.inr (Or.inl ⟨h6,rfl⟩))
+    · have hh := hQ 6 2 (by decide) (by decide) h12
+      exfalso
+      revert hh
+      decide +kernel
+  · rcases indices_five ⟨n,hlt⟩ hn hd ht with h20|h60'
+    · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨h20,rfl⟩)))
+    · have hh := hQ 20 3 (by decide) (by decide) h60'
+      exfalso
+      revert hh
+      decide +kernel
+
+theorem small_of_no_primitive (F : OrbitFactor β) (hn : 0 < n)
+    (hz : IsPrimitiveRoot (β^2/2) n) (h : ¬ ∃ ℓ, PrimAt n F.T ℓ) : SmallPair n F.T := by
+  have hv : 0 < (1:ℕ) := by decide
+  have hu : (1:ℕ) < 2 := by decide
+  have hc : (2:ℕ).Coprime 1 := by decide
+  have hd := orbit_divides F hz
+  by_cases hn1 : n = 1
+  · rw [hn1] at hd
+    exact Or.inl ⟨hn1, Nat.dvd_one.mp hd⟩
+  have hn2 : 2 ≤ n := by omega
+  have hb := algebraic_endpoint (y := β) (hv.trans hu) hv hn (by simpa using hz)
+  have he : ((1:ℕ):ℂ)*β^2 = ((2:ℕ):ℂ)*(β^2/2) := by push_cast; ring
+  have hQ := F.orderQuotients (hv.trans hu) he hz
+  have ha := F.norm_alternatives hb he hz hn2 hc (hv.trans hu) hv
+  have hn3 : 3 ≤ n := by
+    by_contra! hn'
+    have he2 : n = 2 := by omega
+    subst n
+    have ht : F.T = 1 := by
+      rcases (Nat.dvd_prime (by decide : Nat.Prime 3)).mp hd with heq|heq
+      · exact heq
+      have hm := earlier_two (by decide : 0 < 2) hd h 3 (by decide) (by rw [heq])
+      obtain ⟨m,hm1,hm2,hm3⟩ := hm
+      rw [show m = 1 by omega] at hm3
+      norm_num at hm3
+    rcases ha with hl|⟨_,H,hp,hf⟩
+    · rw [ht] at hl
+      exact (by decide +kernel : ¬ (2*1)^Nat.totient 2 ≤ (1:ℕ)^2) hl
+    · obtain ⟨m,_,hm⟩ := split_order_scaled hn (d := 2) (g := 1)
+        (by decide) (by decide) (by decide) H hp hf
+      omega
+  have ht := earlier_prime_bound hn3 hc hQ (earlier_two hn hd h)
+  have hbnd : n ∣ 60 ∧ (F.T = 1 → 4 ∣ n) := by
+    rcases ha with hl|⟨_,H,hp,hf⟩
+    · refine ⟨(full_orbit_cutoff hv hu hn3 ht hl).2.2,?_⟩
+      intro heq
+      rw [heq,one_pow] at hl
+      exact ((one_lt_pow₀ (by decide : 1 < (2:ℕ)*1) (Nat.totient_pos.mpr hn).ne').not_ge hl).elim
+    · obtain ⟨m,ho,hm⟩ := split_order_scaled hn (d := 2) (g := 1)
+        (by decide) (by decide) (by decide) H hp hf
+      have hcut := split_cutoff F hb he hz hn hv hu hc (d := 2) (g := 1)
+        (by decide) (by simp) (by decide) (by decide) ho hm ht
+      exact ⟨hcut, fun _ => ⟨m,hm⟩⟩
+  rcases ht with ht|⟨hp,hT,h2,hmax⟩
+  · have hlt : n < 61 := Nat.lt_succ_of_le (Nat.le_of_dvd (by decide) hbnd.1)
+    rcases indices_one ⟨n,hlt⟩ hbnd.1 (hbnd.2 ht) with h4|h12|h20
+    · exact Or.inr (Or.inl ⟨h4,ht⟩)
+    · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨h12,ht⟩)))
+    · exact ((fifth_fibre F hn hz h20).ne ht.symm).elim
+  · exact nonunit_table hbnd.1 hd hQ hp hT h2 hmax
+
+theorem small_no_primitive {T : ℕ} (h : SmallPair n T) : ¬ ∃ ℓ, PrimAt n T ℓ := by
+  rintro ⟨ℓ,hl,h3,hd,ho⟩
+  have : Fact ℓ.Prime := ⟨hl⟩
+  have h2 : (2 : ZMod ℓ) ≠ 0 := by
+    intro h0
+    have hv := (ZMod.natCast_eq_zero_iff 2 ℓ).mp (by simpa using h0)
+    have := Nat.le_of_dvd (by decide) hv
+    omega
+  have hb := Nat.le_of_dvd (by omega : 0 < ℓ - 1)
+    (orderOf_dvd_of_pow_eq_one (ZMod.pow_card_sub_one_eq_one h2))
+  have hT : 0 < T := by unfold SmallPair at h; omega
+  have := Nat.le_of_dvd hT hd
+  unfold SmallPair at h
+  omega
+
+theorem small_norm_iff (F : OrbitFactor β) (hn : 0 < n)
+    (hz : IsPrimitiveRoot (β^2/2) n) :
+    (¬ ∃ ℓ, PrimAt n F.T ℓ) ↔ SmallPair n F.T :=
+  ⟨small_of_no_primitive F hn hz, small_no_primitive⟩
+
+end BBP.Prime13
+
+#print axioms BBP.Prime13.orbit_divides
+#print axioms BBP.Prime13.small_norm_iff
+
+-- OrbitUnique.lean
+/-!
+# Distinguishing the exceptional orbits
+
+Above a fixed primitive phase the two lifts have opposite signs.
+If the lifts are not conjugate then the order is a multiple of four,
+so negation permutes the primitive phases. Pairing opposite phases
+gives a lower bound too large for two copies of an exceptional norm.
+-/
+
+namespace BBP.Prime13
+
+open BBP.Plane BBP.Plane.OrbitFactor
+
+variable {n : ℕ} {β γ : ℂ}
+
+private theorem neg_permutation (hn : 0 < n) (hd : 4 ∣ n)
+    (z : ℂ) (hz : z ∈ primitiveRoots n ℂ) : -z ∈ primitiveRoots n ℂ := by
+  have h := isPrimitiveRoot_of_mem_primitiveRoots hz
+  apply (mem_primitiveRoots hn).mpr
+  have he : Even n := by exact ⟨n/2,by omega⟩
+  refine ⟨by rw [he.neg_pow,h.pow_eq_one],?_⟩
+  intro k hk
+  have h2 : n ∣ 2*k := h.dvd_of_pow_eq_one _ (by
+    rw [pow_mul,show z^2 = (-z)^2 by ring,← pow_mul,mul_comm,pow_mul,hk,one_pow])
+  have hk2 : Even k := by
+    have := hd.trans h2
+    exact ⟨k/2,by omega⟩
+  rw [hk2.neg_pow] at hk
+  exact h.dvd_of_pow_eq_one _ hk
+
+private theorem opposite_product (hn : 0 < n) (hd : 4 ∣ n) :
+    (3:ℝ)^n.totient ≤ (∏ z ∈ primitiveRoots n ℂ, ‖1 - 2*z‖)^2 := by
+  classical
+  let P := primitiveRoots n ℂ
+  let f : ℂ → ℝ := fun z => ‖1 - 2*z‖
+  have hp : P.image Neg.neg = P := by
+    ext z
+    constructor
+    · intro hz
+      obtain ⟨w,hw,rfl⟩ := Finset.mem_image.mp hz
+      exact neg_permutation hn hd w hw
+    · intro hz
+      exact Finset.mem_image.mpr ⟨-z, neg_permutation hn hd z hz, neg_neg z⟩
+  have hnprod : ∏ z ∈ P, f z = ∏ z ∈ P, f (-z) := by
+    calc
+      _ = ∏ z ∈ P.image Neg.neg, f z := by rw [hp]
+      _ = _ := Finset.prod_image (fun _ _ _ _ h => neg_injective h)
+  have hcard : P.card = n.totient := (Complex.isPrimitiveRoot_exp n hn.ne').card_primitiveRoots
+  change (3:ℝ)^n.totient ≤ (∏ z ∈ P, f z)^2
+  rw [← hcard,← Finset.prod_const,pow_two]
+  conv_rhs => rhs; rw [hnprod]
+  rw [← Finset.prod_mul_distrib]
+  refine Finset.prod_le_prod₀ (fun _ _ => by norm_num) ?_
+  intro z hz
+  have hz1 := (isPrimitiveRoot_of_mem_primitiveRoots hz).norm'_eq_one hn.ne'
+  unfold f
+  rw [← norm_mul,show (1-2*z)*(1-2*(-z)) = 1 - 4*z^2 by ring]
+  have h := norm_sub_norm_le (4*z^2) (1:ℂ)
+  rw [norm_sub_rev,norm_mul,norm_pow,hz1] at h
+  norm_num at h
+  exact h
+
+private theorem lifts_to_points (F : OrbitFactor β) (hn : 0 < n)
+    (hz : IsPrimitiveRoot (β^2/2) n) :
+    (∀ z ∈ primitiveRoots n ℂ, ∃ x ∈ F.points, x^2/2 = z) ∧
+    (∀ x ∈ F.points, x^2/2 ∈ primitiveRoots n ℂ) := by
+  have hb := algebraic_endpoint (y := β) (U := 2) (V := 1) (by decide) (by decide) hn
+    (by simpa using hz)
+  constructor
+  · intro z h
+    obtain ⟨σ,rfl⟩ := root_transport hn hz (isPrimitiveRoot_of_mem_primitiveRoots h)
+    exact ⟨σ β,(F.mem_points hb _).mpr ⟨σ,rfl⟩, by simp [_root_.map_ofNat]⟩
+  · intro x hx
+    obtain ⟨σ,rfl⟩ := (F.mem_points hb x).mp hx
+    exact (mem_primitiveRoots hn).mpr (by simpa [_root_.map_ofNat] using hz.map_of_injective σ.injective)
+
+theorem small_orbit_unique (F : OrbitFactor β) (G : OrbitFactor γ)
+    (hn : 0 < n) (hz : IsPrimitiveRoot (β^2/2) n) (hw : IsPrimitiveRoot (γ^2/2) n)
+    (ht : F.T = G.T) (hs : SmallPair n F.T) : ∃ σ : AutC, σ β = γ := by
+  classical
+  by_contra hnc
+  have hb := algebraic_endpoint (y := β) (U := 2) (V := 1) (by decide) (by decide) hn
+    (by simpa using hz)
+  have hg := algebraic_endpoint (y := γ) (U := 2) (V := 1) (by decide) (by decide) hn
+    (by simpa using hw)
+  have dis (x : ℂ) (hx : x ∈ F.points) (hy : x ∈ G.points) : False := by
+    obtain ⟨σ,rfl⟩ := (F.mem_points hb _).mp hx
+    obtain ⟨τ,e⟩ := (G.mem_points hg _).mp hy
+    exact hnc ⟨σ.trans τ.symm,by change τ.symm (σ β) = γ; rw [← e,τ.symm_apply_apply]⟩
+  let P := primitiveRoots n ℂ
+  obtain ⟨hf,hf'⟩ := lifts_to_points F hn hz
+  obtain ⟨hg₀,hg'⟩ := lifts_to_points G hn hw
+  choose! H hm he using hf
+  have fibre (x y : ℂ) (h : x^2/2 = y^2/2) : x = y ∨ x = -y := by
+    apply sq_eq_sq_iff_eq_or_eq_neg.mp
+    linear_combination 2 * h
+  have hmg (z : ℂ) (h : z ∈ P) : -H z ∈ G.points := by
+    obtain ⟨x,hx,hxz⟩ := hg₀ z h
+    rcases fibre x (H z) (hxz.trans (he _ h).symm) with e|e
+    · exact (dis _ (hm z h) (e ▸ hx)).elim
+    · exact e ▸ hx
+  have hlift (x : ℂ) (hx : x ∈ F.points) : H (x^2/2) = x := by
+    rcases fibre x (H (x^2/2)) (he _ (hf' x hx)).symm with e|e
+    · exact e.symm
+    · exact (dis _ hx (e.symm ▸ hmg _ (hf' x hx))).elim
+  have hsq (z : ℂ) (h : z ∈ P) : H z ^ 2 = 2 * z := by linear_combination 2 * he z h
+  have ha (z : ℂ) (h : z ∈ P) (σ : AutC) : H (σ z) = σ (H z) := by
+    have hx : σ (H z) ∈ F.points := by
+      obtain ⟨τ,e⟩ := (F.mem_points hb _).mp (hm z h)
+      exact (F.mem_points hb _).mpr ⟨τ.trans σ,by simp [e]⟩
+    have hσ : σ z = (σ (H z))^2/2 := by simpa [_root_.map_ofNat] using congrArg σ (he z h).symm
+    exact (congrArg H hσ).trans (hlift _ hx)
+  obtain ⟨m,_,hm'⟩ := split_order (d := 2) hn (by decide) H (by simpa using hsq) ha
+  have hd : 4 ∣ n := ⟨m,hm'⟩
+  have hi : Set.InjOn H (↑P : Set ℂ) := by
+    intro x hx y hy e
+    rw [← he x hx,e,he y hy]
+  have hi' : Set.InjOn (fun z => -H z) (↑P : Set ℂ) :=
+    fun _ hx _ hy e => hi hx hy (neg_injective e)
+  have hF : F.points = P.image H := by
+    ext x
+    rw [Finset.mem_image]
+    exact ⟨fun hx => ⟨_,hf' x hx,hlift x hx⟩, by rintro ⟨z,h,rfl⟩; exact hm _ h⟩
+  have hG : G.points = P.image (fun z => -H z) := by
+    ext x
+    rw [Finset.mem_image]
+    constructor
+    · intro hx
+      rcases fibre x (H (x^2/2)) (he _ (hg' x hx)).symm with e|e
+      · exact (dis _ (e.symm ▸ hm _ (hg' x hx)) hx).elim
+      exact ⟨_,hg' x hx,e.symm⟩
+    · rintro ⟨z,h,rfl⟩
+      exact hmg _ h
+  have hfp := F.product_bound (U := 2) (V := 1) (ζ := β^2/2) hb (by push_cast; ring) hz hn (by decide)
+  have hgp := G.product_bound (U := 2) (V := 1) (ζ := γ^2/2) hg (by push_cast; ring) hw hn (by decide)
+  rw [hF,Finset.prod_image hi] at hfp
+  rw [hG,Finset.prod_image hi',← ht] at hgp
+  have hl := mul_le_mul hfp hgp (sq_nonneg _) (sq_nonneg _)
+  rw [← mul_pow,← Finset.prod_mul_distrib,← pow_add] at hl
+  have htotal : (3:ℝ)^n.totient ≤ (F.T:ℝ)^4 := by
+    apply (opposite_product hn hd).trans
+    apply le_trans _ hl
+    apply le_of_eq
+    congr 1
+    apply Finset.prod_congr rfl
+    intro z h
+    have e : 1-2*z = (1-H z)*(1-(-H z)) := by rw [← hsq z h]; ring
+    rw [e, norm_mul]
+    simp [weight]
+  have hbnd : (3:ℕ)^n.totient ≤ F.T^4 := by exact_mod_cast htotal
+  rcases hs with ⟨rfl,_⟩|⟨rfl,h⟩|⟨rfl,_⟩|⟨rfl,h⟩|⟨rfl,h⟩
+  · omega
+  · rw [h] at hbnd
+    exact (by decide +kernel : ¬ (3:ℕ)^Nat.totient 4 ≤ 1^4) hbnd
+  · omega
+  · rw [h] at hbnd
+    exact (by decide +kernel : ¬ (3:ℕ)^Nat.totient 12 ≤ 1^4) hbnd
+  · rw [h] at hbnd
+    exact (by decide +kernel : ¬ (3:ℕ)^Nat.totient 20 ≤ 5^4) hbnd
+
+end BBP.Prime13
+
+#print axioms BBP.Prime13.small_orbit_unique
+
+-- OrbitData.lean
+/-!
+# From actual dyadic orbits to the exponent descent
+
+A primitive odd prime can divide the norm on only one orbit at its
+order. If two different orbit polynomials vanished at 1 modulo this
+prime, the derivative of their common multiple would vanish there too.
+-/
+
+namespace BBP.Prime13
+
+open BBP.Plane Polynomial
+
+theorem primitive_orbit_unique {β γ : ℂ} {n ℓ : ℕ}
+    (F : OrbitFactor β) (G : OrbitFactor γ) (hn : 0 < n)
+    (hz : IsPrimitiveRoot (β^2/2) n) (hw : IsPrimitiveRoot (γ^2/2) n)
+    (hp : PrimAt n F.T ℓ) (hd : ℓ ∣ G.T) : ∃ σ : AutC, σ β = γ := by
+  classical
+  by_contra hnc
+  have hb := algebraic_endpoint (y := β) (U := 2) (V := 1) (by decide) (by decide) hn
+    (by simpa using hz)
+  have hne : aeval γ F.poly ≠ 0 := by
+    intro h
+    apply hnc
+    rw [← F.mem_points hb, OrbitFactor.points, Multiset.mem_toFinset, mem_aroots]
+    exact ⟨F.prim.ne_zero, h⟩
+  let Q : Polynomial ℤ := X^(2*n) - C (2^n)
+  have root (x : ℂ) (h : IsPrimitiveRoot (x^2/2) n) : aeval x Q = 0 := by
+    have e := h.pow_eq_one
+    rw [div_pow, div_eq_one_iff_eq (by positivity)] at e
+    simp only [Q, _root_.map_sub, _root_.map_pow, aeval_X, _root_.map_ofNat,
+      pow_mul, e, sub_self]
+  obtain ⟨R,hR⟩ := F.dvd_of_root (root β hz)
+  have hzR := root γ hw
+  rw [hR,_root_.map_mul] at hzR
+  obtain ⟨S,hS⟩ := G.dvd_of_root ((mul_eq_zero.mp hzR).resolve_left hne)
+  have hf : (ℓ:ℤ) ∣ F.poly.eval 1 := by
+    rw [← dvd_abs, ← Int.natCast_natAbs]
+    exact_mod_cast hp.2.2.1
+  have hg : (ℓ:ℤ) ∣ G.poly.eval 1 := by
+    rw [← dvd_abs, ← Int.natCast_natAbs]
+    exact_mod_cast hd
+  have hr : (ℓ:ℤ) ∣ (derivative Q).eval 1 := by
+    rw [hR,hS,derivative_mul,eval_add,eval_mul,eval_mul,eval_mul]
+    exact dvd_add (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left hg _) _)
+      (dvd_mul_of_dvd_left hf _)
+  have hs : (derivative Q).eval 1 = ((2*n:ℕ):ℤ) := by
+    unfold Q
+    rw [_root_.map_sub,derivative_C,sub_zero]
+    simp [derivative_X_pow]
+  rw [hs,Int.natCast_dvd_natCast] at hr
+  obtain ⟨hl,h3,_,ho⟩ := hp
+  have : Fact ℓ.Prime := ⟨hl⟩
+  have h2 : ¬ ℓ ∣ 2 := fun h => (by have := Nat.le_of_dvd (by decide) h; omega)
+  have h2' : (2 : ZMod ℓ) ≠ 0 := fun h => h2 ((ZMod.natCast_eq_zero_iff 2 ℓ).mp (by simpa using h))
+  have hsmall := Nat.le_of_dvd (by omega : 0 < ℓ - 1)
+    (orderOf_dvd_of_pow_eq_one (ZMod.pow_card_sub_one_eq_one h2'))
+  have := Nat.le_of_dvd hn ((hl.dvd_mul.mp hr).resolve_left h2)
+  omega
+
+/-- Inputs on distinct orbits of the dyadic endpoints. -/
+structure OrbitData (p : ℕ) (ι : Type*) [Fintype ι] where
+  n : ι → ℕ
+  T : ι → ℕ
+  ν : ι → ℕ → ℕ
+  e : ι → ZMod p
+  β : ι → ℂ
+  F : ∀ i, OrbitFactor (β i)
+  pos : ∀ i, 0 < n i
+  prim : ∀ i, IsPrimitiveRoot (β i ^ 2 / 2) (n i)
+  norm : ∀ i, T i = (F i).T
+  separate : ∀ i j, (∃ σ : AutC, σ (β i) = β j) → i = j
+  A : ι
+  D : ι
+  G : ι
+  B : ι
+  E : ι
+  C : ι
+  H : ι
+  rowA : n A = 1 ∧ T A = 1
+  rowD : n D = 4 ∧ T D = 1
+  rowG : n G = 12 ∧ T G = 1
+  rowB : n B = 2 ∧ T B = 3
+  rowE : n E = 6 ∧ T E = 3
+  rowC : n C = 4 ∧ T C = 5
+  rowH : n H = 20 ∧ T H = 5
+  val_iff : ∀ i ℓ, ℓ.Prime → ∀ k, k ≤ ν i ℓ ↔ ℓ ^ k ∣ T i
+  maximal : ∀ i, 20 < n i → (∀ j, n i ∣ n j → n i = n j) →
+    ∀ ℓ, PrimAt (n i) (T i) ℓ → ℓ = p
+  congr : ∀ ℓ, ℓ.Prime → 3 ≤ ℓ → ∑ i, e i * (ν i ℓ : ZMod p) = 0
+  minimal : ∃ i, e i ≠ 0
+
+namespace OrbitData
+
+variable {p : ℕ} {ι : Type*} [Fintype ι] (d : OrbitData p ι)
+
+theorem small (i : ι) (h : ¬ ∃ ℓ, PrimAt (d.n i) (d.T i) ℓ) :
+    i = d.A ∨ i = d.D ∨ i = d.G ∨ i = d.E ∨ i = d.H := by
+  rw [d.norm i] at h
+  have hs := small_of_no_primitive (d.F i) (d.pos i) (d.prim i) h
+  have key (j : ι) {m v : ℕ} (h₁ : d.n i = m ∧ (d.F i).T = v)
+      (h₂ : d.n j = m ∧ d.T j = v) : i = j := by
+    apply d.separate
+    have eq : d.n i = d.n j := h₁.1.trans h₂.1.symm
+    exact small_orbit_unique (d.F i) (d.F j) (d.pos i) (d.prim i) (eq.symm ▸ d.prim j)
+      (h₁.2.trans (h₂.2.symm.trans (d.norm j))) hs
+  rcases hs with h₁|h₁|h₁|h₁|h₁
+  · exact Or.inl (key d.A h₁ d.rowA)
+  · exact Or.inr (Or.inl (key d.D h₁ d.rowD))
+  · exact Or.inr (Or.inr (Or.inr (Or.inl (key d.E h₁ d.rowE))))
+  · exact Or.inr (Or.inr (Or.inl (key d.G h₁ d.rowG)))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (key d.H h₁ d.rowH))))
+
+theorem unique (i j : ι) (ℓ : ℕ) (h : PrimAt (d.n i) (d.T i) ℓ)
+    (hd : ℓ ∣ d.T j) (eq : d.n i = d.n j) : i = j := by
+  rw [d.norm i] at h
+  rw [d.norm j] at hd
+  exact d.separate i j (primitive_orbit_unique (d.F i) (d.F j) (d.pos i)
+    (d.prim i) (eq.symm ▸ d.prim j) h hd)
+
+def toNormData : NormData p ι where
+  n := d.n
+  T := d.T
+  ν := d.ν
+  e := d.e
+  A := d.A
+  D := d.D
+  G := d.G
+  B := d.B
+  E := d.E
+  C := d.C
+  H := d.H
+  rowA := d.rowA
+  rowD := d.rowD
+  rowG := d.rowG
+  rowB := d.rowB
+  rowE := d.rowE
+  rowC := d.rowC
+  rowH := d.rowH
+  pos := d.pos
+  divides := fun i => by rw [d.norm i]; exact orbit_divides (d.F i) (d.prim i)
+  val_iff := d.val_iff
+  small := d.small
+  maximal := d.maximal
+  unique := d.unique
+  congr := d.congr
+  minimal := d.minimal
+
+theorem five_nonzero [Fact p.Prime] (hp : 17 ≤ p) :
+    d.e d.A ≠ 0 ∨ d.e d.D ≠ 0 ∨ d.e d.G ≠ 0 ∨ d.e d.B ≠ 0 ∨ d.e d.C ≠ 0 :=
+  d.toNormData.five_nonzero hp
+
+end OrbitData
+
+end BBP.Prime13
+
+#print axioms BBP.Prime13.primitive_orbit_unique
+#print axioms BBP.Prime13.OrbitData.small
+#print axioms BBP.Prime13.OrbitData.unique
+#print axioms BBP.Prime13.OrbitData.five_nonzero
+
+-- LocalBound.lean
+/-! This file links the norm descent to the final local calculation.
+The indexed product can contain any finite number of unit factors. The
+additional slots correspond to the monomial and the normalized nonunit. -/
+noncomputable section
+namespace BBP.Prime13
+open Polynomial
+set_option maxHeartbeats 3200000
+set_option maxRecDepth 16384
+variable {p : ℕ} [hP : Fact p.Prime] {S : Type*} [CommRing S]
+
+theorem normalized_prime_bound (f : (ZMod p)[X] →+* S) (b : ℤ) (hb : Valid p b)
+    (T : ℤ[X]) (hT : C (p:ℤ) * T = (X - C b) ^ p - X ^ p + C b)
+    (hf : ∀ A, f A = 0 ↔ (X - C (b : ZMod p)) ^ p ∣ A)
+    (t : Seven ℤ) (ht : active (reduceSeven p t))
+    (P Q : (ZMod p)[X]) (c : ZMod p)
+    (h : normalizedProduct f t (T.map (Int.castRingHom (ZMod p))) P Q c) :
+    p ≤ 13 :=
+  local_prime_bound b hb T hT _ ht (obstruction_of_product f t b _ P Q c hf h)
+
+variable {ι : Type*} [Fintype ι]
+
+/-- The labels are distinguished by the pair (order,norm), even at the
+two entries of order four. Their numerical codes are just for this proof. -/
+private def label (d : NormData p ι) (i : ι) := 10*d.n i + d.T i
+
+theorem sum_seven (hp : 17 ≤ p) (d : NormData p ι)
+    (g : ι → S) (hg : ∀ i, d.e i = 0 → g i = 0) :
+    ∑ i, g i = g d.A + (g d.D + (g d.G + (g d.B + (g d.E + (g d.C + g d.H))))) := by
+  classical
+  let s : Finset ι := {d.A,d.D,d.G,d.B,d.E,d.C,d.H}
+  have hh : ∑ i, g i = ∑ i ∈ s, g i := by
+    refine (Finset.sum_subset (Finset.subset_univ s) ?_).symm
+    intro i _ hi
+    apply hg
+    by_contra hn
+    exact hi (by simpa [s,NormData.Listed] using d.survivors hp i hn)
+  rw [hh]
+  have different (i j : ι) (hne : label d i ≠ label d j) : i ≠ j :=
+    fun h => hne (congrArg (label d) h)
+  unfold s
+  rw [Finset.sum_insert, Finset.sum_insert, Finset.sum_insert, Finset.sum_insert,
+    Finset.sum_insert, Finset.sum_insert, Finset.sum_singleton]
+  all_goals
+    simp only [Finset.mem_insert,Finset.mem_singleton,not_or]
+    repeat' apply And.intro
+    all_goals
+      apply different
+      simp [label,d.rowA.1,d.rowA.2,d.rowD.1,d.rowD.2,d.rowG.1,d.rowG.2,
+        d.rowB.1,d.rowB.2,d.rowE.1,d.rowE.2,d.rowC.1,d.rowC.2,d.rowH.1,d.rowH.2]
+
+def slot (d : NormData p ι) : ℕ → ι
+  | 1 => d.A
+  | 2 => d.D
+  | 3 => d.G
+  | 4 => d.B
+  | 5 => d.E
+  | 6 => d.C
+  | _ => d.H
+
+/-- The sum is restricted by the norm congruences. The two signs in
+the quotients are consequences of these congruences. -/
+theorem reduce_log_sum (hp : 17 ≤ p) (d : NormData p ι) (f : (ZMod p)[X] →+* S)
+    (L : ι → S) (j u : ZMod p) :
+    (∑ i, f (C (d.e i)) * L i) + f (C j) =
+      localF f ⟨d.e d.A,d.e d.D,d.e d.G,d.e d.B,d.e d.C,j,u⟩ (L ∘ slot d) := by
+  have e : d.e d.E = -d.e d.B := eq_neg_of_add_eq_zero_left (by rw [add_comm]; exact d.pair_three hp)
+  have h : d.e d.H = -d.e d.C := eq_neg_of_add_eq_zero_left (by rw [add_comm]; exact d.pair_five hp)
+  rw [sum_seven hp d (fun i => f (C (d.e i)) * L i) (fun i h0 => by simp [h0])]
+  simp only [localF,Function.comp_apply,slot,e,h,_root_.map_neg]
+  ring
+
+def tailFactors (A : ι → (ZMod p)[X]) (U : (ZMod p)[X]) (u : ℤ) :
+    ι ⊕ Bool → (ZMod p)[X] :=
+  Sum.elim A (fun k => if k then (if u = 0 then 1 else U) else X)
+
+def tailPowers (e : ι → ℤ) (j u : ℤ) : ι ⊕ Bool → ℤ :=
+  Sum.elim e (fun k => if k then u else j)
+
+/-- A product equality after reduction, with denominators moved to the right. -/
+def unitRelation {κ : Type*} [Fintype κ] (f : (ZMod p)[X] →+* S)
+    (R : κ → (ZMod p)[X]) (e : κ → ℤ) (c : ZMod p) : Prop :=
+  (∀ i, IsUnit (f (R i))) ∧
+    (∏ i, f (R i) ^ (e i).toNat) = f (C c) * ∏ i, f (R i) ^ (-e i).toNat
+
+/-- The local obstruction for a product of arbitrary size.
+The original orbit family may include one exceptional index with
+exponent divisible by p. Its normalized representative is recorded
+in the extra slot, leaving a unit of reduced exponent zero there. -/
+theorem orbit_product_bound (data : OrbitData p ι)
+    (b : ℤ) (hb : Valid p b) (T : ℤ[X])
+    (hT : C (p:ℤ) * T = (X - C b) ^ p - X ^ p + C b)
+    (f : (ZMod p)[X] →+* S)
+    (hf : ∀ R, f R = 0 ↔ (X - C (b : ZMod p)) ^ p ∣ R)
+    (A : ι → (ZMod p)[X])
+    (hslots : ∀ l, 1 ≤ l → l ≤ 7 →
+      A (slot data.toNormData l) = pol _ (orbitFactor (chi p) l))
+    (e : ι → ℤ) (he : ∀ i, (e i : ZMod p) = data.e i)
+    (j u : ℤ) (c : ZMod p)
+    (h : unitRelation f (tailFactors A (T.map (Int.castRingHom (ZMod p))) u)
+      (tailPowers e j u) c) : p ≤ 13 := by
+  by_cases hp : 17 ≤ p
+  · let d := data.toNormData
+    let U := T.map (Int.castRingHom (ZMod p))
+    let R := tailFactors A U u
+    let t : Seven (ZMod p) := ⟨d.e d.A,d.e d.D,d.e d.G,d.e d.B,d.e d.C,j,u⟩
+    obtain ⟨hR,hm⟩ := h
+    have ex (i) : ∃ l : S, f (X * derivative (R i)) = l * f (R i) := by
+      obtain ⟨v,hv⟩ := (show IsUnit (f (R i)) from hR i)
+      exact ⟨f (X * derivative (R i)) * (↑v⁻¹ : S), by rw [← hv,mul_assoc]; simp⟩
+    choose L hL using ex
+    have hl := log_relation (b : ZMod p) f hf R L (tailPowers e j u) c hR hL hm
+    have hj : L (.inr false) = 1 := by
+      have hh : f (X * derivative X) = L (.inr false) * f X := hL (.inr false)
+      rw [derivative_X,mul_one] at hh
+      obtain ⟨v,hv⟩ := (show IsUnit (f X) from hR (.inr false))
+      rw [← hv] at hh
+      simpa [mul_assoc] using congrArg (fun z : S => z * (↑v⁻¹ : S)) hh.symm
+    have hc (i : ι) : (e i : S) = f (C (d.e i)) := by
+      change _ = f (C (data.e i))
+      rw [← he i, _root_.map_intCast, _root_.map_intCast]
+    rw [Fintype.sum_sum_type,Fintype.sum_bool] at hl
+    simp only [tailPowers, Sum.elim_inl, Sum.elim_inr, Bool.false_eq_true,
+      ite_false, ite_true, hj, mul_one, hc] at hl
+    have hr : localF f t ((L ∘ Sum.inl) ∘ slot d) + f (C (u:ZMod p)) * L (.inr true) = 0 := by
+      rw [show localF f t _ = _ from (reduce_log_sum hp d f (L ∘ Sum.inl) j u).symm,
+        _root_.map_intCast, _root_.map_intCast, _root_.map_intCast, _root_.map_intCast]
+      simp only [Function.comp_apply]
+      rw [add_assoc,add_comm (j:S)]
+      exact hl
+    have hw : logWeights f ((L ∘ Sum.inl) ∘ slot d) := by
+      intro l h₁ h₂
+      rw [← hslots l h₁ h₂]
+      exact hL (.inl (slot d l))
+    apply local_prime_bound b hb T hT t (data.five_nonzero hp)
+    apply clear_obstruction f t b U _ hf hw
+    by_cases hu : u = 0
+    · have hz : f (C (u:ZMod p)) = 0 := by simp [hu]
+      rw [hz,zero_mul,add_zero] at hr
+      change _ + f (C (u:ZMod p)) * _ = _
+      rw [hr,hz,zero_mul,zero_mul,add_zero]
+    · have hu' : f (X * derivative U) = L (.inr true) * f U := by
+        simpa [R,tailFactors,hu] using hL (.inr true)
+      rw [hu']
+      change _ + f (C (u:ZMod p)) * _ = _
+      rw [← mul_assoc,← add_mul,hr,zero_mul]
+  · by_contra! hgt
+    have hn := hP.out
+    have hh : p < 17 := by omega
+    interval_cases p <;> exact absurd hn (by decide)
+
+#print axioms normalized_prime_bound
+#print axioms reduce_log_sum
+#print axioms orbit_product_bound
+
+end BBP.Prime13
+end
+
+-- PrimitiveBound.lean
+/-!
+# Primitive primes and the nonreal orbit bound
+
+The input at a primitive prime is its identification with p and the
+exclusion of a square divisor. The geometric quotients then account
+for the entire imprimitive part of the norm, including order two.
+-/
+
+namespace BBP.Prime13
+
+open BBP.Plane
+
+variable {p U V n T : ℕ} {β ζ : ℂ}
+
+def PrimitiveControl (p U V n T : ℕ) : Prop :=
+  ∀ ℓ : ℕ, ℓ.Prime → ℓ ∣ T →
+    (¬ ∃ m : ℕ, 0 < m ∧ m < n ∧ (ℓ:ℤ) ∣ (U:ℤ)^m - (V:ℤ)^m) →
+    ℓ = p ∧ ¬ ℓ^2 ∣ T
+
+/-- No prime of U+V can already divide U−V when U,V are coprime
+and of opposite parity. -/
+private theorem order_two_no_earlier (hc : U.Coprime V) (h2 : 2 ∣ U*V)
+    (hQ : OrderQuotients U V 2 T) {q : ℕ} (hq : q.Prime) (hd : q ∣ T)
+    (he : ∃ m : ℕ, 0 < m ∧ m < 2 ∧ (q:ℤ) ∣ (U:ℤ)^m - (V:ℤ)^m) : False := by
+  obtain ⟨m,hm,hm',he⟩ := he
+  rw [show m = 1 by omega,pow_one,pow_one] at he
+  have hs := (show (q:ℤ) ∣ T by exact_mod_cast hd).trans (hQ 1 2 (by decide) (by decide) rfl)
+  norm_num [Finset.sum_range_succ] at hs
+  have hs' : (q:ℤ) ∣ (U:ℤ)+V := by simpa [add_comm] using hs
+  have hsum : q ∣ U+V := by exact_mod_cast hs'
+  have hno : ¬ q ∣ U*V := by
+    intro h
+    apply hq.not_dvd_one
+    rw [← hc.gcd_eq_one]
+    rcases hq.dvd_mul.mp h with hu|hv
+    · exact Nat.dvd_gcd hu ((Nat.dvd_add_iff_right hu).mpr hsum)
+    · exact Nat.dvd_gcd ((Nat.dvd_add_iff_left hv).mpr hsum) hv
+  have hdu : q ∣ 2*U := by
+    have hh := dvd_add hs' he
+    rw [show (U:ℤ)+V+(U-V) = 2*U by ring] at hh
+    exact_mod_cast hh
+  rcases hq.dvd_mul.mp hdu with h|h
+  · exact hno (h.trans h2)
+  · exact hno (dvd_mul_of_dvd_left h _)
+
+theorem earlier_bound_two_and_up (hn : 2 ≤ n) (hc : U.Coprime V)
+    (h2 : 2 ∣ U*V) (hQ : OrderQuotients U V n T)
+    (he : ∀ ℓ : ℕ, ℓ.Prime → ℓ ∣ T →
+      ∃ m : ℕ, 0 < m ∧ m < n ∧ (ℓ:ℤ) ∣ (U:ℤ)^m - (V:ℤ)^m) : T ≤ n := by
+  by_cases hn2 : n = 2
+  · subst n
+    by_cases ht : T = 1
+    · omega
+    obtain ⟨q,hq,hd⟩ := Nat.exists_prime_and_dvd ht
+    exact (order_two_no_earlier hc h2 hQ hq hd (he q hq hd)).elim
+  rcases earlier_prime_bound (by omega) hc hQ he with ht|⟨_,hd,_⟩
+  · omega
+  · exact Nat.le_of_dvd (by omega) hd
+
+theorem primitive_norm_bound (hp : 0 < p) (hn : 2 ≤ n) (hc : U.Coprime V)
+    (h2 : 2 ∣ U*V) (hQ : OrderQuotients U V n T) (h : PrimitiveControl p U V n T) :
+    T ≤ p*n := by
+  by_cases allEarly : ∀ ℓ : ℕ, ℓ.Prime → ℓ ∣ T →
+      ∃ m : ℕ, 0 < m ∧ m < n ∧ (ℓ:ℤ) ∣ (U:ℤ)^m - (V:ℤ)^m
+  · exact (earlier_bound_two_and_up hn hc h2 hQ allEarly).trans (Nat.le_mul_of_pos_left n hp)
+  obtain ⟨ℓ,hℓ⟩ := not_forall.mp allEarly
+  obtain ⟨hpr,hℓ⟩ := not_imp.mp hℓ
+  obtain ⟨hd,hne⟩ := not_imp.mp hℓ
+  obtain ⟨rfl,hsq⟩ := h ℓ hpr hd hne
+  obtain ⟨k,hk⟩ := hd
+  have hkt : k ∣ T := by rw [hk]; exact dvd_mul_left _ _
+  have hQk : OrderQuotients U V n k := by
+    intro m r hm hr hmr
+    exact (show (k:ℤ) ∣ T by exact_mod_cast hkt).trans (hQ m r hm hr hmr)
+  rw [hk]
+  apply Nat.mul_le_mul_left
+  apply earlier_bound_two_and_up hn hc h2 hQk
+  intro q hq hqk
+  by_contra hq'
+  have he := (h q hq (hqk.trans hkt) hq').1
+  subst q
+  exact hsq (by rw [pow_two,hk]; exact mul_dvd_mul_left _ hqk)
+
+theorem bounded_of_primitive (hp : 0 < p) (hn : 2 ≤ n) (hu : 0 < U)
+    (hc : U.Coprime V) (h2 : 2 ∣ U*V) (he : (V:ℂ)*β^2 = U*ζ)
+    (hz : IsPrimitiveRoot ζ n) (F : OrbitFactor β) (h : PrimitiveControl p U V n F.T) :
+    BoundedOrbit p U V :=
+  ⟨n,β,ζ,F,hn,he,hz,primitive_norm_bound hp hn hc h2 (F.orderQuotients hu he hz) h⟩
+
+end BBP.Prime13
+
+#print axioms BBP.Prime13.earlier_bound_two_and_up
+#print axioms BBP.Prime13.primitive_norm_bound
+#print axioms BBP.Prime13.bounded_of_primitive
+
+-- FibreVal.lean
+/-! Local valuation obstruction at a single active fibre of size p. -/
+noncomputable section
+namespace BBP.Prime13
+
+def fibreDistance (p ℓ : ℕ) : ℝ :=
+  if ℓ = p then 1 / ((p : ℝ) - 1) else 0
+
+/-- The data at a prime above ℓ. The last clause records the ultrametric
+consequence of the common valuation of differences of distinct endpoints. -/
+structure FibreProfile (p ℓ h : ℕ) where
+  t : Fin p → ℝ
+  w : Fin p → ℂ
+  positive : 0 < h
+  weight : ∀ i, w i ≠ 0
+  cancel : ∑ i, w i = 0
+  weighted : ∑ i, w i * (t i : ℂ) = 0
+  total : ∑ i, t i = (h : ℝ)
+  unique : ∀ i j, fibreDistance p ℓ < t i → i ≠ j → t j = fibreDistance p ℓ
+
+variable {p ℓ h : ℕ}
+
+/-- No endpoint may be strictly closer to 1 than the pairwise distance.
+Subtracting the common valuation would leave a single nonzero summand. -/
+theorem fibre_cap (D : FibreProfile p ℓ h) (i : Fin p) :
+    D.t i ≤ fibreDistance p ℓ := by
+  by_contra! hi
+  let d := fibreDistance p ℓ
+  have hs : ∑ j, D.w j * ((D.t j : ℂ) - (d : ℂ)) = 0 := by
+    simp only [mul_sub, Finset.sum_sub_distrib, D.weighted, ← Finset.sum_mul,
+      D.cancel, zero_mul, sub_zero]
+  rw [Finset.sum_eq_single i] at hs
+  · have hn : (D.t i : ℂ) ≠ (d : ℂ) := by exact_mod_cast hi.ne'
+    exact mul_ne_zero (D.weight i) (sub_ne_zero.mpr hn) hs
+  · intro j _ hji
+    rw [D.unique i j hi hji.symm, show fibreDistance p ℓ = d from rfl, sub_self, mul_zero]
+  · simp
+
+/-- At a primitive prime with a single active fibre the only possible
+prime is p itself, and it occurs with multiplicity one. -/
+theorem fibre_control (hp : 3 ≤ p) (D : FibreProfile p ℓ h) : ℓ = p ∧ h = 1 := by
+  have hbound : (h : ℝ) ≤ (p : ℝ) * fibreDistance p ℓ := by
+    rw [← D.total]
+    simpa using Finset.sum_le_sum (s := Finset.univ) (fun i _ => fibre_cap D i)
+  have he : ℓ = p := by
+    by_contra hn
+    simp [fibreDistance, hn] at hbound
+    exact D.positive.ne' hbound
+  refine ⟨he, ?_⟩
+  have hpr : (3 : ℝ) ≤ p := by exact_mod_cast hp
+  have hden : 0 < (p : ℝ) - 1 := by linarith
+  rw [fibreDistance, ite_eq_left he, ← mul_div_assoc, mul_one] at hbound
+  have hlt : (h : ℝ) < 2 := hbound.trans_lt ((div_lt_iff₀ hden).mpr (by linarith))
+  have hnat : h < 2 := by exact_mod_cast hlt
+  have := D.positive
+  omega
+
+/-- A nonarchimedean valuation on the nonzero differences suffices for
+the uniqueness condition. No value at zero enters this calculation. -/
+theorem fibre_unique (v : ℂ → ℝ) (hv : ∀ x y, v (x - y) = v (y - x))
+    (ultra : ∀ a b c : ℂ, a ≠ b → b ≠ c → a ≠ c →
+      min (v (a - b)) (v (b - c)) ≤ v (a - c))
+    (α : Fin p → ℂ) (ha : ∀ i, 1 ≠ α i) (hinj : Function.Injective α)
+    (dist : ∀ i j, i ≠ j → v (α i - α j) = fibreDistance p ℓ)
+    (i j : Fin p) (hi : fibreDistance p ℓ < v (1 - α i)) (hij : i ≠ j) :
+    v (1 - α j) = fibreDistance p ℓ := by
+  have lower := ultra 1 (α i) (α j) (ha i) (hinj.ne hij) (ha j)
+  rw [dist i j hij, min_eq_right hi.le] at lower
+  have upper := ultra (α i) 1 (α j) (ha i).symm (ha j) (hinj.ne hij)
+  rw [dist i j hij] at upper
+  rw [hv (α i) 1] at upper
+  exact le_antisymm ((min_le_iff.mp upper).resolve_left hi.not_ge) lower
+
+theorem primitive_of_profiles {U V n T : ℕ} (hp : 3 ≤ p)
+    (profiles : ∀ ℓ : ℕ, ℓ.Prime → ℓ ∣ T →
+      (¬ ∃ m : ℕ, 0 < m ∧ m < n ∧ (ℓ : ℤ) ∣ (U : ℤ)^m - (V : ℤ)^m) →
+      ∃ h : ℕ, Nonempty (FibreProfile p ℓ h) ∧ (ℓ ^ 2 ∣ T → 2 ≤ h)) :
+    PrimitiveControl p U V n T := by
+  intro q hq hqt hm
+  obtain ⟨r, ⟨D⟩, hr⟩ := profiles q hq hqt hm
+  obtain ⟨he, he'⟩ := fibre_control hp D
+  refine ⟨he, fun hd => ?_⟩
+  have := hr hd
+  omega
+
+/-! A real-valued additive valuation away from zero. Its value at zero
+is immaterial. The normalization is needed only on the integer p. -/
+structure LocalValue where
+  v : ℂ → ℝ
+  one : v 1 = 0
+  mul : ∀ a b, a ≠ 0 → b ≠ 0 → v (a * b) = v a + v b
+  symm : ∀ a b, v (a - b) = v (b - a)
+  ultra : ∀ a b c, a ≠ b → b ≠ c → a ≠ c →
+    min (v (a - b)) (v (b - c)) ≤ v (a - c)
+
+namespace LocalValue
+
+open Polynomial
+variable (D : LocalValue)
+
+private theorem powers {z : ℂ} (hz : z ≠ 0) (n : ℕ) :
+    D.v (z ^ n) = n * D.v z := by
+  induction n with
+  | zero => simp [D.one]
+  | succ n ih =>
+    rw [pow_succ, D.mul _ _ (pow_ne_zero _ hz) hz, ih, Nat.cast_succ]
+    ring
+
+private theorem nonzero_prod {ι : Type*} (s : Finset ι) (f : ι → ℂ)
+    (hf : ∀ i ∈ s, f i ≠ 0) : D.v (∏ i ∈ s, f i) = ∑ i ∈ s, D.v (f i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp [D.one]
+  | @insert j s hj ih =>
+    have hs : ∀ i ∈ s, f i ≠ 0 := fun i hi => hf i (Finset.mem_insert_of_mem hi)
+    have h₀ : f j ≠ 0 := hf j (Finset.mem_insert_self _ _)
+    rw [Finset.prod_insert hj, Finset.sum_insert hj,
+      D.mul _ _ h₀ (Finset.prod_ne_zero_iff.mpr hs), ih hs]
+
+private theorem compare {z y : ℂ} (hp : p.Prime) (hz : IsPrimitiveRoot z p)
+    (hy : IsPrimitiveRoot y p) : D.v (1 - z) ≤ D.v (1 - y) := by
+  have : NeZero p := ⟨hp.ne_zero⟩
+  have hn := hz.ne_zero hp.ne_zero
+  have hu : D.v z = 0 := by
+    have eq := D.powers hn p
+    rw [hz.pow_eq_one, D.one] at eq
+    exact (mul_eq_zero.mp eq.symm).resolve_left (by exact_mod_cast hp.ne_zero)
+  have hpow (n : ℕ) (h₁ : 0 < n) (h₂ : n < p) : 1 ≠ z ^ n :=
+    fun he => h₂.not_ge (Nat.le_of_dvd h₁ (hz.dvd_of_pow_eq_one n he.symm))
+  have hmono (n : ℕ) (h₁ : 0 < n) (h₂ : n < p) :
+      D.v (1 - z) ≤ D.v (1 - z ^ n) := by
+    induction n with
+    | zero => omega
+    | succ n ih =>
+      by_cases he : n = 0
+      · simp [he]
+      have hs : z ^ n ≠ z ^ (n+1) := by
+        rw [pow_succ]
+        exact fun e => hpow 1 (by decide) hp.one_lt (by
+          rw [pow_one]; exact mul_left_cancel₀ (pow_ne_zero n hn) ((mul_one _).trans e))
+      have ht := D.ultra 1 (z ^ n) (z ^ (n+1)) (hpow n (by omega) (by omega)) hs
+        (hpow (n+1) h₁ h₂)
+      have hd : D.v (z ^ n - z ^ (n+1)) = D.v (1 - z) := by
+        rw [show z ^ n - z ^ (n+1) = z ^ n * (1-z) by ring,
+          D.mul _ _ (pow_ne_zero n hn) (sub_ne_zero.mpr (hz.ne_one hp.one_lt).symm),
+          D.powers hn, hu, mul_zero, zero_add]
+      rw [hd] at ht
+      exact le_trans (le_min (ih (by omega) (by omega)) le_rfl) ht
+  obtain ⟨n, hn', he⟩ := hz.eq_pow_of_pow_eq_one hy.pow_eq_one
+  have hn₀ : n ≠ 0 := by
+    intro h
+    rw [h, pow_zero] at he
+    exact hy.ne_one hp.one_lt he.symm
+  rw [← he]
+  exact hmono n (by omega) hn'
+
+/-- Evaluate the cyclotomic product at 1. Its p-1 factors have equal valuation. -/
+theorem root_distance (hp : p.Prime) (hℓ : D.v p = if ℓ = p then 1 else 0)
+    {z : ℂ} (hz : IsPrimitiveRoot z p) : D.v (1 - z) = fibreDistance p ℓ := by
+  have : Fact p.Prime := ⟨hp⟩
+  have he : (∏ y ∈ primitiveRoots p ℂ, (1 - y)) = (p : ℂ) := by
+    have he' : eval (1:ℂ) (cyclotomic p ℂ) = ∏ y ∈ primitiveRoots p ℂ, (1-y) := by
+      rw [cyclotomic_eq_prod_X_sub_primitiveRoots hz]
+      simp [eval_prod]
+    rw [← he']
+    have hv : eval (1:ℂ) (cyclotomic (p ^ 1) ℂ) = (p:ℂ) := eval_one_cyclotomic_prime_pow 0
+    rw [pow_one] at hv
+    exact hv
+  have hs : D.v p = ∑ y ∈ primitiveRoots p ℂ, D.v (1-y) := by
+    rw [← he]
+    exact D.nonzero_prod _ (fun y => 1-y) fun i hi =>
+      sub_ne_zero.mpr ((isPrimitiveRoot_of_mem_primitiveRoots hi).ne_one hp.one_lt).symm
+  have hs' : D.v p = ∑ _ ∈ primitiveRoots p ℂ, D.v (1-z) := by
+    refine hs.trans (Finset.sum_congr rfl ?_)
+    intro y hy
+    have hy' := isPrimitiveRoot_of_mem_primitiveRoots hy
+    exact le_antisymm (D.compare hp hy' hz) (D.compare hp hz hy')
+  rw [Finset.sum_const, nsmul_eq_mul, hz.card_primitiveRoots, Nat.totient_prime hp,
+    Nat.cast_sub hp.one_le, Nat.cast_one, hℓ] at hs'
+  have hp' : (1 : ℝ) < p := by exact_mod_cast hp.one_lt
+  have hd : (p : ℝ) - 1 ≠ 0 := by linarith
+  by_cases heq : ℓ = p
+  · rw [ite_eq_left heq] at hs'
+    rw [fibreDistance, ite_eq_left heq, eq_div_iff hd, mul_comm, hs'.symm]
+  · rw [ite_eq_right heq] at hs'
+    rw [fibreDistance, ite_eq_right heq]
+    exact (mul_eq_zero.mp hs'.symm).resolve_left hd
+
+theorem endpoint_distance (hp : p.Prime) (hℓ : D.v p = if ℓ = p then 1 else 0)
+    {a b : ℂ} (ha : a ≠ 0) (hab : a ≠ b) (he : a ^ p = b ^ p) (hu : D.v a = 0) :
+    D.v (a - b) = fibreDistance p ℓ := by
+  have hr : (b / a) ^ p = 1 := by rw [div_pow, ← he, div_self (pow_ne_zero _ ha)]
+  have hn : b / a ≠ 1 := fun h => hab (div_eq_one_iff_eq ha |>.mp h).symm
+  have hz : IsPrimitiveRoot (b / a) p := by
+    have hd := orderOf_dvd_of_pow_eq_one hr
+    have ho : orderOf (b / a) = p :=
+      (hp.eq_one_or_self_of_dvd _ hd).resolve_left (fun h => hn (orderOf_eq_one_iff.mp h))
+    exact ⟨hr, fun n h => ho ▸ orderOf_dvd_of_pow_eq_one h⟩
+  rw [show a - b = a * (1 - b / a) by rw [mul_sub, mul_one, mul_div_cancel₀ b ha],
+    D.mul _ _ ha (sub_ne_zero.mpr hn.symm), hu, zero_add, D.root_distance hp hℓ hz]
+
+end LocalValue
+
+/-- The local obstruction for actual endpoint differences. All p endpoints
+are units above ℓ with the same pth power. The two weight equations are the
+zero-sum and place relations on that fibre. -/
+theorem valuation_control (hp : p.Prime) (hp3 : 3 ≤ p) (D : LocalValue)
+    (hℓ : D.v p = if ℓ = p then 1 else 0)
+    (α w : Fin p → ℂ) (ha : ∀ i, 1 ≠ α i) (hn : ∀ i, α i ≠ 0)
+    (hu : ∀ i, D.v (α i) = 0) (hinj : Function.Injective α)
+    (he : ∀ i j, α i ^ p = α j ^ p)
+    (hw : ∀ i, w i ≠ 0) (hs : ∑ i, w i = 0)
+    (hv : ∑ i, w i * (D.v (1 - α i) : ℂ) = 0)
+    (hh : 0 < h) (ht : ∑ i, D.v (1 - α i) = (h : ℝ)) : ℓ = p ∧ h = 1 := by
+  have hd (i j) (hij : i ≠ j) : D.v (α i - α j) = fibreDistance p ℓ :=
+    D.endpoint_distance hp hℓ (hn i) (hinj.ne hij) (he i j) (hu i)
+  exact fibre_control hp3 (h := h)
+    ⟨fun i => D.v (1 - α i), w, hh, hw, hs, hv, ht, fibre_unique D.v D.symm D.ultra α ha hinj hd⟩
+
+#print axioms LocalValue.root_distance
+#print axioms LocalValue.endpoint_distance
+#print axioms valuation_control
+
+#print axioms fibre_unique
+#print axioms primitive_of_profiles
+#print axioms fibre_cap
+#print axioms fibre_control
+
+end BBP.Prime13
+end
+
+-- NormCongruence.lean
+/-!
+# The norm congruences in §11.5
+
+The rational identity obtained by taking norms may have negative
+exponents. Compute its valuations on the numerator and denominator,
+then reduce modulo p. At every odd prime the power of two drops out.
+-/
+
+namespace BBP.Prime13
+
+theorem valuation_iff {T : ℕ} (hT : 0 < T) (ℓ : ℕ) (hl : ℓ.Prime) (k : ℕ) :
+    k ≤ T.factorization ℓ ↔ ℓ^k ∣ T := by
+  induction k generalizing T with
+  | zero => simp
+  | succ k ih =>
+    by_cases hd : ℓ ∣ T
+    · obtain ⟨m,hm⟩ := hd
+      have hm0 : 0 < m := Nat.pos_of_ne_zero (by intro h; rw [h,mul_zero] at hm; omega)
+      rw [hm,Nat.factorization_mul hl.ne_zero hm0.ne',add_apply,
+        hl.factorization,Finsupp.single_eq_same,pow_succ',mul_dvd_mul_iff_left hl.ne_zero,
+        ← ih hm0]
+      omega
+    · rw [Nat.factorization_eq_zero_of_not_dvd hd]
+      exact iff_of_false (by omega) (fun h => hd ((dvd_pow_self _ (Nat.succ_ne_zero k)).trans h))
+
+private def ratOrder (ℓ : ℕ) (x : ℚ) : ℤ :=
+  (x.num.natAbs.factorization ℓ : ℤ) - (x.den.factorization ℓ : ℤ)
+
+private theorem ratOrder_nat (ℓ m : ℕ) :
+    ratOrder ℓ (m:ℚ) = (m.factorization ℓ : ℤ) := by
+  simp [ratOrder]
+
+private theorem ratOrder_one (ℓ : ℕ) : ratOrder ℓ 1 = 0 := by simp [ratOrder]
+
+private theorem ratOrder_mul (ℓ : ℕ) {x y : ℚ} (hx : x ≠ 0) (hy : y ≠ 0) :
+    ratOrder ℓ (x*y) = ratOrder ℓ x + ratOrder ℓ y := by
+  have expr (a : ℚ) : (a.num:ℚ) = a*a.den :=
+    (div_eq_iff (by exact_mod_cast a.den_ne_zero : (a.den:ℚ) ≠ 0)).mp (Rat.num_div_den a)
+  have pos (a : ℚ) (ha : a ≠ 0) : a.num.natAbs ≠ 0 := by
+    refine (Int.natAbs_pos.mpr ?_).ne'
+    intro h
+    have e := expr a
+    rw [h,Int.cast_zero] at e
+    exact mul_ne_zero ha (by exact_mod_cast a.den_ne_zero) e.symm
+  have he : (x*y).num * ((x.den:ℤ)*y.den) = x.num*y.num * (x*y).den := by
+    have h : ((x*y).num:ℚ) * ((x.den:ℚ)*y.den) = (x.num:ℚ)*y.num * (x*y).den := by
+      rw [expr,expr x,expr y]
+      ring
+    exact_mod_cast h
+  have e := congrArg Int.natAbs he
+  simp only [Int.natAbs_mul, Int.natAbs_natCast] at e
+  have e' := congrArg (fun m : ℕ => m.factorization ℓ) e
+  rw [Nat.factorization_mul (pos _ (mul_ne_zero hx hy)) (mul_ne_zero x.den_ne_zero y.den_ne_zero),
+    Nat.factorization_mul x.den_ne_zero y.den_ne_zero,
+    Nat.factorization_mul (mul_ne_zero (pos x hx) (pos y hy)) (x*y).den_ne_zero,
+    Nat.factorization_mul (pos x hx) (pos y hy),add_apply,add_apply,add_apply,add_apply] at e'
+  unfold ratOrder
+  omega
+
+private theorem ratOrder_pow (ℓ : ℕ) {x : ℚ} (hx : x ≠ 0) (n : ℕ) :
+    ratOrder ℓ (x^n) = (n:ℤ) * ratOrder ℓ x := by
+  induction n with
+  | zero => simp [ratOrder_one]
+  | succ n ih =>
+    rw [pow_succ,ratOrder_mul ℓ (pow_ne_zero _ hx) hx,ih,Nat.cast_succ]
+    ring
+
+private theorem ratOrder_zpow (ℓ : ℕ) {x : ℚ} (hx : x ≠ 0) (n : ℤ) :
+    ratOrder ℓ (x^n) = n * ratOrder ℓ x := by
+  cases n with
+  | ofNat n => exact ratOrder_pow ℓ hx n
+  | negSucc n =>
+    have h := ratOrder_mul ℓ (inv_ne_zero (pow_ne_zero (n+1) hx)) (pow_ne_zero (n+1) hx)
+    rw [inv_mul_cancel₀ (pow_ne_zero _ hx),ratOrder_one,ratOrder_pow ℓ hx] at h
+    rw [zpow_negSucc,Int.negSucc_eq,neg_mul]
+    exact eq_neg_of_add_eq_zero_left h.symm
+
+private theorem ratOrder_prod {ι : Type*} (ℓ : ℕ) (f : ι → ℚ)
+    (hf : ∀ i, f i ≠ 0) (s : Finset ι) :
+    ratOrder ℓ (∏ i ∈ s, f i) = ∑ i ∈ s, ratOrder ℓ (f i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp [ratOrder_one]
+  | @insert i s hi ih =>
+    rw [Finset.prod_insert hi,Finset.sum_insert hi,
+      ratOrder_mul ℓ (hf i) (Finset.prod_ne_zero_iff.mpr (fun j _ => hf j)),ih]
+
+theorem norm_congruence {ι : Type*} [Fintype ι] {p ℓ : ℕ} {T : ι → ℕ}
+    {E : ι → ℤ} {c : ℚ} {J : ℤ} (hT : ∀ i, 0 < T i) (hc : c ≠ 0)
+    (h : (∏ i, (T i : ℚ)^(E i)) = c^p * (2:ℚ)^J) (_hl : ℓ.Prime) (h3 : 3 ≤ ℓ) :
+    ∑ i, (E i : ZMod p) * ((T i).factorization ℓ : ZMod p) = 0 := by
+  have h2 : ratOrder ℓ 2 = 0 := by
+    have hn : ¬ ℓ ∣ 2 := fun hd => (by have := Nat.le_of_dvd (by decide) hd; omega)
+    simpa using (ratOrder_nat ℓ 2).trans (by rw [Nat.factorization_eq_zero_of_not_dvd hn,
+      Nat.cast_zero] : (((2:ℕ).factorization ℓ):ℤ) = 0)
+  have ht (i : ι) : (T i:ℚ) ≠ 0 := by exact_mod_cast (hT i).ne'
+  have e := congrArg (ratOrder ℓ) h
+  rw [ratOrder_prod ℓ _ (fun i => zpow_ne_zero (E i) (ht i)),
+    ratOrder_mul ℓ (pow_ne_zero _ hc) (zpow_ne_zero _ (by norm_num : (2:ℚ) ≠ 0)),
+    ratOrder_pow ℓ hc,ratOrder_zpow ℓ (by norm_num : (2:ℚ) ≠ 0),h2,mul_zero,add_zero] at e
+  have hsum : (∑ i, E i * ((T i).factorization ℓ:ℤ)) = (p:ℤ)*ratOrder ℓ c := by
+    refine Eq.trans (Finset.sum_congr rfl ?_) e
+    intro i _
+    rw [ratOrder_zpow ℓ (ht i),ratOrder_nat]
+  have he := congrArg (fun a : ℤ => (a:ZMod p)) hsum
+  simpa only [Int.cast_sum,Int.cast_mul,Int.cast_natCast,ZMod.natCast_self,zero_mul] using he
+
+end BBP.Prime13
+
+#print axioms BBP.Prime13.valuation_iff
+#print axioms BBP.Prime13.norm_congruence
+
+-- NormProduct.lean
+/-! The norm calculation and the maximal-order argument take place
+before any small-order or coefficient restrictions. -/
+noncomputable section
+namespace BBP.Prime13
+open BBP.Plane Polynomial
+set_option maxHeartbeats 2500000
+set_option maxRecDepth 8192
+variable {ι : Type} [Fintype ι] {p : ℕ} {x : ℂ}
+
+/-- A single factor cannot have different valuations at two conjugates
+if all other factors have equal valuations and the right side has unit ratio. -/
+theorem no_lone_hit (A : ι → ℂ) (hA : ∀ i, A i ≠ 0) (e : ι → ℤ)
+    (c : ℚ) (J : ℤ) (he : (∏ i, A i ^ e i) = c * x^J)
+    (i : ι) (hi : e i ≠ 0) (σ τ : AutC) (D : LocalValue)
+    (hx : x ≠ 0) (hu : D.v (σ x) = D.v (τ x))
+    (h : ∀ j, j ≠ i → D.v (σ (A j)) = D.v (τ (A j))) :
+    D.v (σ (A i)) = D.v (τ (A i)) := by
+  classical
+  have hn : (c:ℂ) ≠ 0 := by
+    intro h0
+    have hh : (∏ j, A j ^ e j) ≠ 0 :=
+      Finset.prod_ne_zero_iff.mpr (fun j _ => zpow_ne_zero _ (hA j))
+    exact hh (by rw [he,h0,zero_mul])
+  have hz (a : ℂ) (ha : a ≠ 0) (k : ℤ) : D.v (a^k) = (k:ℝ) * D.v a := by
+    have hs : D.v a⁻¹ = -D.v a := by
+      have hv := D.mul a⁻¹ a (inv_ne_zero ha) ha
+      rw [inv_mul_cancel₀ ha,D.one] at hv
+      exact eq_neg_of_add_eq_zero_left hv.symm
+    cases k with
+    | ofNat n => simpa using D.powers ha n
+    | negSucc n => simp [zpow_negSucc, ← inv_pow, D.powers (inv_ne_zero ha),hs]; ring
+  have eq (s : AutC) :
+      ∑ j, (e j:ℝ) * D.v (s (A j)) = D.v (c:ℂ) + J * D.v (s x) := by
+    have hh := congrArg s he
+    simp only [map_prod,map_zpow₀,_root_.map_mul,map_ratCast] at hh
+    have hv := congrArg D.v hh
+    rw [D.nonzero_prod _ _ (fun j _ => zpow_ne_zero _ ((_root_.map_ne_zero s).mpr (hA j))),
+        D.mul _ _ hn (zpow_ne_zero _ ((_root_.map_ne_zero s).mpr hx)),hz _ ((_root_.map_ne_zero s).mpr hx)] at hv
+    simpa only [fun j => hz _ ((_root_.map_ne_zero s).mpr (hA j)) (e j)] using hv
+  have diff := sub_eq_zero.mpr (((eq σ).trans (by rw [hu] : D.v (c:ℂ) + J * D.v (σ x) = D.v (c:ℂ) + J * D.v (τ x))).trans (eq τ).symm)
+  rw [← Finset.sum_sub_distrib,Finset.sum_eq_single_of_mem i (Finset.mem_univ _)] at diff
+  · rw [← mul_sub] at diff
+    exact sub_eq_zero.mp ((mul_eq_zero.mp diff).resolve_left (by exact_mod_cast hi))
+  · exact fun j _ hj => by rw [h j hj,sub_self]
+
+/-- Multiplying the p conjugate identities and removing powers of two.
+The hypotheses specify the norm of each factor separately. -/
+theorem norm_product (A : ι → ℂ) (e : ι → ℤ) (c : ℚ) (J : ℤ)
+    (he : (∏ i, A i ^ e i) = c * x^J)
+    (σ : Fin p → AutC) (T : ι → ℕ) (b : ι → ℤ) (s : ℤ)
+    (hT : ∀ i, (∏ j, σ j (A i)) = (T i:ℂ) * (2:ℂ)^(b i))
+    (hx : (∏ j, σ j x) = (2:ℂ)^s) :
+    (∏ i, (T i:ℚ)^e i) = c^p * (2:ℚ)^(s*J - ∑ i, b i*e i) := by
+  have hh := Finset.prod_congr (s₁ := Finset.univ) rfl (fun j _ => congrArg (σ j) he)
+  simp only [map_prod,map_zpow₀,_root_.map_mul,map_ratCast,Finset.prod_mul_distrib,
+    Finset.prod_const,Finset.card_univ,Fintype.card_fin] at hh
+  rw [Finset.prod_comm,Finset.prod_zpow,hx] at hh
+  simp only [Finset.prod_zpow,hT,mul_zpow,Finset.prod_mul_distrib,← zpow_mul] at hh
+  have sum2 (s : Finset ι) : (∏ i ∈ s, (2:ℂ)^(b i*e i)) = (2:ℂ)^(∑ i ∈ s, b i*e i) := by
+    classical
+    induction s using Finset.induction_on with
+    | empty => simp
+    | @insert i s hi ih => rw [Finset.prod_insert hi, Finset.sum_insert hi,ih,zpow_add₀ (by norm_num : (2:ℂ) ≠ 0)]
+  rw [sum2] at hh
+  apply (Rat.cast_injective (α := ℂ))
+  rw [Rat.cast_prod]
+  push_cast
+  rw [zpow_sub₀ (by norm_num : (2:ℂ) ≠ 0), ← mul_div_assoc]
+  exact (eq_div_iff (zpow_ne_zero _ (by norm_num : (2:ℂ) ≠ 0))).mpr hh
+
+#print axioms no_lone_hit
+#print axioms norm_product
+end BBP.Prime13
+end
+
+-- Reduction.lean
+/-! Explicit algebraic inputs still needed to pass from a characteristic-zero
+relation to its local reduction. The family may contain the seven distinguished
+factors with zero exponents when they are absent in the relation. -/
+noncomputable section
+namespace BBP.Prime13
+open BBP.Plane Polynomial
+set_option maxHeartbeats 2400000
+
+variable {ι : Type} [Fintype ι] {p : ℕ} {x : ℂ}
+
+/-- The data before exponent descent. n and T are orders and odd norms.
+The separation field records a place where the valuations differ only at
+the indicated factor. The equality of the two products is not assumed
+at that place. It follows by applying the two automorphisms. -/
+structure OrbitReduction (p : ℕ) [Fact p.Prime] (x : ℂ) (Y : ι → ℂ) (e : ι → ℤ) (J : ℤ) where
+  n : ι → ℕ
+  T : ι → ℕ
+  β : ι → ℂ
+  F : ∀ i, OrbitFactor (β i)
+  pos : ∀ i, 0 < n i
+  prim : ∀ i, IsPrimitiveRoot (β i ^ 2 / 2) (n i)
+  norm : ∀ i, T i = (F i).T
+  separate : ∀ i j, (∃ σ : AutC, σ (β i) = β j) → i = j
+  A : ι
+  D : ι
+  G : ι
+  B : ι
+  E : ι
+  C : ι
+  H : ι
+  rowA : n A = 1 ∧ T A = 1
+  rowD : n D = 4 ∧ T D = 1
+  rowG : n G = 12 ∧ T G = 1
+  rowB : n B = 2 ∧ T B = 3
+  rowE : n E = 6 ∧ T E = 3
+  rowC : n C = 4 ∧ T C = 5
+  rowH : n H = 20 ∧ T H = 5
+  x0 : x ≠ 0
+  nz : ∀ i, Y i ≠ 0
+  conjugates : Fin p → AutC
+  shifts : ι → ℤ
+  normY : ∀ i, (∏ j, conjugates j (Y i)) = (T i:ℂ) * (2:ℂ)^(shifts i)
+  normX : (∏ j, conjugates j x) = (2:ℂ)^(-(((p+1)/2:ℕ):ℤ))
+  hit : ∀ i, 20 < n i → (∀ j, n i ∣ n j → n i = n j) →
+    ∀ ℓ, PrimAt (n i) (T i) ℓ → ℓ ≠ p →
+    e i ≠ 0 ∧ ∃ (σ τ : AutC) (v : LocalValue), v.v (σ x) = v.v (τ x) ∧
+      (∀ j, j ≠ i → v.v (σ (Y j)) = v.v (τ (Y j))) ∧ v.v (σ (Y i)) ≠ v.v (τ (Y i))
+  b : ℤ
+  lift : Valid p b
+  L : ℤ[X]
+  liftPoly : Polynomial.C (p:ℤ) * L = (X - Polynomial.C b) ^ p - X ^ p + Polynomial.C b
+  R : ι → (ZMod p)[X]
+  slots : ∀ l : ℕ, 1 ≤ l → l ≤ 7 →
+    R (match l with | 1 => A | 2 => D | 3 => G | 4 => B | 5 => E | 6 => C | _ => H) =
+      pol _ (orbitFactor (chi p) l)
+  u : ℤ
+  c₀ : ZMod p
+  reduced : unitRelation (AdjoinRoot.mk ((X - Polynomial.C (b : ZMod p)) ^ p))
+    (tailFactors R (L.map (Int.castRingHom (ZMod p))) u) (tailPowers e (-J) u) c₀
+
+/-- From conjugate norms and the local reduction to the prime bound.
+This theorem has no hypothesis of independence or computed matrix rank. -/
+theorem reduced_relation_bound [Fact p.Prime] (Y : ι → ℂ) (e : ι → ℤ)
+    (hne : ∃ i, ¬ (p:ℤ) ∣ e i) (c : ℚ) (J : ℤ)
+    (he : (∏ i, Y i ^ e i) = c * x ^ J) (r : OrbitReduction p x Y e J) :
+    p ≤ 13 := by
+  have hc : c ≠ 0 := by
+    rintro rfl
+    have hn := Finset.prod_ne_zero_iff.mpr
+      (show ∀ i ∈ Finset.univ, Y i ^ e i ≠ 0 from fun i _ => zpow_ne_zero _ (r.nz i))
+    exact hn (by rw [he,Rat.cast_zero,zero_mul])
+  have hT (i) : 0 < r.T i := by
+    have hd : r.T i ∣ 2 ^ r.n i - 1 := by rw [r.norm]; exact orbit_divides (r.F i) (r.prim i)
+    exact Nat.pos_of_dvd_of_pos hd (Nat.sub_pos_of_lt (one_lt_pow₀ (by decide) (r.pos i).ne'))
+  have hmax (i) (hi : 20 < r.n i) (hm : ∀ j, r.n i ∣ r.n j → r.n i = r.n j)
+      (ℓ) (hl : PrimAt (r.n i) (r.T i) ℓ) : ℓ = p := by
+    by_contra h
+    obtain ⟨hn,σ,τ,v,hx,hj,hneq⟩ := r.hit i hi hm ℓ hl h
+    exact hneq (no_lone_hit Y r.nz e c J he i hn σ τ v r.x0 hx hj)
+  have hn := norm_product Y e c J he r.conjugates r.T r.shifts _ r.normY r.normX
+  obtain ⟨i,hi⟩ := hne
+  let d : OrbitData p ι :=
+    { n := r.n, T := r.T, ν := fun j l => (r.T j).factorization l,
+      e := fun j => e j, β := r.β, F := r.F, pos := r.pos, prim := r.prim,
+      norm := r.norm, separate := r.separate,
+      A := r.A, D := r.D, G := r.G, B := r.B, E := r.E, C := r.C, H := r.H,
+      rowA := r.rowA, rowD := r.rowD, rowG := r.rowG, rowB := r.rowB,
+      rowE := r.rowE, rowC := r.rowC, rowH := r.rowH,
+      val_iff := fun j => valuation_iff (hT j), maximal := hmax,
+      congr := fun _ hl h3 => norm_congruence hT hc hn hl h3,
+      minimal := ⟨i,mt (ZMod.intCast_zmod_eq_zero_iff_dvd _ p).mp hi⟩ }
+  apply orbit_product_bound d r.b r.lift r.L r.liftPoly _ (fun _ => AdjoinRoot.mk_eq_zero)
+    r.R _ e (fun _ => rfl) (-J) r.u r.c₀ r.reduced
+  intro l h₁ h₂
+  have hh := r.slots l h₁ h₂
+  interval_cases l <;> exact hh
+
+#print axioms reduced_relation_bound
+end BBP.Prime13
+end
+

@@ -1,0 +1,4361 @@
+-- BBPR3.lean
+/-!
+The R3 evaluation in Section 3.3, including convergence.
+Pairing the two odd-power logarithms gives three points with a
+common sixth power. Their complementary factors multiply to a
+negative imaginary number, with no change of logarithmic branch.
+-/
+
+noncomputable section
+namespace BBP.Third
+open Real
+
+private def z (a b : ℝ) : ℂ := ⟨a/4,b/4⟩
+private def v (b : ℝ) : ℂ := ⟨0,b/2⟩
+
+private lemma addArg {x y : ℂ} (hx : 0 < x.re) (hy : 0 < y.re) :
+    (x*y).arg = x.arg + y.arg := by
+  have h₁ : x ≠ 0 := by intro e; rw [e] at hx; simp at hx
+  have h₂ : y ≠ 0 := by intro e; rw [e] at hy; simp at hy
+  have e₁ := abs_lt.mp (Complex.abs_arg_lt_pi_div_two_iff.mpr (Or.inl hx))
+  have e₂ := abs_lt.mp (Complex.abs_arg_lt_pi_div_two_iff.mpr (Or.inl hy))
+  exact Complex.arg_mul h₁ h₂ ⟨by linarith [e₁.1, e₂.1], by linarith [e₁.2, e₂.2]⟩
+
+private lemma phase (a b : ℝ) (ha : a^2 = 6) (hb : b^2 = 2) (hp : 0 < b) :
+    -(1-z a b).arg + -(1-z (-a) b).arg + -(1-v b).arg = π/2 := by
+  have h₁ : 0 < (1-z a b).re := by
+    norm_num [z]
+    nlinarith [sq_nonneg (a-4)]
+  have h₂ : 0 < (1-z (-a) b).re := by
+    norm_num [z]
+    nlinarith [sq_nonneg (a+4)]
+  have h₃ : 0 < (1-v b).re := by norm_num [v]
+  have h : (1-z a b)*(1-z (-a) b) = (⟨1/2,-b/2⟩ : ℂ) := by
+    apply Complex.ext <;> norm_num [z, Complex.mul_re, Complex.mul_im] <;> nlinarith
+  have h₄ : 0 < ((1-z a b)*(1-z (-a) b)).re := by rw [h]; norm_num
+  have e : ((1-z a b)*(1-z (-a) b)*(1-v b)).arg = -(π/2) := by
+    rw [h]
+    apply Complex.arg_eq_neg_pi_div_two_iff.mpr
+    constructor <;> norm_num [v, Complex.mul_re, Complex.mul_im] <;> nlinarith
+  rw [addArg h₄ h₃, addArg h₁ h₂] at e
+  linarith
+
+private lemma insideZ {a b : ℝ} (ha : a^2 = 6) (hb : b^2 = 2) : ‖z a b‖ < 1 := by
+  have h : ‖z a b‖ ^ 2 = 1/2 := by
+    rw [Complex.sq_norm, Complex.normSq_apply]
+    norm_num [z]
+    nlinarith
+  nlinarith
+
+private lemma insideV {b : ℝ} (hb : b^2 = 2) : ‖v b‖ < 1 := by
+  have h : ‖v b‖ ^ 2 = 1/2 := by
+    rw [Complex.sq_norm, Complex.normSq_apply]
+    norm_num [v]
+    nlinarith
+  nlinarith
+
+private lemma powersZ (a b : ℝ) (ha : a^2 = 6) (hb : b^2 = 2) :
+    z a b ^ 2 = (⟨1/4,a*b/8⟩ : ℂ) ∧ z a b ^ 3 = (⟨0,b/4⟩ : ℂ) ∧
+    z a b ^ 4 = (⟨-1/8,a*b/16⟩ : ℂ) ∧ z a b ^ 5 = (⟨-a/16,b/16⟩ : ℂ) ∧
+    z a b ^ 6 = ((-1/8:ℝ) : ℂ) := by
+  have e₂ : z a b ^ 2 = (⟨1/4,a*b/8⟩ : ℂ) := by
+    rw [pow_two]
+    apply Complex.ext <;> norm_num [z, Complex.mul_re, Complex.mul_im] <;> nlinarith
+  have e₃ : z a b ^ 3 = (⟨0,b/4⟩ : ℂ) := by
+    rw [pow_succ, e₂]
+    apply Complex.ext <;> norm_num [z, Complex.mul_re, Complex.mul_im] <;>
+      nlinarith [congrArg (fun x : ℝ => a*x) hb, congrArg (fun x : ℝ => b*x) ha]
+  have e₄ : z a b ^ 4 = (⟨-1/8,a*b/16⟩ : ℂ) := by
+    rw [pow_succ, e₃]
+    apply Complex.ext <;> norm_num [z, Complex.mul_re, Complex.mul_im] <;> nlinarith
+  have e₅ : z a b ^ 5 = (⟨-a/16,b/16⟩ : ℂ) := by
+    rw [pow_succ, e₄]
+    apply Complex.ext <;> norm_num [z, Complex.mul_re, Complex.mul_im] <;>
+      nlinarith [congrArg (fun x : ℝ => a*x) hb, congrArg (fun x : ℝ => b*x) ha]
+  refine ⟨e₂,e₃,e₄,e₅,?_⟩
+  rw [pow_succ, e₅]
+  apply Complex.ext <;> norm_num [z, Complex.mul_re, Complex.mul_im] <;> nlinarith
+
+private lemma powersV (b : ℝ) (hb : b^2 = 2) :
+    v b ^ 2 = (⟨-1/2,0⟩ : ℂ) ∧ v b ^ 3 = (⟨0,-b/4⟩ : ℂ) ∧
+    v b ^ 4 = (⟨1/4,0⟩ : ℂ) ∧ v b ^ 5 = (⟨0,b/8⟩ : ℂ) ∧
+    v b ^ 6 = ((-1/8:ℝ) : ℂ) := by
+  have e₂ : v b ^ 2 = (⟨-1/2,0⟩ : ℂ) := by
+    rw [pow_two]
+    apply Complex.ext <;> norm_num [v, Complex.mul_re, Complex.mul_im]; nlinarith
+  have e₃ : v b ^ 3 = (⟨0,-b/4⟩ : ℂ) := by
+    rw [pow_succ, e₂]
+    apply Complex.ext <;> norm_num [v, Complex.mul_re, Complex.mul_im]; nlinarith
+  have e₄ : v b ^ 4 = (⟨1/4,0⟩ : ℂ) := by
+    rw [pow_succ, e₃]
+    apply Complex.ext <;> norm_num [v, Complex.mul_re, Complex.mul_im]; nlinarith
+  have e₅ : v b ^ 5 = (⟨0,b/8⟩ : ℂ) := by
+    rw [pow_succ, e₄]
+    apply Complex.ext <;> norm_num [v, Complex.mul_re, Complex.mul_im]; nlinarith
+  refine ⟨e₂,e₃,e₄,e₅,?_⟩
+  rw [pow_succ, e₅]
+  apply Complex.ext <;> norm_num [v, Complex.mul_re, Complex.mul_im]; nlinarith
+
+private lemma imSeries {w : ℂ} (hw : ‖w‖ < 1) :
+    HasSum (fun n : ℕ => (w ^ (n+1)).im / ((n:ℝ)+1)) (-(1-w).arg) := by
+  let L := Complex.imCLM
+  have h := (Complex.hasSum_taylorSeries_neg_log' hw).map L L.continuous
+  have h' : HasSum (fun n : ℕ => L (w^(n+1)) / ((n:ℝ)+1))
+      (L (-Complex.log (1-w))) := by
+    convert h using 1
+    funext n
+    change L (w^(n+1)) / ((n:ℝ)+1) = L (w^(n+1) / ((n:ℂ)+1))
+    have e : w^(n+1) / ((n:ℂ)+1) = (((n:ℝ)+1)⁻¹) • w^(n+1) := by
+      rw [div_eq_mul_inv, mul_comm,
+        show ((n:ℂ)+1) = (((n:ℝ)+1 : ℝ) : ℂ) by simp, ← Complex.ofReal_inv]
+      apply Complex.ext <;> simp [Complex.mul_re, Complex.mul_im]
+    rw [e, map_smul, smul_eq_mul, div_eq_mul_inv, mul_comm]
+  simpa only [L, Complex.imCLM_apply, Complex.neg_im, Complex.log_im] using h'
+
+private def six : (ℕ × Fin 6) ≃ ℕ where
+  toFun p := 6*p.1 + p.2.val
+  invFun n := (n / 6, ⟨n % 6, by omega⟩)
+  left_inv := by
+    rintro ⟨n,i⟩
+    apply Prod.ext
+    · dsimp
+      omega
+    · apply Fin.ext
+      dsimp
+      omega
+  right_inv := by intro n; dsimp; omega
+
+private lemma grouped (f : ℕ → ℝ) {s : ℝ}
+    (h : HasSum (fun n : ℕ => f (n+1) / ((n:ℝ)+1)) s)
+    (hp : ∀ n k : ℕ, f (6*n+k) = (-1/8:ℝ)^n * f k) :
+    HasSum (fun n : ℕ => (-1/8:ℝ)^n *
+      (f 1/(6*(n:ℝ)+1) + f 2/(6*(n:ℝ)+2) + f 3/(6*(n:ℝ)+3) +
+       f 4/(6*(n:ℝ)+4) + f 5/(6*(n:ℝ)+5) + f 6/(6*(n:ℝ)+6))) s := by
+  let g : ℕ → ℝ := fun m => f (m+1) / ((m:ℝ)+1)
+  have he : HasSum (fun p : ℕ × Fin 6 => g (6*p.1 + p.2.val)) s :=
+    six.hasSum_iff.mpr h
+  refine he.prod_fiberwise ?_
+  intro n
+  have s₆ := hasSum_fintype (fun i : Fin 6 => g (6*n+i.val))
+  simp only [Fin.sum_univ_succ, Fin.val_zero, Fin.val_succ, Nat.add_zero] at s₆
+  convert s₆ using 1
+  simp only [g, Nat.add_assoc, hp]
+  push_cast
+  ring
+
+private lemma periodic {w : ℂ} (hw : w ^ 6 = ((-1/8:ℝ) : ℂ)) (n k : ℕ) :
+    (w ^ (6*n+k)).im = (-1/8:ℝ)^n * (w ^ k).im := by
+  rw [pow_add, pow_mul, hw, ← Complex.ofReal_pow]
+  rw [Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, zero_mul, add_zero]
+
+private def coeff (a b : ℝ) (k : ℕ) : ℝ :=
+  2*b*((z a b ^ k).im + (z (-a) b ^ k).im + (v b ^ k).im)
+
+set_option maxHeartbeats 800000 in
+private theorem evaluate (a b : ℝ) (ha : a^2 = 6) (hb : b^2 = 2) (hp : 0 < b) :
+    HasSum (fun n : ℕ => (-1/8:ℝ)^n *
+      (4/(6*(n:ℝ)+1) + 1/(6*(n:ℝ)+3) + 1/(6*(n:ℝ)+5))) (b*π) := by
+  have ha' : (-a)^2 = 6 := by nlinarith
+  have h : HasSum (fun n : ℕ => coeff a b (n+1) / ((n:ℝ)+1)) (b*π) := by
+    have t := (((imSeries (insideZ ha hb)).add (imSeries (insideZ ha' hb))).add
+      (imSeries (insideV hb))).mul_left (2*b)
+    rw [phase a b ha hb hp, show 2*b*(π/2) = b*π by ring] at t
+    refine t.congr_fun ?_
+    intro n
+    unfold coeff
+    ring
+  obtain ⟨x₂,x₃,x₄,x₅,x₆⟩ := powersZ a b ha hb
+  obtain ⟨y₂,y₃,y₄,y₅,y₆⟩ := powersZ (-a) b ha' hb
+  obtain ⟨v₂,v₃,v₄,v₅,v₆⟩ := powersV b hb
+  have per : ∀ n k : ℕ, coeff a b (6*n+k) = (-1/8:ℝ)^n * coeff a b k := by
+    intro n k
+    unfold coeff
+    rw [periodic x₆, periodic y₆, periodic v₆]
+    ring
+  have h₁ : coeff a b 1 = 4 := by norm_num [coeff,z,v]; nlinarith
+  have h₂ : coeff a b 2 = 0 := by
+    unfold coeff
+    rw [x₂,y₂,v₂]
+    change 2*b*(a*b/8 + -a*b/8 + 0) = 0
+    ring
+  have h₃ : coeff a b 3 = 1 := by
+    unfold coeff
+    rw [x₃,y₃,v₃]
+    change 2*b*(b/4 + b/4 + -b/4) = 1
+    nlinarith
+  have h₄ : coeff a b 4 = 0 := by
+    unfold coeff
+    rw [x₄,y₄,v₄]
+    change 2*b*(a*b/16 + -a*b/16 + 0) = 0
+    ring
+  have h₅ : coeff a b 5 = 1 := by
+    unfold coeff
+    rw [x₅,y₅,v₅]
+    change 2*b*(b/16 + b/16 + b/8) = 1
+    nlinarith
+  have h₆ : coeff a b 6 = 0 := by simp [coeff,x₆,y₆,v₆]
+  simpa only [h₁,h₂,h₃,h₄,h₅,h₆,zero_div,add_zero] using grouped (coeff a b) h per
+
+theorem R3 :
+    HasSum (fun n : ℕ => (-1/8:ℝ)^n *
+      (4/(6*(n:ℝ)+1) + 1/(6*(n:ℝ)+3) + 1/(6*(n:ℝ)+5))) (Real.sqrt 2 * π) :=
+  evaluate (Real.sqrt 6) (Real.sqrt 2) (Real.sq_sqrt (by norm_num))
+    (Real.sq_sqrt (by norm_num)) (by positivity)
+
+#print axioms R3
+
+end BBP.Third
+end
+
+-- BBPRankThree.lean
+/-! The first three Appendix A witnesses give an unconditional three-dimensional
+subspace of the first-degree multiplier span. This argument uses no finite
+dimensionality assertion about the full space. -/
+noncomputable section
+namespace BBP.Dimension
+open Real Module
+
+theorem R3 : Real.sqrt 2 ∈ atRadix 2 := by
+  refine ⟨-8, ⟨by norm_num, ?_,6,by decide,![4,0,1,0,1,0],?_⟩,3,by decide,by norm_num⟩
+  · refine ⟨Polynomial.X ^ 2 - Polynomial.C (2:ℚ),?_,?_⟩
+    · intro h
+      have he := congrArg (Polynomial.eval (0:ℚ)) h
+      norm_num at he
+    · norm_num [Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 2)]
+  · refine BBP.Third.R3.congr_fun ?_
+    intro n
+    unfold term
+    rw [show (((-8:ℚ):ℝ))⁻¹ = (-1/8:ℝ) by norm_num]
+    norm_num [Fin.sum_univ_succ]
+    ring
+
+private lemma split_irr {x : ℝ} (h : Irrational x) (a b : ℚ)
+    (e : (a:ℝ) + (b:ℝ)*x = 0) : a = 0 ∧ b = 0 := by
+  by_cases hb : b = 0
+  · subst b
+    exact ⟨by exact_mod_cast (show (a:ℝ) = 0 by simpa using e), rfl⟩
+  exfalso
+  apply h
+  refine ⟨-a/b, ?_⟩
+  rw [Rat.cast_div,Rat.cast_neg,div_eq_iff (by exact_mod_cast hb : (b:ℝ) ≠ 0)]
+  linarith
+
+theorem radicals (a b c : ℚ)
+    (h : (a:ℝ) + b*√2 + c*√3 = 0) : a=0 ∧ b=0 ∧ c=0 := by
+  have h₂ : Irrational (√2) := irrational_sqrt_two
+  have h₃ : Irrational (√3) := by
+    simpa using (Nat.Prime.irrational_sqrt (by decide : Nat.Prime 3))
+  have h₆ : Irrational (√6) := by
+    have t := (irrational_sqrt_natCast_iff).2 (by norm_num : ¬ IsSquare (6:ℕ))
+    simpa using t
+  have eq : (a:ℝ) + b*√2 = -((c:ℝ)*√3) := by linarith
+  have e := congrArg (fun x : ℝ => x^2) eq
+  change ((a:ℝ) + b*√2)^2 = (-((c:ℝ)*√3))^2 at e
+  rw [add_sq,neg_sq,mul_pow,mul_pow,Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 2),
+    Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 3)] at e
+  have hprod := (split_irr h₂ (a^2+2*b^2-3*c^2) (2*a*b) (by push_cast; linarith)).2
+  rcases mul_eq_zero.mp hprod with ha|hb
+  · have ha' := (mul_eq_zero.mp ha).resolve_left (by norm_num)
+    subst a
+    have e' := congrArg (fun y : ℝ => y * √2) h
+    have hc := split_irr h₆ (2*b) c (by
+      rw [show (6:ℝ) = 2*3 by norm_num, Real.sqrt_mul (by norm_num : (0:ℝ) ≤ 2)]
+      push_cast
+      simp only [Rat.cast_zero,zero_add,add_mul,mul_assoc,zero_mul,
+        Real.mul_self_sqrt (by norm_num : (0:ℝ) ≤ 2)] at e'
+      linarith)
+    exact ⟨rfl,(mul_eq_zero.mp hc.1).resolve_left (by norm_num),hc.2⟩
+  · subst b
+    have t := split_irr h₃ a c (by simpa using h)
+    exact ⟨t.1,rfl,t.2⟩
+
+def threeRows : Fin 3 → ℝ := ![√3,1,√2]
+
+theorem independent_three : LinearIndependent ℚ threeRows := by
+  refine Fintype.linearIndependent_iff.mpr ?_
+  intro g h i
+  have e := radicals (g 1) (g 2) (g 0) (by
+    simp only [threeRows,Fin.sum_univ_succ,Rat.smul_def] at h
+    norm_num at h
+    linarith)
+  fin_cases i
+  · exact e.2.2
+  · exact e.1
+  · exact e.2.1
+
+theorem lower_three :
+    Submodule.span ℚ (Set.range threeRows) ≤ globalSpace ∧
+      finrank ℚ ↥(Submodule.span ℚ (Set.range threeRows)) = 3 := by
+  constructor
+  · apply Submodule.span_le.mpr
+    rintro x ⟨i,rfl⟩
+    fin_cases i
+    · exact family_le_global 3 (in_family R1)
+    · exact family_le_global 2 (in_family R2)
+    · exact family_le_global 2 (in_family R3)
+  · rw [finrank_span_eq_card independent_three,Fintype.card_fin]
+
+#print axioms R3
+#print axioms radicals
+#print axioms independent_three
+#print axioms lower_three
+end BBP.Dimension
+end
+
+-- BBPBridge.lean
+/-!
+Actual shared values in the four radices, as used in §12.10.
+The three additional representations are L2, L4 and L6 of §13.2.
+The finite tables below store powers, including the zeroth power, and
+their recurrences are proved in ℂ. No approximate argument values are used.
+-/
+noncomputable section
+namespace BBP.Dimension
+
+open Real Module
+
+private def split (N : ℕ) (hN : 0 < N) : (ℕ × Fin N) ≃ ℕ where
+  toFun p := N * p.1 + p.2.val
+  invFun k := (k / N, ⟨k % N, Nat.mod_lt k hN⟩)
+  left_inv := by
+    rintro ⟨n,i⟩
+    apply Prod.ext
+    · change (N * n + i.val) / N = n
+      rw [Nat.add_comm, Nat.add_mul_div_left _ _ hN, Nat.div_eq_of_lt i.isLt, Nat.zero_add]
+    · apply Fin.ext
+      change (N * n + i.val) % N = i.val
+      simp [Nat.add_mod, Nat.mod_eq_of_lt i.isLt]
+  right_inv := by
+    intro k
+    exact Nat.div_add_mod k N
+
+lemma imSeries (z : ℂ) (hz : ‖z‖ < 1) :
+    HasSum (fun n : ℕ => (z ^ (n + 1)).im / ((n : ℝ) + 1)) (-(1-z).arg) := by
+  have h := (Complex.hasSum_taylorSeries_neg_log' hz).map
+    Complex.imCLM Complex.imCLM.continuous
+  simp only [Complex.imCLM_apply, Complex.neg_im, Complex.log_im] at h
+  refine h.congr_fun ?_
+  intro n
+  simp only [Function.comp_apply, Complex.imCLM_apply]
+  rw [show ((n : ℂ) + 1) = (((n : ℝ) + 1 : ℝ) : ℂ) by simp]
+  rw [div_eq_mul_inv, div_eq_mul_inv, ← Complex.ofReal_inv, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im]
+  ring
+
+lemma groupPair {B : ℚ} {N : ℕ} (hN : 0 < N)
+    (A : Fin N → ℚ) (z w : ℂ) (d x : ℝ)
+    (hz : ‖z‖ < 1) (hw : ‖w‖ < 1)
+    (pz : z ^ N = (((B : ℝ)⁻¹ : ℝ) : ℂ))
+    (pw : w ^ N = (((B : ℝ)⁻¹ : ℝ) : ℂ))
+    (phase : d * (-(1-z).arg + -(1-w).arg) = x * π)
+    (coeff : ∀ i : Fin N, (A i : ℝ) =
+      d * ((z ^ (i.val+1)).im + (w ^ (i.val+1)).im)) :
+    HasSum (term B N A) (x * π) := by
+  have h := ((imSeries z hz).add (imSeries w hw)).mul_left d
+  rw [phase] at h
+  have he := (split N hN).hasSum_iff.mpr h
+  have shift (u : ℂ) (p : u ^ N = (((B : ℝ)⁻¹ : ℝ) : ℂ)) (n k : ℕ) :
+      (u ^ (N*n+k)).im = (B : ℝ)⁻¹ ^ n * (u ^ k).im := by
+    rw [pow_add, pow_mul, p, ← Complex.ofReal_pow]
+    rw [Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, zero_mul, add_zero]
+  refine he.prod_fiberwise ?_
+  intro n
+  unfold term
+  rw [Finset.mul_sum]
+  refine (hasSum_fintype (fun i : Fin N =>
+    (B : ℝ)⁻¹ ^ n * ((A i : ℝ) / ((N : ℝ) * n + ((i.val : ℝ) + 1))))).congr_fun ?_
+  intro i
+  symm
+  change _ = d * ((z ^ (N*n+i.val+1)).im / (((N*n+i.val : ℕ) : ℝ)+1) +
+    (w ^ (N*n+i.val+1)).im / (((N*n+i.val : ℕ) : ℝ)+1))
+  rw [Nat.add_assoc (N*n) i.val 1, shift z pz, shift w pw, coeff i]
+  push_cast
+  rw [add_assoc ((N : ℝ) * n)]
+  ring
+
+lemma powers {N : ℕ} (z : ℂ) (T : Fin (N+1) → ℂ)
+    (h₀ : T 0 = 1) (step : ∀ i : Fin N, T i.succ = T i.castSucc * z) :
+    ∀ i : Fin (N+1), z ^ i.val = T i := by
+  intro i
+  induction i using Fin.induction with
+  | zero => simpa using h₀.symm
+  | succ i ih =>
+    rw [step]
+    change z ^ (i.val+1) = _
+    rw [pow_succ]
+    exact congrArg (fun y : ℂ => y * z) ih
+
+lemma inside {z : ℂ} (h : z.re*z.re + z.im*z.im < 1) : ‖z‖ < 1 := by
+  have hs : ‖z‖ ^ 2 < 1 := by
+    rw [Complex.sq_norm, Complex.normSq_apply]
+    exact h
+  nlinarith
+
+lemma addArg {u v : ℂ} (hu : 0 < u.re) (hv : 0 < v.re) :
+    (u*v).arg = u.arg + v.arg := by
+  have h₁ : u ≠ 0 := by intro h; rw [h] at hu; exact lt_irrefl _ hu
+  have h₂ : v ≠ 0 := by intro h; rw [h] at hv; exact lt_irrefl _ hv
+  have e₁ := abs_lt.mp (Complex.abs_arg_lt_pi_div_two_iff.mpr (Or.inl hu))
+  have e₂ := abs_lt.mp (Complex.abs_arg_lt_pi_div_two_iff.mpr (Or.inl hv))
+  exact Complex.arg_mul h₁ h₂ ⟨by linarith [e₁.1, e₂.1], by linarith [e₁.2, e₂.2]⟩
+
+def z2 (r : ℝ) : ℂ := ⟨1/4,r/4⟩
+def z4 (r : ℝ) : ℂ := ⟨3/4,r/4⟩
+
+lemma phases24 (r : ℝ) (hr : r^2 = 3) (hp : 0 < r) :
+    -(1-z2 r).arg = π/6 ∧ -(1-z4 r).arg = π/3 := by
+  let u := 1 - z2 r
+  let v := 1 - z4 r
+  have hu : 0 < u.re := by norm_num [u, z2]
+  have hv : 0 < v.re := by norm_num [v, z4]
+  have hs : u*u = (⟨3/8,-3*r/8⟩ : ℂ) := by
+    apply Complex.ext <;> norm_num [u,z2,Complex.mul_re,Complex.mul_im] <;> nlinarith
+  have huu : 0 < (u*u).re := by rw [hs]; norm_num
+  have h₁ : (u*u*u).arg = -(π/2) := by
+    rw [hs]
+    apply Complex.arg_eq_neg_pi_div_two_iff.mpr
+    constructor <;> norm_num [u,z2,Complex.mul_re,Complex.mul_im] <;> nlinarith
+  have h₂ : (u*v).arg = -(π/2) := by
+    apply Complex.arg_eq_neg_pi_div_two_iff.mpr
+    constructor <;> norm_num [u,v,z2,z4,Complex.mul_re,Complex.mul_im] <;> nlinarith
+  rw [addArg huu hu, addArg hu hu] at h₁
+  rw [addArg hu hv] at h₂
+  change -u.arg = π/6 ∧ -v.arg = π/3
+  constructor <;> linarith
+
+theorem L2 : Real.sqrt 3 ∈ atRadix 2 := by
+  let r := Real.sqrt 3
+  have hr : r ^ 2 = 3 := Real.sq_sqrt (by norm_num)
+  have hp : 0 < r := by unfold r; positivity
+  have hz : ‖z2 r‖ < 1 := by
+    apply inside
+    simp only [z2]
+    nlinarith
+  let T : Fin 4 → ℂ := ![1, z2 r, ⟨-1/8,r/8⟩, ⟨-1/8,0⟩]
+  have ht : ∀ i : Fin 4, (z2 r) ^ i.val = T i := by
+    apply powers (N := 3) (z2 r) T (by rfl)
+    intro i
+    fin_cases i <;> apply Complex.ext <;>
+      norm_num [T,z2,Complex.mul_re,Complex.mul_im] <;> nlinarith
+  have p : (z2 r)^3 = ((((-8 : ℚ) : ℝ)⁻¹ : ℝ) : ℂ) := by
+    rw [show (z2 r)^3 = T 3 from ht 3]
+    apply Complex.ext <;> norm_num [T]
+  refine ⟨-8, ⟨by norm_num, sqrt_three_algebraic, 3, by decide, ![9/2,9/4,0], ?_⟩,
+    3, by decide, by norm_num⟩
+  refine groupPair (by decide) _ (z2 r) (z2 r) (3*r) r hz hz p p ?_ ?_
+  · rw [(phases24 r hr hp).1]
+    ring
+  · intro i
+    rw [show (z2 r)^(i.val+1) = T i.succ from ht i.succ]
+    fin_cases i <;> norm_num [T,z2] <;> nlinarith
+
+theorem L4 : Real.sqrt 3 ∈ atRadix (4/3) := by
+  let r := Real.sqrt 3
+  have hr : r ^ 2 = 3 := Real.sq_sqrt (by norm_num)
+  have hp : 0 < r := by unfold r; positivity
+  have hz : ‖z4 r‖ < 1 := by
+    apply inside
+    simp only [z4]
+    nlinarith
+  let T : Fin 7 → ℂ := ![1, z4 r, ⟨3/8,3*r/8⟩, ⟨0,3*r/8⟩,
+    ⟨-9/32,9*r/32⟩, ⟨-27/64,9*r/64⟩, ⟨-27/64,0⟩]
+  have ht : ∀ i : Fin 7, (z4 r) ^ i.val = T i := by
+    apply powers (N := 6) (z4 r) T (by rfl)
+    intro i
+    fin_cases i <;> apply Complex.ext <;>
+      norm_num [T,z4,Complex.mul_re,Complex.mul_im] <;> nlinarith
+  have p : (z4 r)^6 = ((((-64/27 : ℚ) : ℝ)⁻¹ : ℝ) : ℂ) := by
+    rw [show (z4 r)^6 = T 6 from ht 6]
+    apply Complex.ext <;> norm_num [T]
+  refine ⟨-64/27, ⟨by norm_num, sqrt_three_algebraic, 6, by decide,
+    ![9/4,27/8,27/8,81/32,81/64,0], ?_⟩, 3, by decide, by norm_num⟩
+  refine groupPair (by decide) _ (z4 r) (z4 r) (3*r/2) r hz hz p p ?_ ?_
+  · rw [(phases24 r hr hp).2]
+    ring
+  · intro i
+    rw [show (z4 r)^(i.val+1) = T i.succ from ht i.succ]
+    fin_cases i <;> norm_num [T,z4] <;> nlinarith
+
+private def z6 (t : ℝ) : ℂ := ⟨(3+t)/6,(3-t)/6⟩
+
+private def T6 (t : ℝ) : Fin 13 → ℂ := ![
+  1, z6 t, ⟨t/3,1/3⟩, ⟨2*t/9,2*t/9⟩, ⟨2/9,2*t/9⟩,
+  ⟨2/9-2*t/27,2/9+2*t/27⟩, ⟨0,8/27⟩, ⟨-4/27+4*t/81,4/27+4*t/81⟩,
+  ⟨-8/81,8*t/81⟩, ⟨-16*t/243,16*t/243⟩, ⟨-16*t/243,16/243⟩,
+  ⟨-16/243-16*t/729,16/243-16*t/729⟩, ⟨-64/729,0⟩]
+
+set_option maxHeartbeats 1000000 in
+private lemma powers6 (t : ℝ) (ht : t ^ 2 = 3) :
+    ∀ i : Fin 13, (z6 t) ^ i.val = T6 t i := by
+  apply powers (N := 12) (z6 t) (T6 t) (by rfl)
+  intro i
+  fin_cases i <;> apply Complex.ext <;>
+    norm_num [T6,z6,Complex.mul_re,Complex.mul_im] <;> nlinarith
+
+private lemma data6 (t : ℝ) (ht : t ^ 2 = 3) :
+    ‖z6 t‖ < 1 ∧ (z6 t)^12 = ((((-729/64 : ℚ) : ℝ)⁻¹ : ℝ) : ℂ) ∧
+    -(1-z6 t).arg = π/4 := by
+  refine ⟨?_, ?_, ?_⟩
+  · apply inside
+    simp only [z6]
+    nlinarith
+  · rw [show (z6 t)^12 = T6 t 12 from powers6 t ht 12]
+    apply Complex.ext <;> norm_num [T6]
+  · have hp : 0 < (1-z6 t).re := by
+      norm_num [z6]
+      nlinarith [sq_nonneg (t - 3)]
+    have h : ((1-z6 t)*(1-z6 t)).arg = -(π/2) := by
+      apply Complex.arg_eq_neg_pi_div_two_iff.mpr
+      constructor <;> norm_num [z6,Complex.mul_re,Complex.mul_im] <;>
+        nlinarith [sq_nonneg (t - 2)]
+    rw [addArg hp hp] at h
+    linarith
+
+set_option maxHeartbeats 1000000 in
+theorem L6 : (1 : ℝ) ∈ atRadix (3/2) := by
+  let r := Real.sqrt 3
+  have hr : r ^ 2 = 3 := Real.sq_sqrt (by norm_num)
+  have hn : (-r) ^ 2 = 3 := by nlinarith
+  obtain ⟨hz,pz,az⟩ := data6 r hr
+  obtain ⟨hw,pw,aw⟩ := data6 (-r) hn
+  refine ⟨-729/64, ⟨by norm_num, ?_, 12, by decide,
+    ![2,4/3,0,0,8/9,32/27,16/27,0,0,64/243,64/243,0], ?_⟩, 6, by decide, by norm_num⟩
+  · refine ⟨Polynomial.X - 1, ?_, by simp⟩
+    intro h
+    have he := congrArg (Polynomial.eval (0 : ℚ)) h
+    norm_num at he
+  · refine groupPair (by decide) _ (z6 r) (z6 (-r)) 2 1 hz hw pz pw ?_ ?_
+    · rw [az,aw]
+      ring
+    · intro i
+      rw [show (z6 r)^(i.val+1) = T6 r i.succ from powers6 r hr i.succ,
+          show (z6 (-r))^(i.val+1) = T6 (-r) i.succ from powers6 (-r) hn i.succ]
+      fin_cases i <;> norm_num [T6,z6] <;> ring
+
+theorem shared_values :
+    Real.sqrt 3 ∈ atRadix 2 ∧ Real.sqrt 3 ∈ atRadix 3 ∧
+    Real.sqrt 3 ∈ atRadix (4/3) ∧ (1 : ℝ) ∈ atRadix 2 ∧ (1 : ℝ) ∈ atRadix (3/2) :=
+  ⟨L2, R1, L4, R2, L6⟩
+
+/-- Theorem 11 with the overlap witnesses supplied. What remains as
+input is the general exclusion, the four finite upper bounds, and the
+independent family of 92 attained multipliers. -/
+theorem reduction_with_bridges
+    (f₂ : FiniteDimensional ℚ ↥(family 2)) (f₃ : FiniteDimensional ℚ ↥(family 3))
+    (f₃₂ : FiniteDimensional ℚ ↥(family (3/2))) (f₄₃ : FiniteDimensional ℚ ↥(family (4/3)))
+    (exclusion : fourRadices)
+    (ha : finrank ℚ ↥(family 2) ≤ 80) (hb : finrank ℚ ↥(family 3) ≤ 9)
+    (hc : finrank ℚ ↥(family (3/2)) ≤ 5) (hd : finrank ℚ ↥(family (4/3)) ≤ 1)
+    (rows : Fin 92 → ℝ) (hi : LinearIndependent ℚ rows)
+    (hr : ∀ i, rows i ∈ attainable) :
+    finrank ℚ ↥globalSpace = 92 ∧
+    finrank ℚ ↥(family 2) = 80 ∧ finrank ℚ ↥(family 3) = 9 ∧
+    finrank ℚ ↥(family (3/2)) = 5 ∧ finrank ℚ ↥(family (4/3)) = 1 ∧
+    family 2 ⊓ family 3 = family (4/3) ∧ family (4/3) = line (Real.sqrt 3) ∧
+    (family 2 ⊔ family 3) ⊓ family (3/2) = line 1 ∧
+    Submodule.span ℚ (Set.range rows) = globalSpace :=
+  reduction f₂ f₃ f₃₂ f₄₃ exclusion ha hb hc hd L2 L4 L6 rows hi hr
+
+#print axioms L2
+#print axioms L4
+#print axioms L6
+#print axioms shared_values
+#print axioms reduction_with_bridges
+
+end BBP.Dimension
+end
+
+-- BBPR45.lean
+/-!
+Section 3.4. The two cubic projections, R4 and R5.
+We use the conjugate primitive cube root, so the phase is −2π/3.
+We keep the unscaled logarithm 2F throughout the argument.
+-/
+
+noncomputable section
+namespace BBP.Cubic
+open Real BBP.Dimension
+
+private def w (r : ℝ) : ℂ := ⟨-1/2,-r/2⟩
+private def F (z : ℂ) := (3:ℂ)*Complex.log (1+z) + Complex.log (1-z)
+
+private lemma root (r : ℝ) (hr : r^2 = 3) :
+    w r ^ 2 = (⟨-1/2,r/2⟩ : ℂ) ∧ w r ^ 3 = 1 ∧ ‖w r‖ = 1 := by
+  have h₂ : w r ^ 2 = (⟨-1/2,r/2⟩ : ℂ) := by
+    rw [pow_two]
+    apply Complex.ext <;> norm_num [w, Complex.mul_re, Complex.mul_im] <;> nlinarith
+  have h₃ : w r ^ 3 = 1 := by
+    rw [pow_succ, h₂]
+    apply Complex.ext <;> norm_num [w, Complex.mul_re, Complex.mul_im] <;> nlinarith
+  refine ⟨h₂,h₃,?_⟩
+  have hs : ‖w r‖^2 = 1 := by
+    rw [Complex.sq_norm, Complex.normSq_apply]
+    norm_num [w]
+    nlinarith
+  nlinarith [norm_nonneg (w r)]
+
+private lemma cubic {z : ℂ} (hz : z ^ 3 = 1/2) :
+    (1+z)^3 * (1-z) = 3*z/2 := by
+  calc
+    _ = 3*z/2 + (1-2*z^3)*(1+z/2) := by ring
+    _ = _ := by rw [hz]; ring
+
+private lemma exponential {z : ℂ} (hz : ‖z‖ < 1) (hc : z ^ 3 = 1/2) :
+    Complex.exp (F z) = 3*z/2 := by
+  have hn : 1+z ≠ 0 := by
+    intro e
+    have he : z = -1 := by linear_combination e
+    simp [he] at hz
+  have hp : 1-z ≠ 0 := by
+    intro e
+    rw [← sub_eq_zero.mp e, norm_one] at hz
+    exact lt_irrefl _ hz
+  have h3 : Complex.exp (3 * Complex.log (1+z)) = (1+z)^3 := by
+    rw [show (3:ℂ) = ((3:ℕ):ℂ) by norm_num, Complex.exp_natCast_mul, Complex.exp_log hn]
+  rw [F, Complex.exp_add, h3, Complex.exp_log hp, cubic hc]
+
+private lemma sameReal (x r : ℝ) (hx : x^3 = 1/2) (hn : ‖(x:ℂ)‖ < 1)
+    (hr : r^2 = 3) :
+    (F (x:ℂ)).re = (F ((x:ℂ)*w r)).re := by
+  obtain ⟨_,h₃,hw⟩ := root r hr
+  have hc : (x:ℂ)^3 = 1/2 := by rw [← Complex.ofReal_pow, hx]; norm_num
+  have h' : ((x:ℂ)*w r)^3 = 1/2 := by rw [mul_pow,h₃,mul_one,hc]
+  have h'' : ‖(x:ℂ)*w r‖ < 1 := by rw [norm_mul,hw,mul_one]; exact hn
+  apply Real.exp_injective
+  rw [← Complex.norm_exp, ← Complex.norm_exp, exponential hn hc, exponential h'' h']
+  simp only [norm_div, norm_mul, hw, mul_one]
+
+set_option maxHeartbeats 600000 in
+private lemma phase (x r : ℝ) (hp : 0 < x) (hu : x < 1) (hx : x^3 = 1/2)
+    (hr : r^2 = 3) (hrp : 0 < r) :
+    (F ((x:ℂ)*w r)).im = -(2*π/3) := by
+  let z := (x:ℂ)*w r
+  let A := 1+z
+  let B := 1-z
+  let Q := 1-z4 r
+  let T := ((6*x:ℝ):ℂ)
+  have hc : z^3 = 1/2 := by
+    dsimp [z]
+    rw [mul_pow,(root r hr).2.1,mul_one]
+    rw [← Complex.ofReal_pow, hx]; norm_num
+  have ha : 0 < A.re := by norm_num [A,z,w,Complex.mul_re]; linarith
+  have hb : 0 < B.re := by norm_num [B,z,w,Complex.mul_re]; linarith
+  have hab : A*B = 1-z^2 := by unfold A B; ring
+  have hz₂ : z^2 = (x:ℂ)^2*(⟨-1/2,r/2⟩ : ℂ) := by
+    dsimp [z]
+    rw [mul_pow,(root r hr).1]
+  have hu₁ : 0 < (A*B).re := by
+    rw [hab,hz₂,← Complex.ofReal_pow]
+    simp only [Complex.sub_re, Complex.one_re, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im]
+    nlinarith
+  have hu₂ : 0 < (A*(A*B)).re := by
+    rw [show A*(A*B) = 1+z-z^2-z^3 by unfold A B; ring, hc, hz₂, ← Complex.ofReal_pow]
+    simp only [Complex.sub_re, Complex.add_re, Complex.one_re, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, z, w]
+    norm_num
+    nlinarith
+  have hq : 0 < Q.re := by norm_num [Q,z4]
+  have ht : 0 < T.re := by simp [T,hp]
+  have htq : 0 < (T*Q).re := by
+    rw [Complex.mul_re]
+    have hz : T.im = 0 := Complex.ofReal_im _
+    rw [hz,zero_mul,sub_zero]
+    exact mul_pos ht hq
+  have eq : A*(A*(A*B)) = (T*Q)*Q := by
+    rw [show A*(A*(A*B)) = (1+z)^3*(1-z) by unfold A B; ring, cubic hc]
+    have hq₂ : Q*Q = w r / 4 := by
+      apply Complex.ext <;> norm_num [Q,z4,w,div_eq_mul_inv,Complex.mul_re,Complex.mul_im] <;> nlinarith
+    rw [mul_assoc T Q Q, hq₂]
+    unfold T z
+    push_cast
+    ring
+  have hh := congrArg Complex.arg eq
+  rw [addArg ha hu₂, addArg ha hu₁, addArg ha hb, addArg htq hq, addArg ht hq] at hh
+  have hargT : T.arg = 0 := Complex.arg_ofReal_of_nonneg (by positivity : 0 ≤ 6*x)
+  have hargQ : -Q.arg = π/3 := (phases24 r hr hrp).2
+  have hfin : 3*A.arg + B.arg = -(2*π/3) := by linarith
+  change ((3:ℂ)*Complex.log A + Complex.log B).im = _
+  norm_num [Complex.mul_im, Complex.log_im]
+  linarith
+
+private def d (m : ℕ) : ℝ := -3 * (-1:ℝ)^m - 1
+
+private lemma component (L : ℂ →L[ℝ] ℝ) (z : ℂ) (hz : ‖z‖ < 1) :
+    HasSum (fun n : ℕ => L (z^(n+1)) / ((n:ℝ)+1)) (L (-Complex.log (1-z))) := by
+  have h := (Complex.hasSum_taylorSeries_neg_log' hz).map L L.continuous
+  convert h using 1
+  funext n
+  change L (z^(n+1)) / ((n:ℝ)+1) = L (z^(n+1) / ((n:ℂ)+1))
+  have e : z^(n+1) / ((n:ℂ)+1) = (((n:ℝ)+1)⁻¹) • z^(n+1) := by
+    rw [div_eq_mul_inv, mul_comm,
+      show ((n:ℂ)+1) = (((n:ℝ)+1 : ℝ) : ℂ) by simp, ← Complex.ofReal_inv]
+    apply Complex.ext <;> simp [Complex.mul_re, Complex.mul_im]
+  rw [e, map_smul, smul_eq_mul, div_eq_mul_inv, mul_comm]
+
+private lemma expand (L : ℂ →L[ℝ] ℝ) (z : ℂ) (hz : ‖z‖ < 1) :
+    HasSum (fun n : ℕ => d (n+1)*L (z^(n+1)) / ((n:ℝ)+1)) (L (F z)) := by
+  have t := ((component L (-z) (by simpa using hz)).mul_left (-3)).sub (component L z hz)
+  have he : F z = (3:ℝ) • Complex.log (1+z) + Complex.log (1-z) := by
+    unfold F
+    rw [Complex.real_smul]
+    norm_num
+  rw [sub_neg_eq_add, map_neg, map_neg, show
+      (-3:ℝ) * -L (Complex.log (1+z)) - -L (Complex.log (1-z)) = L (F z) by
+    rw [he,map_add,map_smul,smul_eq_mul];ring] at t
+  refine t.congr_fun ?_
+  intro n
+  have hm : (-z)^(n+1) = ((-1:ℝ)^(n+1)) • z^(n+1) := by
+    rw [Complex.real_smul, Complex.ofReal_pow, ← mul_pow]
+    simp
+  rw [hm, map_smul, smul_eq_mul]
+  unfold d
+  ring
+
+private def p (x r s : ℝ) (k : ℕ) :=
+  d k * x^k * (1 - (w r ^ k).re + s * r * (w r ^ k).im)
+
+private lemma projection (x r s : ℝ) (hp : 0 < x) (hu : x < 1) (hx : x^3 = 1/2)
+    (hr : r^2 = 3) (hrp : 0 < r) :
+    HasSum (fun n : ℕ => p x r s (n+1)/((n:ℝ)+1)) (s*r*(-(2*π/3))) := by
+  have hn : ‖(x:ℂ)‖ < 1 := by simpa [abs_of_pos hp] using hu
+  have hz : ‖(x:ℂ)*w r‖ < 1 := by rw [norm_mul,(root r hr).2.2,mul_one]; exact hn
+  have t := ((expand Complex.reCLM x hn).sub (expand Complex.reCLM _ hz)).add
+    ((expand Complex.imCLM _ hz).mul_left (s*r))
+  simp only [Complex.reCLM_apply, Complex.imCLM_apply, sameReal x r hx hn hr,
+    phase x r hp hu hx hr hrp, sub_self, zero_add] at t
+  refine t.congr_fun ?_
+  intro n
+  unfold p
+  rw [mul_pow, ← Complex.ofReal_pow]
+  simp only [Complex.mul_re, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im]
+  ring
+
+private def six : (ℕ × Fin 6) ≃ ℕ where
+  toFun p := 6*p.1 + p.2.val
+  invFun n := (n / 6, ⟨n % 6, by omega⟩)
+  left_inv := by
+    rintro ⟨n,i⟩
+    apply Prod.ext
+    · dsimp
+      omega
+    · apply Fin.ext
+      dsimp
+      omega
+  right_inv := by intro n; dsimp; omega
+
+private lemma grouped (f : ℕ → ℝ) {t : ℝ}
+    (h : HasSum (fun n : ℕ => f (n+1) / ((n:ℝ)+1)) t)
+    (hp : ∀ n k : ℕ, f (6*n+k) = (1/4:ℝ)^n * f k) :
+    HasSum (fun n : ℕ => (1/4:ℝ)^n *
+      (f 1/(6*(n:ℝ)+1) + f 2/(6*(n:ℝ)+2) + f 3/(6*(n:ℝ)+3) +
+       f 4/(6*(n:ℝ)+4) + f 5/(6*(n:ℝ)+5) + f 6/(6*(n:ℝ)+6))) t := by
+  let g : ℕ → ℝ := fun m => f (m+1) / ((m:ℝ)+1)
+  have he : HasSum (fun q : ℕ × Fin 6 => g (6*q.1 + q.2.val)) t := six.hasSum_iff.mpr h
+  refine he.prod_fiberwise ?_
+  intro n
+  have s₆ := hasSum_fintype (fun i : Fin 6 => g (6*n+i.val))
+  simp only [Fin.sum_univ_succ, Fin.val_zero, Fin.val_succ, Nat.add_zero] at s₆
+  convert s₆ using 1
+  simp only [g, Nat.add_assoc, hp]
+  push_cast
+  ring
+
+private lemma periodic (x r s : ℝ) (hx : x^3 = 1/2) (hr : r^2 = 3) (n k : ℕ) :
+    p x r s (6*n+k) = (1/4:ℝ)^n * p x r s k := by
+  have h₆ : w r ^ 6 = 1 := by
+    rw [show (6:ℕ) = 3*2 by decide, pow_mul, (root r hr).2.1, one_pow]
+  have h₆' : x ^ 6 = 1/4 := by
+    rw [show (6:ℕ) = 3*2 by decide, pow_mul, hx]; norm_num
+  unfold p d
+  simp only [pow_add, pow_mul _ 6 n, h₆, h₆', show (-1:ℝ)^6 = 1 by norm_num,
+    one_pow, one_mul]
+  ring
+
+set_option maxHeartbeats 800000 in
+private lemma projected (x r s : ℝ) (hp : 0 < x) (hu : x < 1) (hx : x^3 = 1/2)
+    (hr : r^2 = 3) (hrp : 0 < r) :
+    HasSum (fun n : ℕ => (1/4:ℝ)^n *
+      ((3-3*s)*x/(6*(n:ℝ)+1) + (-6-6*s)*x^2/(6*(n:ℝ)+2) +
+       (-3+3*s)*x/(6*(n:ℝ)+4) + (3/2+3*s/2)*x^2/(6*(n:ℝ)+5)))
+       (s*r*(-(2*π/3))) := by
+  obtain ⟨h₂,h₃,_⟩ := root r hr
+  have h₄ : w r ^ 4 = w r := by rw [pow_succ,h₃,one_mul]
+  have h₅ : w r ^ 5 = (⟨-1/2,r/2⟩ : ℂ) := by
+    rw [show (5:ℕ) = 3+2 by decide,pow_add,h₃,one_mul,h₂]
+  have h₆ : w r ^ 6 = 1 := by rw [show (6:ℕ) = 3*2 by decide,pow_mul,h₃,one_pow]
+  have a₁ : p x r s 1 = (3-3*s)*x := by
+    norm_num [p,d,w]
+    linear_combination -x*s*hr
+  have a₂ : p x r s 2 = (-6-6*s)*x^2 := by
+    rw [p,h₂]
+    norm_num [d]
+    linear_combination -2*x^2*s*hr
+  have a₃ : p x r s 3 = 0 := by simp [p,h₃]
+  have a₄ : p x r s 4 = (-3+3*s)*x := by
+    rw [p,h₄,pow_succ x 3,hx]
+    norm_num [d,w]
+    linear_combination x*s*hr
+  have a₅ : p x r s 5 = (3/2+3*s/2)*x^2 := by
+    rw [p,h₅,show x^5 = 1/2*x^2 by rw [show (5:ℕ) = 3+2 by decide,pow_add,hx]]
+    norm_num [d]
+    linear_combination (x^2*s/2)*hr
+  have a₆ : p x r s 6 = 0 := by simp [p,h₆]
+  simpa only [a₁,a₂,a₃,a₄,a₅,a₆,zero_div,add_zero] using
+    grouped (p x r s) (projection x r s hp hu hx hr hrp) (periodic x r s hx hr)
+
+private lemma parameters :
+    let u := (2:ℝ)^(1/3:ℝ)
+    0 < u⁻¹ ∧ u⁻¹ < 1 ∧ (u⁻¹)^3 = 1/2 := by
+  let u := (2:ℝ)^(1/3:ℝ)
+  have hu : 1 < u := Real.one_lt_rpow (by norm_num) (by norm_num)
+  have he : u^3 = 2 := by
+    unfold u
+    rw [← Real.rpow_mul_natCast (by norm_num : (0:ℝ) ≤ 2)]
+    norm_num
+  exact ⟨inv_pos.mpr (by linarith : 0 < u), inv_lt_one_of_one_lt₀ hu,
+    by change (u⁻¹)^3 = _; rw [inv_pow,he,one_div]⟩
+
+theorem R4 :
+    HasSum (fun n : ℕ => (1/4:ℝ)^n *
+      (9/(6*(n:ℝ)+1) - 9/(6*(n:ℝ)+4))) ((2:ℝ)^(1/3:ℝ)*Real.sqrt 3*π) := by
+  let u := (2:ℝ)^(1/3:ℝ)
+  have hu : 0 < u := by unfold u; positivity
+  obtain ⟨hp, hl, hx⟩ := parameters
+  have t := (projected u⁻¹ (Real.sqrt 3) (-1) hp hl hx
+    (Real.sq_sqrt (by norm_num)) (by positivity)).mul_left (3*u/2)
+  rw [show 3*u/2 * (-1*Real.sqrt 3 * -(2*π/3)) = u*Real.sqrt 3*π by ring] at t
+  refine t.congr_fun ?_
+  intro n
+  field_simp [hu.ne']
+  ring
+
+theorem R5 :
+    HasSum (fun n : ℕ => (1/4:ℝ)^n *
+      (18/(6*(n:ℝ)+2) - (9/2)/(6*(n:ℝ)+5))) ((2:ℝ)^(2/3:ℝ)*Real.sqrt 3*π) := by
+  let u := (2:ℝ)^(1/3:ℝ)
+  have hu : 0 < u := by unfold u; positivity
+  have hu₂ : (2:ℝ)^(2/3:ℝ) = u^2 := by
+    unfold u
+    rw [← Real.rpow_mul_natCast (by norm_num : (0:ℝ) ≤ 2)]
+    norm_num
+  obtain ⟨hp, hl, hx⟩ := parameters
+  have t := (projected u⁻¹ (Real.sqrt 3) 1 hp hl hx
+    (Real.sq_sqrt (by norm_num)) (by positivity)).mul_left (-3*u^2/2)
+  rw [show -3*u^2/2 * (1*Real.sqrt 3 * -(2*π/3)) = u^2*Real.sqrt 3*π by ring] at t
+  rw [hu₂]
+  refine t.congr_fun ?_
+  intro n
+  field_simp [hu.ne']
+  ring
+
+#print axioms R4
+#print axioms R5
+
+end BBP.Cubic
+end
+
+-- BBPFive.lean
+/-! The first five basis entries. Two squarings reduce independence
+to the absence of a rational cube root of two. -/
+noncomputable section
+namespace BBP.Dimension
+open Real Module
+
+def u : ℝ := (2:ℝ)^(1/3:ℝ)
+
+lemma cube_u : u ^ 3 = 2 := by
+  unfold u
+  rw [← Real.rpow_mul_natCast (by norm_num : (0:ℝ) ≤ 2)]
+  norm_num
+
+private lemma alg6 (x : ℝ) (q : ℚ) (hq : q ≠ 0) (hx : x ^ 6 = (q:ℝ)) :
+    IsAlgebraic ℚ x := by
+  refine ⟨Polynomial.X ^ 6 - Polynomial.C q, ?_, ?_⟩
+  · intro h
+    have he := congrArg (Polynomial.eval (0:ℚ)) h
+    simp [hq] at he
+  · simp [hx]
+
+private lemma sixth (t : ℝ) : (t * √3) ^ 6 = (t ^ 3)^2 * 27 := by
+  rw [mul_pow, show t ^ 6 = (t ^ 3)^2 by ring,
+      show (√3:ℝ)^6 = ((√3:ℝ)^2)^3 by ring, Real.sq_sqrt (by norm_num)]
+  ring
+
+theorem R4 : u * √3 ∈ atRadix 2 := by
+  refine ⟨4, ⟨by norm_num, ?_, 6, by decide, ![9,0,0,-9,0,0],?_⟩,
+    2, by decide, by norm_num⟩
+  · apply alg6 _ 108 (by norm_num)
+    rw [sixth, cube_u]
+    norm_num
+  · refine BBP.Cubic.R4.congr_fun ?_
+    intro n
+    unfold term
+    rw [show (((4:ℚ):ℝ))⁻¹ = (1/4:ℝ) by norm_num]
+    norm_num [Fin.sum_univ_succ]
+    ring
+
+theorem R5 : u ^ 2 * √3 ∈ atRadix 2 := by
+  refine ⟨4, ⟨by norm_num, ?_, 6, by decide, ![0,18,0,0,-9/2,0],?_⟩,
+    2, by decide, by norm_num⟩
+  · apply alg6 _ 432 (by norm_num)
+    rw [sixth, show (u^2)^3 = (u^3)^2 by ring, cube_u]
+    norm_num
+  · have h := BBP.Cubic.R5
+    have hu : (2:ℝ)^(2/3:ℝ) = u^2 := by
+      unfold u
+      rw [← Real.rpow_mul_natCast (by norm_num : (0:ℝ) ≤ 2)]
+      norm_num
+    rw [hu] at h
+    refine h.congr_fun ?_
+    intro n
+    unfold term
+    rw [show (((4:ℚ):ℝ))⁻¹ = (1/4:ℝ) by norm_num]
+    norm_num [Fin.sum_univ_succ]
+    ring
+
+private lemma even_of_cube (x y : ℤ) (h : x^3 = 2*y) : x = 2*(x/2) := by
+  by_contra he
+  have ho : x = 2*(x/2)+1 := by omega
+  have hh : 2*(4*(x/2)^3 + 6*(x/2)^2 + 3*(x/2) - y)+1 = 0 := by
+    calc
+      _ = (2*(x/2)+1)^3 - 2*y := by ring
+      _ = 0 := by rw [← ho,h,sub_self]
+  omega
+
+private lemma no_cube (q : ℚ) : q^3 ≠ 2 := by
+  intro h
+  have e : (q.num : ℚ)^3 = 2*(q.den : ℚ)^3 := by
+    have ht : ((q.num : ℚ)/q.den)^3 = 2 := by rw [Rat.num_div_den, h]
+    rw [div_pow,div_eq_iff (pow_ne_zero _ (by exact_mod_cast q.den_ne_zero : (q.den:ℚ) ≠ 0))] at ht
+    exact ht
+  have he : q.num^3 = 2*(q.den:ℤ)^3 := by exact_mod_cast e
+  have hn := even_of_cube q.num _ he
+  have hd : (q.den:ℤ)^3 = 2*(2*(q.num/2)^3) := by
+    have hh : (2*(q.num/2))^3 = 2*(q.den:ℤ)^3 := by rw [← hn, he]
+    linarith
+  have hden := even_of_cube _ _ hd
+  have hn' : 2 ∣ q.num.natAbs := by omega
+  have hd' : 2 ∣ q.den := by omega
+  have hcop := Nat.dvd_gcd hn' hd'
+  rw [show Nat.gcd q.num.natAbs q.den = 1 from q.reduced] at hcop
+  norm_num at hcop
+
+private lemma cube_pair (b c : ℚ) (h : b^3 = 2*c^3) : b = 0 ∧ c = 0 := by
+  by_cases hc : c = 0
+  · subst c
+    exact ⟨by simpa using h, rfl⟩
+  exfalso
+  apply no_cube (b/c)
+  rw [div_pow, div_eq_iff (pow_ne_zero 3 hc)]
+  exact h
+
+/-- An elementary elimination for the three cubic coordinates. -/
+theorem cubic_coordinates (a b c : ℚ)
+    (h : (a:ℝ) + b*u + c*u^2 = 0) : a = 0 ∧ b = 0 ∧ c = 0 := by
+  have he : ((b^2 - a*c : ℚ) : ℝ)*u = ((2*c^2 - a*b : ℚ) : ℝ) := by
+    push_cast
+    linear_combination ((b:ℝ) - c*u)*h + (c:ℝ)^2*cube_u
+  have h₁ : b^2 - a*c = 0 := by
+    by_contra hn
+    have hq : (((2*c^2 - a*b)/(b^2 - a*c) : ℚ) : ℝ) = u := by
+      rw [Rat.cast_div, div_eq_iff (by exact_mod_cast hn : ((b^2 - a*c : ℚ) : ℝ) ≠ 0)]
+      rw [mul_comm u]
+      exact he.symm
+    apply no_cube ((2*c^2 - a*b)/(b^2 - a*c))
+    have hh := congrArg (fun z : ℝ => z ^ 3) hq
+    rw [cube_u] at hh
+    exact_mod_cast hh
+  have h₂ : 2*c^2 - a*b = 0 := by
+    rw [h₁, Rat.cast_zero, zero_mul] at he
+    exact_mod_cast he.symm
+  obtain ⟨hb,hc⟩ := cube_pair b c (by linear_combination b*h₁ - c*h₂)
+  exact ⟨by simpa [hb,hc] using h, hb, hc⟩
+
+private lemma sq_cubic (a b c : ℚ) :
+    ((a:ℝ) + b*u + c*u^2)^2 =
+      ((a^2+4*b*c : ℚ):ℝ) + ((2*(a*b+c^2) : ℚ):ℝ)*u + ((b^2+2*a*c : ℚ):ℝ)*u^2 := by
+  push_cast
+  linear_combination (2*(b:ℝ)*c + (c:ℝ)^2*u)*cube_u
+
+/-- A cubic-field element with rational square is rational. -/
+theorem rational_of_square (a b c q : ℚ)
+    (h : ((a:ℝ) + b*u + c*u^2)^2 = (q:ℝ)) : b = 0 ∧ c = 0 := by
+  rw [sq_cubic] at h
+  have h' := cubic_coordinates (a^2+4*b*c-q) (2*(a*b+c^2)) (b^2+2*a*c)
+    (by rw [Rat.cast_sub]; linarith)
+  have h₁ : a*b+c^2 = 0 := (mul_eq_zero.mp h'.2.1).resolve_left (by norm_num)
+  exact cube_pair b c (by linear_combination b*h'.2.2 - 2*c*h₁)
+
+set_option maxHeartbeats 800000 in
+theorem radicals_five (a b c d e : ℚ)
+    (h : (a:ℝ) + b*√2 + c*√3 + d*(u*√3) + e*(u^2*√3) = 0) :
+    a = 0 ∧ b = 0 ∧ c = 0 ∧ d = 0 ∧ e = 0 := by
+  have h₂ := Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 2)
+  have he : (a:ℝ) + b*√2 = -(((c:ℝ) + d*u + e*u^2)*√3) := by
+    linear_combination h
+  have hs := congrArg (fun z : ℝ => z^2) he
+  rw [neg_sq, mul_pow, Real.sq_sqrt (by norm_num), sq_cubic] at hs
+  have ht : ((3*(c^2+4*d*e) - (a^2+2*b^2) : ℚ) : ℝ) +
+      ((3*(2*(c*d+e^2)):ℚ):ℝ)*u + ((3*(d^2+2*c*e):ℚ):ℝ)*u^2 =
+      2*(a:ℝ)*b*√2 := by
+    push_cast at hs ⊢
+    linear_combination -hs + (b:ℝ)^2*h₂
+  have hh := rational_of_square (3*(c^2+4*d*e)-(a^2+2*b^2))
+    (3*(2*(c*d+e^2))) (3*(d^2+2*c*e)) (2*(2*a*b)^2) (by
+      rw [ht, mul_pow, h₂]
+      push_cast
+      ring)
+  have h₁ : c*d+e^2 = 0 := by linarith [hh.1]
+  have h₂' : d^2+2*c*e = 0 := by linarith [hh.2]
+  obtain ⟨hd,he'⟩ := cube_pair d e (by linear_combination d*h₂' - 2*e*h₁)
+  obtain ⟨ha,hb,hc⟩ := radicals a b c (by simpa [hd,he'] using h)
+  exact ⟨ha,hb,hc,hd,he'⟩
+
+def fiveRows : Fin 5 → ℝ := ![√3, 1, √2, u*√3, u^2*√3]
+
+theorem independent_five : LinearIndependent ℚ fiveRows := by
+  refine Fintype.linearIndependent_iff.mpr ?_
+  intro g h i
+  obtain ⟨ha,hb,hc,hd,he⟩ := radicals_five (g 1) (g 2) (g 0) (g 3) (g 4) (by
+    simp only [fiveRows,Fin.sum_univ_succ,Rat.smul_def] at h
+    norm_num at h
+    linarith)
+  fin_cases i
+  · exact hc
+  · exact ha
+  · exact hb
+  · exact hd
+  · exact he
+
+theorem lower_five :
+    Submodule.span ℚ (Set.range fiveRows) ≤ globalSpace ∧
+      finrank ℚ ↥(Submodule.span ℚ (Set.range fiveRows)) = 5 := by
+  constructor
+  · apply Submodule.span_le.mpr
+    rintro x ⟨i,rfl⟩
+    fin_cases i
+    · exact family_le_global 3 (in_family R1)
+    · exact family_le_global 2 (in_family R2)
+    · exact family_le_global 2 (in_family R3)
+    · exact family_le_global 2 (in_family R4)
+    · exact family_le_global 2 (in_family R5)
+  · rw [finrank_span_eq_card independent_five,Fintype.card_fin]
+
+#print axioms R4
+#print axioms R5
+#print axioms cubic_coordinates
+#print axioms rational_of_square
+#print axioms radicals_five
+#print axioms independent_five
+#print axioms lower_five
+end BBP.Dimension
+end
+
+-- PairNine.lean
+/-! R8 and R9. The conjugate projections retain offsets 1 and 2 mod 3.
+The order of factors below is chosen to control the branch analytically. -/
+
+noncomputable section
+namespace BBP.Evaluations
+
+open Real BBP.Transform
+open scoped ComplexConjugate
+
+def A8 (j : ℕ) : ℚ :=
+  3/2 * (if j = 1 then 3 else if j = 4 ∨ j = 7 ∨ j = 10 then -1 else 0)
+
+namespace Eight
+
+private lemma addArg {u v : ℂ} (hu : 0 < u.re) (hv : 0 < v.re) :
+    (u*v).arg = u.arg + v.arg := by
+  have h₁ : u ≠ 0 := by intro h; rw [h] at hu; exact lt_irrefl _ hu
+  have h₂ : v ≠ 0 := by intro h; rw [h] at hv; exact lt_irrefl _ hv
+  have e₁ := abs_lt.mp (Complex.abs_arg_lt_pi_div_two_iff.mpr (Or.inl hu))
+  have e₂ := abs_lt.mp (Complex.abs_arg_lt_pi_div_two_iff.mpr (Or.inl hv))
+  exact Complex.arg_mul h₁ h₂ ⟨by linarith [e₁.1, e₂.1], by linarith [e₁.2, e₂.2]⟩
+
+private def z2 (r : ℝ) : ℂ := ⟨1/4,r/4⟩
+private def z4 (r : ℝ) : ℂ := ⟨3/4,r/4⟩
+
+private lemma phases24 (r : ℝ) (hr : r^2 = 3) (hp : 0 < r) :
+    -(1-z2 r).arg = π/6 ∧ -(1-z4 r).arg = π/3 := by
+  let u := 1 - z2 r
+  let v := 1 - z4 r
+  have hu : 0 < u.re := by norm_num [u, z2]
+  have hv : 0 < v.re := by norm_num [v, z4]
+  have hs : u*u = (⟨3/8,-3*r/8⟩ : ℂ) := by
+    apply Complex.ext <;> norm_num [u,z2,Complex.mul_re,Complex.mul_im] <;> nlinarith
+  have huu : 0 < (u*u).re := by rw [hs]; norm_num
+  have h₁ : (u*u*u).arg = -(π/2) := by
+    rw [hs]
+    apply Complex.arg_eq_neg_pi_div_two_iff.mpr
+    constructor <;> norm_num [u,z2,Complex.mul_re,Complex.mul_im] <;> nlinarith
+  have h₂ : (u*v).arg = -(π/2) := by
+    apply Complex.arg_eq_neg_pi_div_two_iff.mpr
+    constructor <;> norm_num [u,v,z2,z4,Complex.mul_re,Complex.mul_im] <;> nlinarith
+  rw [addArg huu hu, addArg hu hu] at h₁
+  rw [addArg hu hv] at h₂
+  change -u.arg = π/6 ∧ -v.arg = π/3
+  constructor <;> linarith
+
+
+private def w (r : ℝ) : ℂ := ⟨-1/2,-r/2⟩
+private def h (r : ℝ) : ℂ := ⟨-r/2,1/2⟩
+
+private lemma root (r : ℝ) (hr : r^2 = 3) :
+    w r ^ 2 = (⟨-1/2,r/2⟩ : ℂ) ∧ w r ^ 3 = 1 ∧ ‖w r‖ = 1 := by
+  have h₂ : w r ^ 2 = (⟨-1/2,r/2⟩ : ℂ) := by
+    rw [pow_two]
+    apply Complex.ext <;> norm_num [w, Complex.mul_re, Complex.mul_im] <;> nlinarith
+  have h₃ : w r ^ 3 = 1 := by
+    rw [pow_succ, h₂]
+    apply Complex.ext <;> norm_num [w, Complex.mul_re, Complex.mul_im] <;> nlinarith
+  refine ⟨h₂,h₃,?_⟩
+  have hs : ‖w r‖^2 = 1 := by
+    rw [Complex.sq_norm, Complex.normSq_apply]
+    norm_num [w]
+    nlinarith
+  nlinarith [norm_nonneg (w r)]
+
+private lemma angle (r : ℝ) (hr : r^2 = 3) :
+    h r ^ 3 = Complex.I ∧ ‖h r‖ = 1 := by
+  have he : h r ^ 2 = (⟨1/2,-r/2⟩ : ℂ) := by
+    rw [pow_two]
+    apply Complex.ext <;> norm_num [h, Complex.mul_re, Complex.mul_im] <;> nlinarith
+  constructor
+  · rw [pow_succ, he]
+    apply Complex.ext <;> norm_num [h, Complex.mul_re, Complex.mul_im] <;> nlinarith
+  · have hs : ‖h r‖^2 = 1 := by
+      rw [Complex.sq_norm, Complex.normSq_apply]
+      norm_num [h]
+      nlinarith
+    nlinarith [norm_nonneg (h r)]
+
+private def F (r : ℝ) (z : ℂ) :=
+  Complex.log (1-z) + Complex.log (1+z) +
+  Complex.log (1-conj (h r)*z) + Complex.log (1-h r*z)
+
+private lemma product (r : ℝ) (hr : r^2 = 3) {z : ℂ} (hc : (r:ℂ) * z^3 = 1) :
+    (1-z)*(1+z)*(1-conj (h r)*z)*(1-h r*z) = 2*z^4 := by
+  have e : conj (h r) + h r = -(r:ℂ) := by
+    apply Complex.ext <;> norm_num [h]
+  have g : conj (h r) * h r = 1 := by
+    apply Complex.ext <;> norm_num [h,Complex.mul_re,Complex.mul_im] <;> nlinarith
+  have hr' : (r:ℂ)^2 = 3 := by exact_mod_cast hr
+  calc
+    _ = (1-z^2)*(1-(conj (h r)+h r)*z + (conj (h r)*h r)*z^2) := by ring
+    _ = 2*z^4 + (1-r*z^3)*(1+r*z) := by
+      rw [e,g]
+      linear_combination z^4 * hr'
+    _ = _ := by rw [hc]; ring
+
+private lemma right {y : ℂ} (hy : ‖y‖ < 1) : 0 < (1-y).re := by
+  rw [Complex.sub_re, Complex.one_re]
+  exact sub_pos.mpr ((Complex.re_le_norm _).trans_lt hy)
+
+private lemma expF (r : ℝ) (hr : r^2 = 3) {z : ℂ} (hz : ‖z‖ < 1)
+    (hc : (r:ℂ)*z^3 = 1) : Complex.exp (F r z) = 2*z^4 := by
+  have nz (y : ℂ) (hy : ‖y‖ < 1) : 1-y ≠ 0 := by
+    intro e
+    have p := right hy
+    rw [e,Complex.zero_re] at p
+    exact lt_irrefl _ p
+  have hm : 1+z ≠ 0 := by simpa using nz (-z) (by simpa using hz)
+  have hp : ‖h r*z‖ < 1 := by rw [norm_mul,(angle r hr).2,one_mul]; exact hz
+  have hn : ‖conj (h r)*z‖ < 1 := by simpa [norm_mul] using hp
+  rw [F, Complex.exp_add, Complex.exp_add, Complex.exp_add, Complex.exp_log (nz z hz),
+    Complex.exp_log hm, Complex.exp_log (nz _ hn), Complex.exp_log (nz _ hp), product r hr hc]
+
+private lemma cube (x r : ℝ) (hx : r*x^3 = 1) (hr : r^2 = 3) :
+    (r:ℂ)*((x:ℂ)*w r)^3 = 1 := by
+  rw [mul_pow,(root r hr).2.1,mul_one]
+  exact_mod_cast hx
+
+private lemma sameReal (x r : ℝ) (hx : r*x^3 = 1) (hn : ‖(x:ℂ)‖ < 1)
+    (hr : r^2 = 3) :
+    (F r (x:ℂ)).re = (F r ((x:ℂ)*w r)).re := by
+  have hw := (root r hr).2.2
+  have hc : (r:ℂ)*(x:ℂ)^3 = 1 := by exact_mod_cast hx
+  have h' : ‖(x:ℂ)*w r‖ < 1 := by rw [norm_mul,hw,mul_one]; exact hn
+  apply Real.exp_injective
+  rw [← Complex.norm_exp, ← Complex.norm_exp, expF r hr hn hc, expF r hr h' (cube x r hx hr)]
+  simp only [norm_mul, norm_pow, hw, mul_one]
+
+set_option maxHeartbeats 600000 in
+private lemma phase (x r : ℝ) (hp : 0 < x) (hx : r*x^3 = 1)
+    (hn : ‖(x:ℂ)*w r‖ < 1) (hr : r^2 = 3) (hrp : 0 < r) :
+    (F r ((x:ℂ)*w r)).im = -(2*π/3) := by
+  let z := (x:ℂ)*w r
+  let A := 1-z
+  let B := 1+z
+  let C := 1-conj (h r)*z
+  let D := 1-h r*z
+  let Q := 1-z4 r
+  let T := ((8*x^4:ℝ):ℂ)
+  have ha : 0 < A.re := right hn
+  have hb : 0 < B.re := by
+    simpa only [sub_neg_eq_add] using right (show ‖-z‖ < 1 by rwa [norm_neg])
+  have hd : 0 < D.re := right (by rw [norm_mul,(angle r hr).2,one_mul]; exact hn)
+  have hc : 0 < C.re := by
+    apply right
+    simpa [norm_mul,(angle r hr).2] using (show ‖z‖ < 1 from hn)
+  have hab : A*B = 1-(x:ℂ)^2*(⟨-1/2,r/2⟩ : ℂ) := by
+    rw [show A*B = 1-z^2 by unfold A B; ring]
+    dsimp [z]
+    rw [mul_pow,(root r hr).1]
+  have habp : 0 < (A*B).re := by
+    rw [hab,← Complex.ofReal_pow]
+    simp only [Complex.sub_re,Complex.one_re,Complex.mul_re,Complex.ofReal_re,
+      Complex.ofReal_im]
+    nlinarith
+  have hcc : conj (h r)*z = (x:ℂ) * Complex.I := by
+    have eq : conj (h r)*w r = Complex.I := by
+      apply Complex.ext <;> norm_num [h,w,Complex.mul_re,Complex.mul_im] <;> nlinarith
+    rw [← eq]
+    unfold z
+    ring
+  have habcp : 0 < (A*B*C).re := by
+    rw [hab,← Complex.ofReal_pow]
+    unfold C
+    rw [hcc]
+    simp only [Complex.sub_re,Complex.sub_im,Complex.one_re,Complex.one_im,
+      Complex.mul_re,Complex.mul_im,Complex.ofReal_re,Complex.ofReal_im,
+      Complex.I_re,Complex.I_im]
+    nlinarith
+  have hq : 0 < Q.re := by norm_num [Q,z4]
+  have ht : 0 < T.re := by simp only [T,Complex.ofReal_re]; positivity
+  have htq : 0 < (T*Q).re := by
+    rw [Complex.mul_re]
+    have he : T.im = 0 := Complex.ofReal_im _
+    rw [he,zero_mul,sub_zero]
+    exact mul_pos ht hq
+  have eq : A*B*C*D = (T*Q)*Q := by
+    have hq₂ : Q*Q = w r / 4 := by
+      apply Complex.ext <;> norm_num [Q,z4,w,div_eq_mul_inv,Complex.mul_re,Complex.mul_im] <;> nlinarith
+    have hw₄ : w r ^ 4 = w r := by rw [pow_succ,(root r hr).2.1,one_mul]
+    unfold A B C D
+    rw [product r hr (cube x r hx hr), mul_assoc T Q Q, hq₂, mul_pow, hw₄]
+    unfold T
+    push_cast
+    ring
+  have hh := congrArg Complex.arg eq
+  rw [addArg habcp hd, addArg habp hc, addArg ha hb, addArg htq hq, addArg ht hq] at hh
+  have hargT : T.arg = 0 := Complex.arg_ofReal_of_nonneg (by positivity : 0 ≤ 8*x^4)
+  have hargQ : -Q.arg = π/3 := (phases24 r hr hrp).2
+  change (Complex.log A + Complex.log B + Complex.log C + Complex.log D).im = _
+  simp only [Complex.add_im, Complex.log_im]
+  linarith
+
+private def d (r : ℝ) (m : ℕ) : ℝ := -(1 + (-1:ℝ)^m + 2 * (h r ^ m).re)
+
+private lemma component (L : ℂ →L[ℝ] ℝ) (z : ℂ) (hz : ‖z‖ < 1) :
+    HasSum (fun n : ℕ => L (z^(n+1)) / ((n:ℝ)+1)) (L (-Complex.log (1-z))) := by
+  have h := (Complex.hasSum_taylorSeries_neg_log' hz).map L L.continuous
+  convert h using 1
+  funext n
+  change L (z^(n+1)) / ((n:ℝ)+1) = L (z^(n+1) / ((n:ℂ)+1))
+  have e : z^(n+1) / ((n:ℂ)+1) = (((n:ℝ)+1)⁻¹) • z^(n+1) := by
+    rw [div_eq_mul_inv, mul_comm,
+      show ((n:ℂ)+1) = (((n:ℝ)+1 : ℝ) : ℂ) by simp, ← Complex.ofReal_inv]
+    apply Complex.ext <;> simp [Complex.mul_re, Complex.mul_im]
+  rw [e, map_smul, smul_eq_mul, div_eq_mul_inv, mul_comm]
+
+private lemma coefficient (r : ℝ) (m : ℕ) (z : ℂ) :
+    -(z^m + (-z)^m + (conj (h r)*z)^m + (h r*z)^m) = d r m • z^m := by
+  have he : conj (h r ^ m) + h r ^ m = 2 * (((h r ^ m).re : ℝ) : ℂ) := by
+    generalize h r ^ m = y
+    apply Complex.ext <;> norm_num [Complex.mul_re,Complex.mul_im]
+    ring
+  rw [Complex.real_smul,d]
+  push_cast
+  rw [show -z = (-1:ℂ)*z by ring, mul_pow,mul_pow,mul_pow,← map_pow,← he]
+  ring
+
+private lemma expand (L : ℂ →L[ℝ] ℝ) (r : ℝ) (hr : r^2 = 3) (z : ℂ) (hz : ‖z‖ < 1) :
+    HasSum (fun n : ℕ => d r (n+1)*L (z^(n+1)) / ((n:ℝ)+1)) (L (F r z)) := by
+  have hp : ‖h r*z‖ < 1 := by rw [norm_mul,(angle r hr).2,one_mul]; exact hz
+  have hn : ‖conj (h r)*z‖ < 1 := by simpa [norm_mul] using hp
+  have t := ((((component L z hz).add (component L (-z) (by simpa using hz))).add
+    (component L _ hn)).add (component L _ hp)).neg
+  have he : -(L (-Complex.log (1-z)) + L (-Complex.log (1- -z)) +
+      L (-Complex.log (1-conj (h r)*z)) + L (-Complex.log (1-h r*z))) = L (F r z) := by
+    simp only [F, sub_neg_eq_add, map_neg, map_add]
+    ring
+  rw [he] at t
+  refine t.congr_fun ?_
+  intro n
+  have eq := congrArg L (coefficient r (n+1) z)
+  simp only [map_neg,map_add,map_smul,smul_eq_mul] at eq
+  simp only [← add_div, ← neg_div, eq]
+
+private def p (x r : ℝ) (k : ℕ) :=
+  d r k * x^k * (1 - (w r ^ k).re - r * (w r ^ k).im)
+
+private lemma projection (x r : ℝ) (hp : 0 < x) (hu : x < 1) (hx : r*x^3 = 1)
+    (hr : r^2 = 3) (hrp : 0 < r) :
+    HasSum (fun n : ℕ => p x r (n+1)/((n:ℝ)+1)) (r*(2*π/3)) := by
+  have hn : ‖(x:ℂ)‖ < 1 := by simpa [abs_of_pos hp] using hu
+  have hz : ‖(x:ℂ)*w r‖ < 1 := by rw [norm_mul,(root r hr).2.2,mul_one]; exact hn
+  have t := ((expand Complex.reCLM r hr x hn).sub (expand Complex.reCLM r hr _ hz)).sub
+    ((expand Complex.imCLM r hr _ hz).mul_left r)
+  simp only [Complex.reCLM_apply, Complex.imCLM_apply, sameReal x r hx hn hr,
+    phase x r hp hx hz hr hrp, sub_self, zero_sub, mul_neg, neg_neg] at t
+  refine t.congr_fun ?_
+  intro n
+  unfold p
+  rw [mul_pow, ← Complex.ofReal_pow]
+  simp only [Complex.mul_re, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im]
+  ring
+
+private lemma periodic (x r : ℝ) (hx : x^3 = r/3) (hr : r^2 = 3) (n k : ℕ) :
+    p x r (12*n+k) = (1/9:ℝ)^n * p x r k := by
+  have hw : w r ^ 12 = 1 := by
+    rw [show (12:ℕ) = 3*4 by decide, pow_mul, (root r hr).2.1,one_pow]
+  have hh : h r ^ 12 = 1 := by
+    rw [show (12:ℕ) = 3*4 by decide, pow_mul, (angle r hr).1,show (4:ℕ) = 2*2 by decide,pow_mul, Complex.I_sq]
+    norm_num
+  have ht : x ^ 12 = 1/9 := by
+    rw [show (12:ℕ) = 3*4 by decide, pow_mul, hx,
+      show (r/3)^4 = (r^2)^2/81 by ring,hr]; norm_num
+  unfold p d
+  simp only [pow_add, pow_mul _ 12 n, hw, hh, ht, show (-1:ℝ)^12 = 1 by norm_num,
+    one_pow, one_mul]
+  ring
+
+private lemma select (r : ℝ) (hr : r^2 = 3) (k : ℕ) :
+    1 - (w r ^ k).re - r * (w r ^ k).im = if k % 3 = 1 then 3 else 0 := by
+  have hw : w r ^ k = w r ^ (k % 3) := by
+    calc
+      _ = w r ^ (k % 3 + 3*(k/3)) := congrArg (fun i : ℕ => w r ^ i) (Nat.mod_add_div k 3).symm
+      _ = _ := by rw [pow_add,pow_mul,(root r hr).2.1,one_pow,mul_one]
+  rw [hw]
+  have hm : k % 3 = 0 ∨ k % 3 = 1 ∨ k % 3 = 2 := by omega
+  rcases hm with h₀ | h₁ | h₂
+  · rw [h₀]; norm_num
+  · rw [h₁]; norm_num [w]; nlinarith
+  · rw [h₂,(root r hr).1]; norm_num; nlinarith
+
+set_option maxHeartbeats 700000 in
+private lemma offsets (x r : ℝ) (hx : x^3 = r/3) (hr : r^2 = 3)
+    (k : ℕ) (h₁ : 1 ≤ k) (h₂ : k ≤ 12) :
+    p x r k = (2*x*r/3)*(A8 k : ℝ) := by
+  unfold p
+  rw [select r hr]
+  have hh₃ := (angle r hr).1
+  have hh₄ : h r ^ 4 = Complex.I * h r := by rw [pow_succ,hh₃]
+  have hh₆ : h r ^ 6 = -1 := by
+    rw [show (6:ℕ) = 3*2 by decide,pow_mul,hh₃,Complex.I_sq]
+  have hh₇ : h r ^ 7 = -h r := by rw [pow_succ,hh₆,neg_one_mul]
+  have hh₁₀ : h r ^ 10 = -(Complex.I * h r) := by
+    rw [show (10:ℕ) = 6+4 by decide,pow_add,hh₆,hh₄,neg_one_mul]
+  have hx₄ : x^4 = (r/3)*x := by rw [pow_succ,hx]
+  have hx₇ : x^7 = (1/3)*x := by
+    rw [show (7:ℕ) = 3+4 by decide,pow_add,hx,hx₄]
+    linear_combination (x/9)*hr
+  have hx₁₀ : x^10 = (r/9)*x := by
+    rw [show (10:ℕ) = 3+7 by decide,pow_add,hx,hx₇]
+    ring
+  by_cases hs : k % 3 = 1
+  · have he : k = 1 ∨ k = 4 ∨ k = 7 ∨ k = 10 := by omega
+    rcases he with rfl | rfl | rfl | rfl
+    · norm_num [d,h,A8]; ring
+    · rw [d,hh₄,hx₄]; norm_num [h,A8,Complex.mul_re]; ring
+    · rw [d,hh₇,hx₇]; norm_num [h,A8]; ring
+    · rw [d,hh₁₀,hx₁₀]; norm_num [h,A8,Complex.mul_re]; ring
+  · have hne : k ≠ 1 ∧ ¬(k = 4 ∨ k = 7 ∨ k = 10) := by omega
+    rw [ite_eq_right hs, A8, ite_eq_right hne.1, ite_eq_right hne.2]
+    simp
+
+private lemma regroup (x r : ℝ) (hp : 0 < x) (hu : x < 1)
+    (hx : x^3 = r/3) (hr : r^2 = 3) (hrp : 0 < r) :
+    HasSum (fun n : ℕ => (2*x*r/3) * term 1 9 12 A8 n) (r*(2*π/3)) := by
+  have hxr : r*x^3 = 1 := by rw [hx]; nlinarith
+  have H := group_hasSum (k := 12) (by decide) (projection x r hp hu hxr hr hrp)
+  refine H.congr_fun ?_
+  intro n
+  let F (j : ℕ) := (2*x*r/3) * (((9:ℚ):ℝ)⁻¹^n *
+    ((A8 j:ℝ)/((12*n+j:ℕ):ℝ)))
+  have hF : (2*x*r/3) * term 1 9 12 A8 n = ∑ i ∈ Finset.Icc 1 12, F i := by
+    simp only [term,pow_one,Finset.mul_sum,F]
+  rw [hF]
+  symm
+  refine Finset.sum_bij (fun j _ => j+1) ?_ ?_ ?_ ?_
+  · intro j hj
+    exact Finset.mem_Icc.mpr ⟨by omega,Finset.mem_range.mp hj⟩
+  · intro i _ j _ he
+    omega
+  · intro j hj
+    obtain ⟨lo,hi⟩ := Finset.mem_Icc.mp hj
+    exact ⟨j-1,Finset.mem_range.mpr (by omega),by omega⟩
+  · intro j hj
+    have h12 := Finset.mem_range.mp hj
+    rw [Nat.add_assoc (12*n) j 1, periodic x r hx hr,offsets x r hx hr _ (by omega) (by omega)]
+    unfold F
+    push_cast
+    ring
+
+end Eight
+
+/-- The second formula in the selection, with its positive real sixth root. -/
+theorem r8 : HasSum (term 1 9 12 A8) ((3:ℝ)^(1/6:ℝ)*π) := by
+  let u := (3:ℝ)^(1/6:ℝ)
+  let r := Real.sqrt 3
+  have hu : 1 < u := Real.one_lt_rpow (by norm_num) (by norm_num)
+  have hu₀ : 0 < u := by linarith
+  have hr : r^2 = 3 := Real.sq_sqrt (by norm_num)
+  have hrp : 0 < r := by unfold r; positivity
+  have hu₃ : u^3 = r := by
+    unfold u r
+    rw [← Real.rpow_mul_natCast (by norm_num : (0:ℝ) ≤ 3),Real.sqrt_eq_rpow]
+    norm_num
+  have hx : (u⁻¹)^3 = r/3 := by
+    rw [inv_pow,hu₃,inv_eq_one_div,div_eq_div_iff hrp.ne' (by norm_num : (3:ℝ) ≠ 0)]
+    nlinarith
+  have H := (Eight.regroup u⁻¹ r (inv_pos.mpr hu₀) (inv_lt_one_of_one_lt₀ hu) hx hr hrp).mul_left
+    (3*u/(2*r))
+  rw [show 3*u/(2*r) * (r*(2*π/3)) = u*π by field_simp] at H
+  refine H.congr_fun ?_
+  intro n
+  field_simp
+
+#print axioms r8
+
+/-- The complementary projection at length twelve. -/
+def A9 (j : ℕ) : ℚ := 3/2 *
+  (if j = 2 then 9 else if j = 5 then 3 else if j = 8 then 1 else if j = 11 then -1 else 0)
+
+namespace Eight.Other
+
+private def p (x r : ℝ) (k : ℕ) :=
+  d r k * x^k * (1 - (w r ^ k).re + r * (w r ^ k).im)
+
+private lemma projection (x r : ℝ) (hp : 0 < x) (hu : x < 1) (hx : r*x^3 = 1)
+    (hr : r^2 = 3) (hrp : 0 < r) :
+    HasSum (fun n : ℕ => p x r (n+1)/((n:ℝ)+1)) (-(r*(2*π/3))) := by
+  have hn : ‖(x:ℂ)‖ < 1 := by simpa [abs_of_pos hp] using hu
+  have hz : ‖(x:ℂ)*w r‖ < 1 := by rw [norm_mul,(root r hr).2.2,mul_one]; exact hn
+  have t := ((expand Complex.reCLM r hr x hn).sub (expand Complex.reCLM r hr _ hz)).add
+    ((expand Complex.imCLM r hr _ hz).mul_left r)
+  simp only [Complex.reCLM_apply, Complex.imCLM_apply, sameReal x r hx hn hr,
+    phase x r hp hx hz hr hrp, sub_self, zero_add, mul_neg] at t
+  refine t.congr_fun ?_
+  intro n
+  unfold p
+  rw [mul_pow, ← Complex.ofReal_pow]
+  simp only [Complex.mul_re, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im]
+  ring
+
+private lemma periodic (x r : ℝ) (hx : x^3 = r/3) (hr : r^2 = 3) (n k : ℕ) :
+    p x r (12*n+k) = (1/9:ℝ)^n * p x r k := by
+  have hw : w r ^ 12 = 1 := by
+    rw [show (12:ℕ) = 3*4 by decide, pow_mul, (root r hr).2.1,one_pow]
+  have hh : h r ^ 12 = 1 := by
+    rw [show (12:ℕ) = 3*4 by decide, pow_mul, (angle r hr).1,show (4:ℕ) = 2*2 by decide,pow_mul, Complex.I_sq]
+    norm_num
+  have ht : x ^ 12 = 1/9 := by
+    rw [show (12:ℕ) = 3*4 by decide, pow_mul, hx,
+      show (r/3)^4 = (r^2)^2/81 by ring,hr]; norm_num
+  unfold p d
+  simp only [pow_add, pow_mul _ 12 n, hw, hh, ht, show (-1:ℝ)^12 = 1 by norm_num,
+    one_pow, one_mul]
+  ring
+
+private lemma select (r : ℝ) (hr : r^2 = 3) (k : ℕ) :
+    1 - (w r ^ k).re + r * (w r ^ k).im = if k % 3 = 2 then 3 else 0 := by
+  have hw : w r ^ k = w r ^ (k % 3) := by
+    calc
+      _ = w r ^ (k % 3 + 3*(k/3)) := congrArg (fun i : ℕ => w r ^ i) (Nat.mod_add_div k 3).symm
+      _ = _ := by rw [pow_add,pow_mul,(root r hr).2.1,one_pow,mul_one]
+  rw [hw]
+  have hm : k % 3 = 0 ∨ k % 3 = 1 ∨ k % 3 = 2 := by omega
+  rcases hm with h₀ | h₁ | h₂
+  · rw [h₀]; norm_num
+  · rw [h₁]; norm_num [w]; nlinarith
+  · rw [h₂,(root r hr).1]; norm_num; nlinarith
+
+set_option maxHeartbeats 850000 in
+private lemma offsets (x r : ℝ) (hx : x^3 = r/3) (hr : r^2 = 3)
+    (k : ℕ) (h₁ : 1 ≤ k) (h₂ : k ≤ 12) :
+    p x r k = (-2*x^2/3)*(A9 k : ℝ) := by
+  unfold p
+  rw [select r hr]
+  have hh₂ : h r ^ 2 = (⟨1/2,-r/2⟩ : ℂ) := by
+    rw [pow_two]
+    apply Complex.ext <;> norm_num [h, Complex.mul_re, Complex.mul_im] <;> nlinarith
+  have hh₃ := (angle r hr).1
+  have hh₅ : h r ^ 5 = Complex.I * (⟨1/2,-r/2⟩ : ℂ) := by
+    rw [show (5:ℕ) = 3+2 by decide,pow_add,hh₃,hh₂]
+  have hh₆ : h r ^ 6 = -1 := by
+    rw [show (6:ℕ) = 3*2 by decide,pow_mul,hh₃,Complex.I_sq]
+  have hh₈ : h r ^ 8 = -(⟨1/2,-r/2⟩ : ℂ) := by
+    rw [show (8:ℕ) = 6+2 by decide,pow_add,hh₆,hh₂,neg_one_mul]
+  have hh₁₁ : h r ^ 11 = -(Complex.I * (⟨1/2,-r/2⟩ : ℂ)) := by
+    rw [show (11:ℕ) = 6+5 by decide,pow_add,hh₆,hh₅,neg_one_mul]
+  have hx₅ : x^5 = (r/3)*x^2 := by rw [show (5:ℕ) = 3+2 by decide,pow_add,hx]
+  have hx₈ : x^8 = (1/3)*x^2 := by
+    rw [show (8:ℕ) = 3+5 by decide,pow_add,hx,hx₅]
+    linear_combination (x^2/9)*hr
+  have hx₁₁ : x^11 = (r/9)*x^2 := by
+    rw [show (11:ℕ) = 3+8 by decide,pow_add,hx,hx₈]
+    ring
+  by_cases hs : k % 3 = 2
+  · have he : k = 2 ∨ k = 5 ∨ k = 8 ∨ k = 11 := by omega
+    rcases he with rfl | rfl | rfl | rfl
+    · rw [d,hh₂]; norm_num [A9]; ring
+    · rw [d,hh₅,hx₅]; norm_num [A9,Complex.mul_re]
+      linear_combination (-x^2)*hr
+    · rw [d,hh₈,hx₈]; norm_num [A9]; ring
+    · rw [d,hh₁₁,hx₁₁]; norm_num [A9,Complex.mul_re]
+      linear_combination (-x^2/3)*hr
+  · simp [A9,hs,show k ≠ 2 by omega,show k ≠ 5 by omega,
+      show k ≠ 8 by omega,show k ≠ 11 by omega]
+
+private lemma regroup (x r : ℝ) (hp : 0 < x) (hu : x < 1)
+    (hx : x^3 = r/3) (hr : r^2 = 3) (hrp : 0 < r) :
+    HasSum (fun n : ℕ => (-2*x^2/3) * term 1 9 12 A9 n) (-(r*(2*π/3))) := by
+  have hxr : r*x^3 = 1 := by rw [hx]; nlinarith
+  have H := group_hasSum (k := 12) (by decide) (projection x r hp hu hxr hr hrp)
+  refine H.congr_fun ?_
+  intro n
+  let F (j : ℕ) := (-2*x^2/3) * (((9:ℚ):ℝ)⁻¹^n *
+    ((A9 j:ℝ)/((12*n+j:ℕ):ℝ)))
+  have hF : (-2*x^2/3) * term 1 9 12 A9 n = ∑ i ∈ Finset.Icc 1 12, F i := by
+    simp only [term,pow_one,Finset.mul_sum,F]
+  rw [hF]
+  symm
+  refine Finset.sum_bij (fun j _ => j+1) ?_ ?_ ?_ ?_
+  · intro j hj
+    exact Finset.mem_Icc.mpr ⟨by omega,Finset.mem_range.mp hj⟩
+  · intro i _ j _ he
+    omega
+  · intro j hj
+    obtain ⟨lo,hi⟩ := Finset.mem_Icc.mp hj
+    exact ⟨j-1,Finset.mem_range.mpr (by omega),by omega⟩
+  · intro j hj
+    have h12 := Finset.mem_range.mp hj
+    rw [Nat.add_assoc (12*n) j 1, periodic x r hx hr,offsets x r hx hr _ (by omega) (by omega)]
+    unfold F
+    push_cast
+    ring
+
+end Eight.Other
+
+theorem r9 : HasSum (term 1 9 12 A9) ((3:ℝ)^(5/6:ℝ)*π) := by
+  let u := (3:ℝ)^(1/6:ℝ)
+  let r := Real.sqrt 3
+  have hu : 1 < u := Real.one_lt_rpow (by norm_num) (by norm_num)
+  have hu₀ : 0 < u := by linarith
+  have hr : r^2 = 3 := Real.sq_sqrt (by norm_num)
+  have hrp : 0 < r := by unfold r; positivity
+  have hu₃ : u^3 = r := by
+    unfold u r
+    rw [← Real.rpow_mul_natCast (by norm_num : (0:ℝ) ≤ 3),Real.sqrt_eq_rpow]
+    norm_num
+  have hx : (u⁻¹)^3 = r/3 := by
+    rw [inv_pow,hu₃,inv_eq_one_div,div_eq_div_iff hrp.ne' (by norm_num : (3:ℝ) ≠ 0)]
+    nlinarith
+  have H := (Eight.Other.regroup u⁻¹ r (inv_pos.mpr hu₀)
+    (inv_lt_one_of_one_lt₀ hu) hx hr hrp).mul_left (-3*u^2/2)
+  have target : (3:ℝ)^(5/6:ℝ) = u^2*r := by
+    rw [← hu₃, ← pow_add]
+    unfold u
+    rw [← Real.rpow_mul_natCast (by norm_num : (0:ℝ) ≤ 3)]
+    norm_num
+  rw [target]
+  rw [show -3*u^2/2 * -(r*(2*π/3)) = u^2*r*π by ring] at H
+  refine H.congr_fun ?_
+  intro n
+  field_simp
+
+#print axioms r9
+
+end BBP.Evaluations
+end
+
+-- R19Phase.lean
+/-! The product identity and its lifted logarithm for R19. -/
+noncomputable section
+namespace BBP.Evaluations.Nineteen
+open Real
+
+def a (t : ℝ) : ℂ := (t:ℂ)*(1-Complex.I)/2
+def b (t : ℝ) : ℂ := (t:ℂ)^3*(1+Complex.I)
+def H (z : ℂ) : ℂ := Complex.log (1+z) - Complex.log (1-z)
+
+private def Good (z : ℂ) : Prop := 0 < (1+z).re ∧ 0 < (1-z).re
+
+private lemma ne_of_re {z : ℂ} (h : 0 < z.re) : z ≠ 0 := by
+  intro e
+  rw [e, Complex.zero_re] at h
+  exact lt_irrefl _ h
+
+private lemma expH {z : ℂ} (hz : Good z) :
+    Complex.exp (H z) = (1+z)/(1-z) := by
+  rw [H, Complex.exp_sub, Complex.exp_log (ne_of_re hz.1), Complex.exp_log (ne_of_re hz.2)]
+
+private lemma hBounds {z : ℂ} (hz : Good z) (hi : 0 < z.im) :
+    0 ≤ (H z).im ∧ (H z).im < π := by
+  have ep := abs_lt.mp (Complex.abs_arg_lt_pi_div_two_iff.mpr (Or.inl hz.1))
+  have em := abs_lt.mp (Complex.abs_arg_lt_pi_div_two_iff.mpr (Or.inl hz.2))
+  have hap : 0 ≤ (1+z).arg := Complex.arg_nonneg_iff.mpr (by simpa using hi.le)
+  have ham : (1-z).arg < 0 := Complex.arg_neg_iff.mpr (by simpa using hi)
+  rw [H, Complex.sub_im, Complex.log_im, Complex.log_im]
+  constructor <;> linarith [ep.2, em.1]
+
+set_option maxHeartbeats 1000000 in
+private lemma cayley {t : ℝ} (ht4 : t^4 = 1/2) :
+    (1+a t)*(1+b t)*(1+b t)*(1-(t:ℂ))*(1+(t:ℂ)*Complex.I) +
+    (1-a t)*(1-b t)*(1-b t)*(1+(t:ℂ))*(1-(t:ℂ)*Complex.I) = 0 := by
+  have h4 : (t:ℂ)^4 = 1/2 := by rw [← Complex.ofReal_pow, ht4]; norm_num
+  unfold a b
+  linear_combination -4*h4 + (-(t:ℂ)^2+2*(t:ℂ)^4+2*(1+Complex.I)*(t:ℂ)^6-
+    (1+Complex.I)^2*(t:ℂ)^8) * Complex.I_sq
+
+private lemma halfTurn {x : ℂ} (he : Complex.exp x = -1)
+    (hl : -π < x.im) (hr : x.im < 3*π) : x = (π:ℂ)*Complex.I := by
+  rw [← Complex.exp_pi_mul_I] at he
+  obtain ⟨k,hk⟩ := Complex.exp_eq_exp_iff_exists_int.mp he
+  have hm := congrArg Complex.im hk
+  norm_num [Complex.mul_im,Complex.mul_re] at hm
+  have kn : (-1 : ℝ) < (k : ℝ) := by
+    apply lt_of_mul_lt_mul_right _ Real.pi_pos.le
+    linarith
+  have kp : (k : ℝ) < 1 := by
+    apply lt_of_mul_lt_mul_right _ Real.pi_pos.le
+    linarith
+  have hkn : (-1 : ℤ) < k := by exact_mod_cast kn
+  have hkp : k < (1 : ℤ) := by exact_mod_cast kp
+  have k0 : k = 0 := by omega
+  simpa [k0] using hk
+
+set_option maxHeartbeats 900000 in
+theorem r19log {t : ℝ} (ht : 0 < t) (ht1 : t < 1) (ht4 : t^4 = 1/2) :
+    H (a t) + 2 * H (b t) - H (t : ℂ) + H ((t:ℂ) * Complex.I) = (Real.pi : ℂ) * Complex.I := by
+  have ht3 : t^3 < 1 := by
+    have h : 0 < (1-t)*(1+t+t^2) := mul_pos (by linarith) (by positivity)
+    linarith
+  have ha : Good (a t) := by
+    constructor <;> norm_num [a,Complex.mul_re,Complex.mul_im,Complex.div_re] <;> linarith
+  have hb : Good (b t) := by
+    have h3 : 0 < t^3 := by positivity
+    constructor <;> norm_num [b,← Complex.ofReal_pow,Complex.mul_re,Complex.mul_im] <;> linarith
+  have hc : Good (t:ℂ) := by constructor <;> simp <;> linarith
+  have hd : Good ((t:ℂ)*Complex.I) := by constructor <;> simp
+  have hna : Good (-a t) := by simpa [Good,sub_eq_add_neg,and_comm] using ha
+  have ai : 0 < (-a t).im := by
+    norm_num [a,Complex.mul_re,Complex.mul_im,Complex.div_im]
+    linarith
+  have bi : 0 < (b t).im := by
+    simp only [b,← Complex.ofReal_pow,Complex.mul_im,Complex.ofReal_re,Complex.ofReal_im,
+      Complex.add_im,Complex.I_im,Complex.one_im,zero_add,mul_one,zero_mul,add_zero]
+    positivity
+  have hneg : H (-a t) = -H (a t) := by
+    simp only [H,sub_neg_eq_add,← sub_eq_add_neg]
+    ring
+  have ia := hBounds hna ai
+  rw [hneg,Complex.neg_im] at ia
+  have ib := hBounds hb bi
+  have id' := hBounds hd (by simpa using ht)
+  have ic : (H (t:ℂ)).im = 0 := by
+    rw [H,Complex.sub_im,Complex.log_im,Complex.log_im,← Complex.ofReal_one,
+      ← Complex.ofReal_add,← Complex.ofReal_sub,Complex.arg_ofReal_of_nonneg (by linarith : 0 ≤ 1+t),
+      Complex.arg_ofReal_of_nonneg (by linarith : 0 ≤ 1-t),sub_self]
+  rw [two_mul,← add_assoc]
+  apply halfTurn
+  · rw [Complex.exp_add,Complex.exp_sub,Complex.exp_add,Complex.exp_add,
+      expH ha,expH hb,expH hc,expH hd,
+      div_eq_mul_inv _ ((1+(t:ℂ))/(1-(t:ℂ))),inv_div,
+      div_mul_div_comm,div_mul_div_comm,div_mul_div_comm,div_mul_div_comm]
+    have h := ne_of_re hb.2
+    rw [div_eq_iff (mul_ne_zero (mul_ne_zero (mul_ne_zero
+      (mul_ne_zero (ne_of_re ha.2) h) h) (ne_of_re hc.1)) (ne_of_re hd.2))]
+    linear_combination cayley ht4
+  · simp only [Complex.add_im,Complex.sub_im]
+    linarith only [ic,ia.2,ib.1,id'.1]
+  · simp only [Complex.add_im,Complex.sub_im]
+    linarith only [ic,ia.1,ib.2,id'.2]
+
+#print axioms r19log
+end BBP.Evaluations.Nineteen
+end
+
+-- FourthOther.lean
+/-! R20. Project the lifted logarithm using Im + Re.
+The two rational blocks have length 8 and bases 4 and 64.
+Grouping the first by threes and dilating the second by three
+gives the displayed length-24 series. -/
+
+noncomputable section
+namespace BBP.Evaluations
+open Real BBP.Transform
+
+/-- R20, including its factor 1/8. -/
+def A20 (j : ℕ) : ℚ :=
+  1/8 * (([64,0,-32,0,-32,0,-16,0,-8,0,-8,0,-8,0,-4,0,4,0,-2,0,1,0,-1,0] :
+    List ℚ)[j-1]?).getD 0
+
+open Nineteen
+namespace FourthOther
+
+private def D := 1 + Complex.I
+
+private def coeff (z : ℂ) (m : ℕ) : ℝ :=
+  (D*(z^m - (-z)^m)).im
+
+private lemma taylor (z : ℂ) (hz : ‖z‖ < 1) :
+    HasSum (fun n : ℕ => coeff z (n+1) / ((n:ℝ)+1)) (D*H z).im := by
+  have h := (((Complex.hasSum_taylorSeries_neg_log' hz).sub
+    (Complex.hasSum_taylorSeries_neg_log' (show ‖-z‖ < 1 by simpa using hz))).mul_left
+      (D)).map Complex.imCLM Complex.imCLM.continuous
+  rw [show 1 - -z = 1+z by ring, show -Complex.log (1-z) - -Complex.log (1+z) = H z by
+    unfold H; ring, Complex.imCLM_apply] at h
+  refine h.congr_fun ?_
+  intro n
+  simp only [Function.comp_apply, Complex.imCLM_apply, ← sub_div, ← mul_div_assoc]
+  rw [show ((n : ℂ) + 1) = (((n : ℝ) + 1 : ℝ) : ℂ) by simp]
+  rw [div_eq_mul_inv, div_eq_mul_inv, ← Complex.ofReal_inv, Complex.mul_im,
+    Complex.ofReal_re, Complex.ofReal_im, mul_zero, zero_add]
+  rfl
+
+private lemma shift (z : ℂ) (B : ℚ) (hp : z^8 = (((B:ℝ)⁻¹:ℝ):ℂ)) (n j : ℕ) :
+    coeff z (8*n+j) = ((B:ℝ)⁻¹)^n * coeff z j := by
+  have hn : (-z)^8 = z^8 := by rw [neg_pow]; norm_num
+  have h : D*(z^(8*n+j) - (-z)^(8*n+j)) =
+      ((((B:ℝ)⁻¹)^n : ℝ):ℂ) * (D*(z^j - (-z)^j)) := by
+    rw [pow_add,pow_add,pow_mul,pow_mul,hn,hp,Complex.ofReal_pow]
+    ring
+  rw [coeff,h,Complex.mul_im,Complex.ofReal_re,Complex.ofReal_im,zero_mul,add_zero]
+  rfl
+
+private lemma piece (t u : ℝ) (htu : u*t = 1) (f : ℕ → ℝ) (v : ℝ)
+    (B : ℚ) (A : ℕ → ℚ)
+    (hs : HasSum (fun n : ℕ => f (n+1) / ((n:ℝ)+1)) v)
+    (hp : ∀ n j, f (8*n+j) = ((B:ℝ)⁻¹)^n * f j)
+    (ha : ∀ j ∈ Finset.Icc 1 8, f j = t * (A j:ℝ)) :
+    HasSum (term 1 B 8 A) (u*v) := by
+  refine (group_hasSum (by decide : 0 < 8) (hs.mul_left u)).congr_fun ?_
+  intro n
+  rw [term, Finset.mul_sum]
+  symm
+  refine Finset.sum_bij (fun j _ => j+1) ?_ ?_ ?_ ?_
+  · intro j hj
+    exact Finset.mem_Icc.mpr ⟨by omega,Finset.mem_range.mp hj⟩
+  · intro i _ j _ h
+    exact Nat.add_right_cancel h
+  · intro j hj
+    obtain ⟨l,h⟩ := Finset.mem_Icc.mp hj
+    exact ⟨j-1,Finset.mem_range.mpr (by omega),Nat.sub_add_cancel l⟩
+  · intro j hj
+    have hk : j+1 ∈ Finset.Icc 1 8 :=
+      Finset.mem_Icc.mpr ⟨by omega,Finset.mem_range.mp hj⟩
+    simp only [Nat.add_assoc,hp,ha (j+1) hk,pow_one]
+    push_cast
+    rw [← mul_div_assoc, show u * (((B:ℝ)⁻¹)^n * (t*(A (j+1):ℝ))) =
+      ((B:ℝ)⁻¹)^n * (A (j+1):ℝ) by
+        rw [mul_left_comm, ← mul_assoc u,htu,one_mul]]
+    ring
+
+private def val (c d e : ℝ) (j : ℕ) :=
+  if j=1 then c else if j=3 then d else if j=5 then e*c else if j=7 then e*d else 0
+
+private lemma entries (z : ℂ) (c d e : ℝ) (he : z^4 = (e:ℂ))
+    (hc : coeff z 1 = c) (hd : coeff z 3 = d)
+    (j : ℕ) (hj : j ∈ Finset.Icc 1 8) :
+    coeff z j = val c d e j := by
+  have h4 (k : ℕ) : coeff z (4+k) = e * coeff z k := by
+    have hh : (-z)^4 = z^4 := by rw [neg_pow]; norm_num
+    unfold coeff
+    rw [pow_add,pow_add,hh,he,← mul_sub,mul_left_comm,Complex.mul_im,
+      Complex.ofReal_re,Complex.ofReal_im,zero_mul,add_zero]
+  have heven (k : ℕ) : coeff z (2*k) = 0 := by
+    rw [coeff,pow_mul,pow_mul,neg_sq,sub_self,mul_zero,Complex.zero_im]
+  have h2 : coeff z 2 = 0 := heven 1
+  have h4' : coeff z 4 = 0 := heven 2
+  have h5 : coeff z 5 = e*c := (h4 1).trans (by rw [hc])
+  have h6 : coeff z 6 = 0 := heven 3
+  have h7 : coeff z 7 = e*d := (h4 3).trans (by rw [hd])
+  have h8 : coeff z 8 = 0 := heven 4
+  obtain ⟨l,h⟩ := Finset.mem_Icc.mp hj
+  interval_cases j <;> norm_num [val,hc,hd,h2,h4',h5,h6,h7,h8]
+
+private def E (j : ℕ) : ℚ :=
+  if j=1 then 8 else if j=3 ∨ j=5 then -4 else if j=7 then -2 else 0
+private def G (j : ℕ) : ℚ :=
+  if j=3 then -1 else if j=7 then 1/8 else 0
+
+private lemma inside8 {z : ℂ} {r : ℝ} (h : z^8 = (r:ℂ)) (hr : |r| < 1) :
+    ‖z‖ < 1 := by
+  have hb : ‖z‖ ^ 8 < 1 := by
+    rw [← norm_pow,h,Complex.norm_real,Real.norm_eq_abs]
+    exact hr
+  exact lt_of_not_ge (fun e => (not_le.mpr hb) (one_le_pow₀ e))
+
+private lemma packed {A : ℕ → ℚ} {v : ℝ} (h : HasSum (term 1 4 8 A) v) :
+    HasSum (term 1 64 24 (pack 4 8 A)) v := by
+  have h' : HasSum (term 1 ((4:ℚ)^3) (3*8) (pack 4 8 A)) v := by
+    rw [funext (pack_term 1 4 (by decide : 0 < 8) A 3)]
+    exact group_hasSum (by decide : 0 < 3) h
+  rw [show (4:ℚ)^3 = 64 by norm_num] at h'
+  exact h'
+
+set_option maxHeartbeats 1000000 in
+private lemma table :
+    ∀ j : Fin 24, A20 (j.val+1) = pad 1 3 G (j.val+1) + pack 4 8 E (j.val+1) := by
+  decide +kernel
+
+private lemma merge {v w : ℝ} (hg : HasSum (term 1 64 8 G) v)
+    (he : HasSum (term 1 4 8 E) w) :
+    HasSum (term 1 64 24 A20) (v+w) := by
+  have h' : HasSum (term 1 64 24 (pad 1 3 G)) v :=
+    (pad_iff 1 64 8 G (by decide : 0 < 3) v).mpr hg
+  refine (h'.add (packed he)).congr_fun ?_
+  intro n
+  unfold term
+  rw [← mul_add, ← Finset.sum_add_distrib]
+  apply congrArg (fun u : ℝ => (((64:ℚ):ℝ)⁻¹)^n * u)
+  refine Finset.sum_congr rfl ?_
+  intro j hj
+  obtain ⟨lo,hi⟩ := Finset.mem_Icc.mp hj
+  have ht := table ⟨j-1,by omega⟩
+  simp only [Nat.sub_add_cancel lo] at ht
+  rw [ht, Rat.cast_add, add_div]
+
+private lemma gBlock (t u : ℝ) (htu : u*t^3 = 1) (ht4 : t^4 = 1/2) :
+    HasSum (term 1 64 8 G) (u * (D * H (a t)).im) := by
+  have ht : (t:ℂ)^4 = 1/2 := by rw [← Complex.ofReal_pow,ht4]; norm_num
+  have ha : a t = (⟨t/2,-t/2⟩ : ℂ) := by
+    rw [a,div_eq_iff (by norm_num : (2:ℂ) ≠ 0)]
+    apply Complex.ext <;> norm_num [Complex.mul_re,Complex.mul_im]
+  have h4 : a t ^ 4 = ((-1/8:ℝ):ℂ) := by
+    rw [a,div_pow,mul_pow,ht]
+    apply Complex.ext <;> norm_num [pow_succ,Complex.mul_re,Complex.mul_im]
+  have h8 : a t ^ 8 = ((((64:ℚ):ℝ)⁻¹ : ℝ):ℂ) := by
+    rw [show (8:ℕ) = 4*2 by decide,pow_mul,h4]
+    norm_num
+  have c1 : coeff (a t) 1 = 0 := by
+    rw [ha]
+    norm_num [coeff,D,Complex.mul_re,Complex.mul_im]
+  have c3 : coeff (a t) 3 = -t^3 := by
+    rw [ha]
+    norm_num [coeff,D,Complex.mul_re,Complex.mul_im,pow_succ]; ring
+  apply piece (t^3) u htu (coeff (a t)) _ 64 G (taylor _ (inside8 h8 (by norm_num))) (shift _ 64 h8)
+  intro j hj
+  rw [entries _ _ _ _ h4 c1 c3 j hj]
+  obtain ⟨l,h⟩ := Finset.mem_Icc.mp hj
+  interval_cases j <;> norm_num [val,G]; ring
+
+private def f (t : ℝ) (j : ℕ) :=
+  coeff (b t) j + coeff (b t) j - coeff (t:ℂ) j + coeff ((t:ℂ)*Complex.I) j
+
+private def total (t : ℝ) :=
+  (D*H (b t)).im + (D*H (b t)).im - (D*H (t:ℂ)).im + (D*H ((t:ℂ)*Complex.I)).im
+
+set_option maxHeartbeats 1200000 in
+private lemma eTable (t : ℝ)
+    (h4 : b t ^ 4 = ((-1/2:ℝ):ℂ)) (ht : (t:ℂ)^4 = ((1/2:ℝ):ℂ))
+    (hi : ((t:ℂ)*Complex.I)^4 = ((1/2:ℝ):ℂ))
+    (j : ℕ) (hj : j ∈ Finset.Icc 1 8) : f t j = t^3 * (E j:ℝ) := by
+  have hb : b t = (⟨t^3,t^3⟩:ℂ) := by
+    rw [b,← Complex.ofReal_pow]
+    apply Complex.ext <;> simp only [Complex.mul_re,Complex.mul_im,Complex.ofReal_re,
+      Complex.ofReal_im,Complex.add_re,Complex.add_im,Complex.I_re,Complex.I_im,
+      Complex.one_re,Complex.one_im] <;> ring
+  have b1 : coeff (b t) 1 = 4*t^3 := by
+    rw [hb]
+    norm_num [coeff,D,Complex.mul_re,Complex.mul_im]; ring
+
+  have b3 : coeff (b t) 3 = 0 := by
+    rw [hb]
+    norm_num [coeff,D,Complex.mul_re,Complex.mul_im,pow_succ]
+  have t1 : coeff (t:ℂ) 1 = 2*t := by
+    norm_num [coeff,D,Complex.mul_re,Complex.mul_im]; ring
+  have t3 : coeff (t:ℂ) 3 = 2*t^3 := by
+    norm_num [coeff,D,Complex.mul_re,Complex.mul_im,pow_succ]; ring
+  have i1 : coeff ((t:ℂ)*Complex.I) 1 = 2*t := by
+    norm_num [coeff,D,Complex.mul_re,Complex.mul_im]; ring
+  have i3 : coeff ((t:ℂ)*Complex.I) 3 = -2*t^3 := by
+    norm_num [coeff,D,Complex.mul_re,Complex.mul_im,pow_succ]; ring
+  rw [f,entries _ _ _ _ h4 b1 b3 j hj,entries _ _ _ _ ht t1 t3 j hj,
+    entries _ _ _ _ hi i1 i3 j hj]
+  obtain ⟨l,h⟩ := Finset.mem_Icc.mp hj
+  interval_cases j <;> norm_num [val,E] <;> ring
+
+private lemma eBlock (t u : ℝ) (htu : u*t^3 = 1) (ht4 : t^4 = 1/2) :
+    HasSum (term 1 4 8 E) (u * total t) := by
+  have ht : (t:ℂ)^4 = ((1/2:ℝ):ℂ) := by rw [← Complex.ofReal_pow,ht4]
+  have hi : ((t:ℂ)*Complex.I)^4 = ((1/2:ℝ):ℂ) := by
+    rw [mul_pow,ht,show (4:ℕ) = 2*2 by decide,pow_mul,Complex.I_sq]
+    norm_num
+  have h4 : b t ^ 4 = ((-1/2:ℝ):ℂ) := by
+    rw [b,mul_pow,← pow_mul,show (3:ℕ)*4 = 4*3 by decide,pow_mul,ht]
+    apply Complex.ext <;> norm_num [pow_succ,Complex.mul_re,Complex.mul_im]
+  have hb8 : b t ^ 8 = ((((4:ℚ):ℝ)⁻¹ : ℝ):ℂ) := by
+    rw [show (8:ℕ) = 4*2 by decide,pow_mul,h4]
+    norm_num
+  have ht8 : (t:ℂ) ^ 8 = ((((4:ℚ):ℝ)⁻¹ : ℝ):ℂ) := by
+    rw [show (8:ℕ) = 4*2 by decide,pow_mul,ht]
+    norm_num
+  have hi8 : ((t:ℂ)*Complex.I) ^ 8 = ((((4:ℚ):ℝ)⁻¹ : ℝ):ℂ) := by
+    rw [show (8:ℕ) = 4*2 by decide,pow_mul,hi]
+    norm_num
+  have hB := taylor _ (inside8 hb8 (by norm_num))
+  have hT := taylor _ (inside8 ht8 (by norm_num))
+  have hI := taylor _ (inside8 hi8 (by norm_num))
+  refine piece (t^3) u htu (f t) (total t) 4 E ?_ ?_ (eTable t h4 ht hi)
+  · refine (((hB.add hB).sub hT).add hI).congr_fun ?_
+    intro n
+    simp only [f,add_div,sub_div]
+  · intro n j
+    rw [f,f,shift _ 4 hb8,shift _ 4 ht8,shift _ 4 hi8]
+    ring
+
+lemma sum (t u : ℝ) (ht : 0 < t) (ht1 : t < 1)
+    (htu : u*t^3 = 1) (ht4 : t^4 = 1/2) :
+    HasSum (term 1 64 24 A20) (u*π) := by
+  have h := merge (gBlock t u htu ht4) (eBlock t u htu ht4)
+  have hs : (D*H (a t)).im + total t = π := by
+    have eq := congrArg (fun z : ℂ => (D*z).im) (r19log ht ht1 ht4)
+    simp only [two_mul,mul_add,mul_sub,Complex.add_im,Complex.sub_im] at eq
+    have hv : (D*((π:ℂ)*Complex.I)).im = π := by norm_num [D,Complex.mul_im,Complex.mul_re]
+    rw [hv] at eq
+    unfold total
+    linarith
+  rw [← mul_add,hs] at h
+  exact h
+
+end FourthOther
+
+/-- The selected length-24 identity with its exact positive fourth root. -/
+theorem r20 : HasSum (term 1 64 24 A20) ((2:ℝ)^(3/4:ℝ)*π) := by
+  let u := (2:ℝ)^(1/4:ℝ)
+  have hu : 1 < u := Real.one_lt_rpow (by norm_num) (by norm_num)
+  have hu₀ : 0 < u := by linarith
+  have hu₄ : u^4 = 2 := by
+    unfold u
+    rw [← Real.rpow_mul_natCast (by norm_num : (0:ℝ) ≤ 2)]
+    norm_num
+  have hu₃ : (2:ℝ)^(3/4:ℝ) = u^3 := by
+    unfold u
+    rw [← Real.rpow_mul_natCast (by norm_num : (0:ℝ) ≤ 2)]
+    norm_num
+  rw [hu₃]
+  exact FourthOther.sum u⁻¹ (u^3) (inv_pos.mpr hu₀) (inv_lt_one_of_one_lt₀ hu)
+    (by rw [inv_pow, mul_inv_cancel₀ (pow_ne_zero 3 hu₀.ne')]) (by rw [inv_pow,hu₄,one_div])
+
+#print axioms r20
+end BBP.Evaluations
+end
+
+-- Twenty.lean
+/-! A common grid for selected formulas 3 and 4. -/
+noncomputable section
+namespace BBP.Evaluations
+open Real
+
+def p : ℂ := Complex.exp ((π:ℂ) / 10 * Complex.I)
+theorem p5 : p^5 = Complex.I := by
+  rw [p, ← Complex.exp_natCast_mul, show (↑(5 : ℕ) : ℂ) * ((π:ℂ)/10 * Complex.I) =
+    (π:ℂ)/2 * Complex.I by norm_num; ring, Complex.exp_pi_div_two_mul_I]
+
+theorem p10 : p^10 = -1 := by
+  rw [show 10 = 5 * 2 by decide, pow_mul, p5, Complex.I_sq]
+
+theorem p20 : p^20 = 1 := by
+  rw [show 20 = 10 * 2 by decide, pow_mul, p10]
+  norm_num
+
+theorem p8 : p^8 - p^6 + p^4 - p^2 + 1 = 0 := by
+  have hp : IsPrimitiveRoot p 20 := by
+    convert Complex.isPrimitiveRoot_exp 20 (by decide) using 1
+    unfold p
+    congr 1
+    norm_num
+    ring
+  have h : p ^ 2 + 1 ≠ 0 := by
+    intro h
+    have h4 : p ^ 4 = 1 := by
+      rw [show 4 = 2 * 2 by decide, pow_mul, eq_neg_of_add_eq_zero_left h]
+      norm_num
+    have := hp.dvd_of_pow_eq_one 4 h4
+    omega
+  apply mul_left_cancel₀ h
+  rw [mul_zero]
+  linear_combination p10
+
+def node (j : ℕ) : ℂ := ((1 - Complex.I)/2) * p ^ ((22-j)%20)
+def D (j : ℕ) : ℂ := Complex.log (1 - node j) - Complex.log (1 - node (19-j))
+
+theorem node_norm (j : ℕ) : ‖node j‖ ^ 2 = 1/2 := by
+  have hu := Complex.norm_eq_one_of_pow_eq_one p20 (by decide)
+  rw [node, norm_mul, norm_pow, hu, one_pow, mul_one, Complex.sq_norm, Complex.normSq_apply]
+  norm_num [Complex.div_re, Complex.div_im, Complex.normSq_apply]
+
+theorem node_small (j : ℕ) : ‖node j‖ < 1 := by
+  nlinarith [node_norm j]
+
+theorem node_pow (j : ℕ) : node j ^ 20 = (-1024 : ℂ)⁻¹ := by
+  have ha : ((1-Complex.I)/2)^2 = -Complex.I/2 := by
+    linear_combination (1/4:ℂ) * Complex.I_sq
+  rw [node, mul_pow, ← pow_mul, Nat.mul_comm, pow_mul p 20, p20, one_pow, mul_one,
+    show 20 = 2 * 10 by decide, pow_mul, ha, show 10 = 2 * 5 by decide, pow_mul,
+    div_pow, neg_sq, Complex.I_sq]
+  norm_num
+
+theorem node_ne (j : ℕ) : 1 - node j ≠ 0 := by
+  intro h
+  have h' := node_small j
+  rw [← sub_eq_zero.mp h, norm_one] at h'
+  exact (lt_irrefl _ h')
+
+theorem D_exp (j : ℕ) : Complex.exp (D j) = (1-node j)/(1-node (19-j)) := by
+  rw [D, Complex.exp_sub, Complex.exp_log (node_ne _), Complex.exp_log (node_ne _)]
+
+#print axioms p8
+#print axioms node_pow
+#print axioms node_norm
+#print axioms D_exp
+end BBP.Evaluations
+end
+
+-- GridSeq.lean
+/-! Power differences on the common grid of R10 and R11. -/
+noncomputable section
+namespace BBP.Evaluations
+
+def diff (j r : ℕ) : ℂ := node (19-j)^r - node j^r
+
+def b11 (n : ℕ) : ℂ :=
+  (1-2*p^2+p^4-p^6)*(diff 3 n+diff 8 n) + (p^4+p^6)*(diff 4 n-diff 0 n)
+
+def b10 (n : ℕ) : ℂ :=
+  2*(p^3+p^7)*(-(diff 0 n+diff 4 n+(diff 3 n-diff 8 n))) +
+    p^5*(6*(diff 0 n+diff 4 n)-4*(diff 3 n-diff 8 n)+5*(diff 7 n-diff 2 n))
+
+end BBP.Evaluations
+end
+
+-- GridPower.lean
+/-! Signed powers and complete coefficient lists for formulas 3 and 4.
+Each finite check reduces a polynomial modulo Φ₂₀. -/
+noncomputable section
+namespace BBP.Evaluations
+def cyc20 (k : ℕ) : ℂ :=
+  if k%20 < 10 then p^(k%20) else -p^(k%20-10)
+
+private theorem cyc20_eq (k : ℕ) : p^k = cyc20 k := by
+  have h : p^k = p^(k%20) := by
+    conv_lhs => rw [← Nat.mod_add_div k 20, pow_add, pow_mul, p20, one_pow, mul_one]
+  rw [h,cyc20]
+  split
+  · rfl
+  · have he : k%20 = 10 + (k%20-10) := by omega
+    conv_lhs => rw [he, pow_add, p10, neg_one_mul]
+
+private theorem root4 : ((1-Complex.I)/2)^4 = -1/4 := by
+  have h : ((1-Complex.I)/2)^2 = -Complex.I/2 := by
+    linear_combination (1/4:ℂ) * Complex.I_sq
+  rw [show 4 = 2 * 2 by decide, pow_mul, h, div_pow, neg_sq, Complex.I_sq]
+  norm_num
+
+def radius20 (n : ℕ) : ℂ :=
+  (-1/4:ℂ)^(n/4) * ((1-p^5)/2)^(n%4)
+
+theorem pow20 (k n : ℕ) :
+    node k ^ n = radius20 n * cyc20 (((22-k)%20)*n) := by
+  rw [node, mul_pow, ← pow_mul, cyc20_eq, radius20, p5]
+  congr 1
+  conv_lhs => rw [← Nat.mod_add_div n 4, pow_add, pow_mul, root4, mul_comm]
+
+#print axioms pow20
+end BBP.Evaluations
+end
+
+-- Golden.lean
+/-! Endpoint values for the two length-twenty series.  The same
+twentieth root gives both the tangent and the square root of five. -/
+noncomputable section
+namespace BBP.Evaluations
+open Real
+
+private theorem twice_cosine {z : ℂ} {x : ℝ}
+    (hz : z = Complex.exp ((x : ℂ) * Complex.I)) :
+    2 * (Real.cos x : ℂ) = z + z⁻¹ := by
+  rw [hz, ← Complex.exp_neg, ← neg_mul, Complex.exp_mul_I, Complex.exp_mul_I,
+    Complex.cos_neg, Complex.sin_neg, Complex.ofReal_cos]
+  ring
+
+private theorem twice_sine {z : ℂ} {x : ℝ}
+    (hz : z = Complex.exp ((x : ℂ) * Complex.I)) :
+    2 * (Real.sin x : ℂ) = Complex.I * (z⁻¹ - z) := by
+  rw [hz, ← Complex.exp_neg, ← neg_mul, Complex.exp_mul_I, Complex.exp_mul_I,
+    Complex.cos_neg, Complex.sin_neg, Complex.ofReal_sin]
+  linear_combination 2 * Complex.sin (x : ℂ) * Complex.I_sq
+
+theorem tangent :
+    (1 - 2*p^2 + p^4 - p^6) * (3*(π:ℂ)/5*Complex.I) +
+    (p^4 + p^6) * ((π:ℂ)/5*Complex.I) = (Real.tan (π/10):ℂ) * (π:ℂ) := by
+  have hp : p ≠ 0 := Complex.exp_ne_zero _
+  have he : p = Complex.exp (((π/10 : ℝ) : ℂ) * Complex.I) := by
+    simp [p]
+  have hc : 2 * p * (Real.cos (π / 10) : ℂ) = 1 + p^2 := by
+    linear_combination p * twice_cosine he + mul_inv_cancel₀ hp
+  have hs : 2 * p * (Real.sin (π / 10) : ℂ) = Complex.I * (1 - p^2) := by
+    linear_combination p * twice_sine he + Complex.I * mul_inv_cancel₀ hp
+  have hq : 1 + p^2 ≠ 0 := by
+    have h : (1 + p^2) * (4 - 3*p^2 + 2*p^4 - p^6) = 5 := by
+      linear_combination -1 * p8
+    intro hzero
+    rw [hzero, zero_mul] at h
+    norm_num at h
+  have ht : (Real.tan (π/10) : ℂ) = Complex.I * (1 - p^2) / (1 + p^2) := by
+    rw [Real.tan_eq_sin_div_cos, Complex.ofReal_div, ← hs, ← hc]
+    exact (mul_div_mul_left _ _ (mul_ne_zero (by norm_num : (2:ℂ) ≠ 0) hp)).symm
+  conv_rhs => rw [ht, div_mul_eq_mul_div]
+  apply (eq_div_iff hq).mpr
+  linear_combination (-2 * (π:ℂ) * Complex.I / 5) * p8
+
+theorem golden :
+    (2 * (p^3 + p^7)) * (-(π:ℂ) * Complex.I) + p^5 * ((π:ℂ) * Complex.I) =
+      (Real.sqrt 5:ℂ) * (π:ℂ) := by
+  have hp : p ≠ 0 := Complex.exp_ne_zero _
+  have he : p^2 = Complex.exp (((π/5 : ℝ) : ℂ) * Complex.I) := by
+    unfold p
+    rw [← Complex.exp_natCast_mul]
+    push_cast
+    congr 1
+    ring
+  have hc := twice_cosine he
+  have hs : p^3 + p^7 = p^5 * (2 * (Real.cos (π/5) : ℂ)) := by
+    rw [hc]
+    linear_combination -p^3 * mul_inv_cancel₀ (pow_ne_zero 2 hp)
+  rw [hs, p5, Real.cos_pi_div_five]
+  push_cast
+  linear_combination (-(Real.sqrt 5 : ℂ) * (π:ℂ)) * Complex.I_sq
+
+#print axioms tangent
+#print axioms golden
+theorem tangent12 :
+    (-2 + 4*p^2 - 3*p^4 + p^6) * (3*(π:ℂ)/5*Complex.I) +
+    (1 - 2*p^2 - p^4 - 3*p^6) * ((π:ℂ)/5*Complex.I) = (Real.tan (π/5):ℂ) * (π:ℂ) := by
+  have hp : p^2 ≠ 0 := pow_ne_zero 2 (Complex.exp_ne_zero _)
+  have he : p^2 = Complex.exp (((π/5 : ℝ) : ℂ) * Complex.I) := by
+    unfold p
+    rw [← Complex.exp_natCast_mul]
+    push_cast
+    congr 1
+    ring
+  have hc : 2 * p^2 * (Real.cos (π / 5) : ℂ) = 1 + p^4 := by
+    linear_combination p^2 * twice_cosine he + mul_inv_cancel₀ hp
+  have hs : 2 * p^2 * (Real.sin (π / 5) : ℂ) = Complex.I * (1 - p^4) := by
+    linear_combination p^2 * twice_sine he + Complex.I * mul_inv_cancel₀ hp
+  have hq : 1 + p^4 ≠ 0 := by
+    intro h
+    have h4 : p^4 = -1 := eq_neg_of_add_eq_zero_right h
+    have heq := p20
+    rw [show 20 = 4*5 by decide, pow_mul, h4] at heq
+    norm_num at heq
+  have ht : (Real.tan (π/5) : ℂ) = Complex.I * (1 - p^4) / (1 + p^4) := by
+    rw [Real.tan_eq_sin_div_cos, Complex.ofReal_div, ← hs, ← hc]
+    exact (mul_div_mul_left _ _ (mul_ne_zero (by norm_num : (2:ℂ) ≠ 0) hp)).symm
+  conv_rhs => rw [ht, div_mul_eq_mul_div]
+  apply (eq_div_iff hq).mpr
+  linear_combination (-2 * (π:ℂ) * Complex.I) * p8
+
+#print axioms tangent12
+end BBP.Evaluations
+end
+
+-- GridProducts.lean
+/-! Polynomial reductions in the twentieth cyclotomic field. -/
+noncomputable section
+namespace BBP.Evaluations
+private theorem ep {s t a b c d : ℂ} (hs : Complex.exp s = a/b)
+    (ht : Complex.exp t = c/d) : Complex.exp (s+t) = (a*c)/(b*d) := by
+  rw [Complex.exp_add, hs, ht, div_mul_div_comm]
+private theorem em {s t a b c d : ℂ} (hs : Complex.exp s = a/b)
+    (ht : Complex.exp t = c/d) : Complex.exp (s-t) = (a*d)/(b*c) := by
+  rw [Complex.exp_sub, hs, ht, div_eq_mul_inv (a/b), inv_div, div_mul_div_comm]
+
+private theorem prod0 : ((1-node 3) * (1-node 8)) = (p^6 + p^4 + p^2 + 1)/2 := by
+  norm_num [node, ← p5]
+  linear_combination ((p^35 + p^33 - 2*p^30 - 2*p^28 + 2*p^20 + 2*p^18 + 2*p^16 + 2*p^14 - 2*p^10 - 2*p^8 - 4*p^6 - 4*p^4 + 2)/4) * p8
+
+private theorem prod1 : ((1-node 16) * (1-node 11)) = (-2*p^6 - p^2 + 2)/2 := by
+  norm_num [node, ← p5]
+  linear_combination ((p^19 + p^17 - 2*p^14 - 2*p^12 + 2*p^8 + 2*p^6 + 2*p^4 + 2*p^2)/4) * p8
+
+theorem expU : Complex.exp (D 3 + D 8) = p^6 := by
+  rw [(ep (D_exp 3) (D_exp 8)), div_eq_iff (mul_ne_zero (node_ne 16) (node_ne 11)), prod0, prod1]
+  linear_combination ((2*p^4 + 2*p^2 + 1)/2) * p8
+
+private theorem prod2 : ((1-node 4) * (1-node 19)) = (p^6 - 2*p^4 + 2*p^2)/2 := by
+  norm_num [node, ← p5]
+  linear_combination ((p^23 + p^21 - 2*p^18 - 2*p^16 + 2*p^15 + 2*p^13 - 2*p^10 + 2*p^6 - 2*p^5 - 2*p^3 + 4)/4) * p8
+
+private theorem prod3 : ((1-node 15) * (1-node 0)) = (p^4 - 2*p^2 + 2)/2 := by
+  norm_num [node, ← p5]
+  linear_combination ((p^11 + p^9 - 2*p^6 + 2*p^2)/4) * p8
+
+theorem expV : Complex.exp (D 4 - D 0) = p^2 := by
+  rw [(em (D_exp 4) (D_exp 0)), div_eq_iff (mul_ne_zero (node_ne 15) (node_ne 0)), prod2, prod3]
+  ring
+
+private theorem prod4 : ((1-node 0) * (1-node 4)) = (p^7 + p^6 - p^5 - p^4 + p^3 + 1)/2 := by
+  norm_num [node, ← p5]
+  linear_combination ((p^22 + p^20 - 2*p^17 + 2*p^13 - 2*p^10 - 2*p^8 + 2*p^7 - 2*p^3 + 2)/4) * p8
+
+private theorem prod5 : ((1-node 19) * (1-node 15)) = (-p^7 + p^6 + p^5 - p^4 - p^3 + 1)/2 := by
+  norm_num [node, ← p5]
+  linear_combination ((p^12 + p^10 - 2*p^7 - 2*p^5 + 2*p^4 + 2*p^2 + 2)/4) * p8
+
+private theorem prod6 : ((1-node 3) * (1-node 11)) = (p^7 - p^6 + p^4 + p^3 + 2)/2 := by
+  norm_num [node, ← p5]
+  linear_combination ((p^32 + p^30 - 2*p^27 - 2*p^25 + 2*p^17 + 2*p^16 + 2*p^15 + 2*p^14 - 2*p^11 - 2*p^9 + 2*p^8 - 2*p^7 - 2*p^5 - 2*p^4 - 2*p^3)/4) * p8
+
+private theorem prod7 : ((1-node 16) * (1-node 8)) = (-p^7 - p^6 + p^4 - p^3 + 2)/2 := by
+  norm_num [node, ← p5]
+  linear_combination ((p^22 + p^20 - 2*p^17 - 2*p^15 + 2*p^11 + 2*p^9 + 2*p^7 - 2*p^6 + 2*p^5 - 2*p^4 + 2*p^3)/4) * p8
+
+private theorem prod8 : (((1-node 0) * (1-node 4)) * ((1-node 3) * (1-node 11))) = (2*p^7 - p^5 + 2*p^3)/4 := by
+  rw [prod4, prod6]
+  linear_combination ((p^6 - p^4 + p^3 + 2*p^2 + 2)/4) * p8
+
+private theorem prod9 : (((1-node 19) * (1-node 15)) * ((1-node 16) * (1-node 8))) = (-2*p^7 + p^5 - 2*p^3)/4 := by
+  rw [prod5, prod7]
+  linear_combination ((p^6 - p^4 - p^3 + 2*p^2 + 2)/4) * p8
+
+theorem expQT : Complex.exp ((D 0 + D 4) + (D 3 - D 8)) = -1 := by
+  rw [(ep (ep (D_exp 0) (D_exp 4)) (em (D_exp 3) (D_exp 8))), div_eq_iff (mul_ne_zero (mul_ne_zero (node_ne 19) (node_ne 15)) (mul_ne_zero (node_ne 16) (node_ne 8))), prod8, prod9]
+  ring
+
+private theorem prod10 : (((1-node 0) * (1-node 4)) * ((1-node 16) * (1-node 8))) = (p^5 + 2)/4 := by
+  rw [prod4, prod7]
+  linear_combination ((-p^6 - 2*p^5 - p^4 + p^3)/4) * p8
+
+private theorem prod11 : (((1-node 19) * (1-node 15)) * ((1-node 3) * (1-node 11))) = (-p^5 + 2)/4 := by
+  rw [prod5, prod6]
+  linear_combination ((-p^6 + 2*p^5 - p^4 - p^3)/4) * p8
+
+private theorem prod12 : ((1-node 7) * (1-node 17)) = (-p^5 + 2)/2 := by
+  norm_num [node, ← p5]
+  linear_combination ((p^22 + p^20 - 2*p^17 - 2*p^15 + 2*p^12 + 2*p^10)/4) * p8
+
+private theorem prod13 : ((1-node 12) * (1-node 2)) = (p^5 + 2)/2 := by
+  norm_num [node, ← p5]
+  linear_combination ((p^12 + p^10 - 2*p^2 - 2)/4) * p8
+
+private theorem prod14 : ((((1-node 0) * (1-node 4)) * ((1-node 16) * (1-node 8))) * ((1-node 7) * (1-node 17))) = (5)/8 := by
+  rw [prod10, prod12]
+  linear_combination ((-p^2 - 1)/8) * p8
+
+private theorem prod15 : ((((1-node 19) * (1-node 15)) * ((1-node 3) * (1-node 11))) * ((1-node 12) * (1-node 2))) = (5)/8 := by
+  rw [prod11, prod13]
+  linear_combination ((-p^2 - 1)/8) * p8
+
+theorem expQTZ : Complex.exp (((D 0 + D 4) - (D 3 - D 8)) + (D 7 - D 2)) = 1 := by
+  rw [(ep (em (ep (D_exp 0) (D_exp 4)) (em (D_exp 3) (D_exp 8))) (em (D_exp 7) (D_exp 2))), div_eq_iff (mul_ne_zero (mul_ne_zero (mul_ne_zero (node_ne 19) (node_ne 15)) (mul_ne_zero (node_ne 3) (node_ne 11))) (mul_ne_zero (node_ne 12) (node_ne 2))), prod14, prod15]
+  ring
+
+#print axioms expU
+#print axioms expV
+#print axioms expQT
+#print axioms expQTZ
+end BBP.Evaluations
+end
+
+-- D0.lean
+/-! The sign of the first difference on the length-twenty grid. -/
+noncomputable section
+namespace BBP.Evaluations
+open Real
+
+private lemma node_im_angle (j : ℕ) (u : ℝ)
+    (hu : (((22-j)%20 : ℕ) : ℝ) * (π/10) = u) :
+    (node j).im = (Real.sin u - Real.cos u) / 2 := by
+  have hu' := congrArg Complex.ofReal hu
+  push_cast at hu'
+  have hf : (1 - Complex.I)/2 = (((1/2 : ℝ) : ℂ) * (1 - Complex.I)) := by
+    push_cast
+    ring
+  rw [node,p, ← Complex.exp_natCast_mul, ← mul_assoc, hu',
+    Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin, hf]
+  simp only [Complex.mul_im, Complex.mul_re, Complex.add_im, Complex.add_re,
+    Complex.sub_re, Complex.sub_im, Complex.ofReal_re, Complex.ofReal_im,
+    Complex.one_re, Complex.one_im, Complex.I_re, Complex.I_im]
+  ring
+
+theorem d0_nonneg : 0 ≤ (D 0).im := by
+  have hp := Real.pi_pos
+  have hs : Real.sin (π/5) < Real.sin (3*π/10) := by
+    apply Real.strictMonoOn_sin
+    · exact ⟨by linarith, by linarith⟩
+    · exact ⟨by linarith, by linarith⟩
+    · linarith
+  have hc : Real.cos (π/5) = Real.sin (3*π/10) := by
+    rw [← Real.sin_pi_div_two_sub, show π/2 - π/5 = 3*π/10 by ring]
+  have hc' : Real.cos (3*π/10) = Real.sin (π/5) := by
+    rw [← Real.sin_pi_div_two_sub, show π/2 - 3*π/10 = π/5 by ring]
+  have ha : 0 ≤ (1 - node 0).arg := by
+    apply Complex.arg_nonneg_iff.mpr
+    rw [Complex.sub_im, Complex.one_im, node_im_angle 0 (π/5) (by norm_num; ring), hc]
+    linarith
+  have hb : (1 - node 19).arg < 0 := by
+    apply Complex.arg_neg_iff.mpr
+    rw [Complex.sub_im, Complex.one_im, node_im_angle 19 (3*π/10) (by norm_num; ring), hc']
+    linarith
+  rw [D, Nat.sub_zero, Complex.sub_im, Complex.log_im, Complex.log_im]
+  exact sub_nonneg.mpr (hb.le.trans ha)
+
+#print axioms d0_nonneg
+end BBP.Evaluations
+end
+
+-- Angles.lean
+/-! Argument bounds and uniqueness of a lift for the length-twenty grid. -/
+noncomputable section
+namespace BBP.Evaluations
+open Real
+
+/-- Completing a square bounds the slope of the ray to each point on
+the translated circle. The two tangent rays give equality. -/
+theorem quarter {x : ℂ} (hx : ‖x‖ ^ 2 = 1/2) :
+    |(Complex.log (1-x)).im| ≤ π / 4 := by
+  rw [Complex.sq_norm, Complex.normSq_apply] at hx
+  have hr : 0 < (1-x).re := by
+    rw [Complex.sub_re, Complex.one_re]
+    nlinarith [sq_nonneg x.im]
+  have hs : |(1-x).im / (1-x).re| ≤ 1 := by
+    rw [abs_div, abs_of_pos hr, div_le_iff₀ hr, one_mul]
+    apply le_of_sq_le_sq _ hr.le
+    rw [sq_abs, Complex.sub_re, Complex.sub_im, Complex.one_re, Complex.one_im]
+    nlinarith [sq_nonneg (x.re - 1/2)]
+  have hb := abs_lt.mp (Complex.abs_arg_lt_pi_div_two_iff.mpr (Or.inl hr))
+  rw [Complex.log_im, ← Real.arctan_tan hb.1 hb.2, Complex.tan_arg]
+  obtain ⟨h₁,h₂⟩ := abs_le.mp hs
+  apply abs_le.mpr
+  constructor
+  · simpa only [Real.arctan_neg, Real.arctan_one] using Real.arctan_strictMono.monotone h₁
+  · simpa only [Real.arctan_one] using Real.arctan_strictMono.monotone h₂
+
+private theorem insideLift {x : ℂ} {q : ℝ}
+    (h₁ : q - 2*π < x.im) (h₂ : x.im < q + 2*π)
+    (he : Complex.exp x = Complex.exp ((q : ℂ) * Complex.I)) :
+    x = (q : ℂ) * Complex.I := by
+  obtain ⟨n,hn⟩ := Complex.exp_eq_exp_iff_exists_int.mp he
+  have hi := congrArg Complex.im hn
+  simp [Complex.mul_im, Complex.mul_re] at hi
+  rcases lt_trichotomy n 0 with h | h | h
+  · have hl : (n : ℝ) ≤ -1 := by exact_mod_cast (show n ≤ -1 by omega)
+    exfalso
+    linarith only [hi,h₁,mul_le_mul_of_nonneg_right hl Real.pi_pos.le]
+  · simpa [h] using hn
+  · have hl : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast (show 1 ≤ n by omega)
+    exfalso
+    linarith only [hi,h₂,mul_le_mul_of_nonneg_right hl Real.pi_pos.le]
+
+/-- Either endpoint is allowed for the unknown lift when the proposed
+value is strictly inside the principal interval. -/
+theorem phaseEq {x : ℂ} {q : ℝ} (hx : |x.im| ≤ π) (hq : |q| < π)
+    (he : Complex.exp x = Complex.exp ((q : ℂ) * Complex.I)) :
+    x = (q : ℂ) * Complex.I := by
+  obtain ⟨hx₁,hx₂⟩ := abs_le.mp hx
+  obtain ⟨hq₁,hq₂⟩ := abs_lt.mp hq
+  exact insideLift (x := x) (q := q) (by linarith) (by linarith) he
+
+theorem halfturn {x : ℂ} (h1 : -π < x.im) (h2 : x.im < 3 * π)
+    (he : Complex.exp x = -1) : x = (π:ℂ) * Complex.I := by
+  apply insideLift (x := x) (q := π) (by linarith) (by linarith)
+  rw [he, Complex.exp_pi_mul_I]
+
+theorem noTurn {x : ℂ} (h1 : -(2*π) < x.im) (h2 : x.im < 2*π)
+    (he : Complex.exp x = 1) : x = 0 := by
+  have h := insideLift (x := x) (q := 0) (by linarith) (by linarith) (by simp [he])
+  simpa using h
+
+/-- The two short angle relations control the remaining two product
+relations without requiring a separate evaluation of arctan(1/2). -/
+theorem r10Phases (D : ℕ → ℂ) (h : ∀ j, |(D j).im| ≤ π/2)
+    (h0 : 0 ≤ (D 0).im)
+    (hU : D 3 + D 8 = 3*(π:ℂ)/5*Complex.I)
+    (hV : D 4 - D 0 = (π:ℂ)/5*Complex.I)
+    (he1 : Complex.exp ((D 0 + D 4) + (D 3 - D 8)) = -1)
+    (he2 : Complex.exp ((D 0 + D 4) - (D 3 - D 8) + (D 7 - D 2)) = 1) :
+    (D 0 + D 4) + (D 3 - D 8) = (π : ℂ) * Complex.I ∧
+    (D 0 + D 4) - (D 3 - D 8) + (D 7 - D 2) = 0 := by
+  have hu : D 3 + D 8 = ((3*π/5 : ℝ) : ℂ) * Complex.I := by push_cast; exact hU
+  have hv : D 4 - D 0 = ((π/5 : ℝ) : ℂ) * Complex.I := by push_cast; exact hV
+  have u := congrArg Complex.im hu
+  have v := congrArg Complex.im hv
+  simp only [Complex.add_im, Complex.sub_im, Complex.mul_I_im, Complex.ofReal_re] at u v
+  have b₃ := (abs_le.mp (h 3)).2
+  have b₄ := (abs_le.mp (h 4)).2
+  have b₈ := (abs_le.mp (h 8)).2
+  have hm : (D 0 + D 4) + (D 3 - D 8) = (π : ℂ) * Complex.I := by
+    refine halfturn ?_ ?_ he1 <;> simp only [Complex.add_im, Complex.sub_im] <;>
+      linarith only [h0,u,v,b₃,b₄,b₈,Real.pi_pos]
+  refine ⟨hm, noTurn ?_ ?_ he2⟩
+  · simp only [Complex.add_im, Complex.sub_im]
+    linarith only [h0,u,v,b₃,(abs_le.mp (h 7)).1,(abs_le.mp (h 2)).2,Real.pi_pos]
+  · have w := congrArg Complex.im hm
+    simp only [Complex.add_im, Complex.sub_im, Complex.mul_I_im, Complex.ofReal_re] at w
+    simp only [Complex.add_im, Complex.sub_im]
+    linarith only [w,v,b₄,(abs_le.mp (h 7)).2,(abs_le.mp (h 2)).1,Real.pi_pos]
+
+#print axioms quarter
+#print axioms phaseEq
+#print axioms halfturn
+#print axioms noTurn
+#print axioms r10Phases
+end BBP.Evaluations
+end
+
+-- GridPhases.lean
+/-! The four branch choices on the common grid of R10 and R11. -/
+noncomputable section
+namespace BBP.Evaluations
+open Real
+
+theorem D_bound (j : ℕ) : |(D j).im| ≤ π/2 := by
+  rw [D, Complex.sub_im]
+  obtain ⟨h₁,h₂⟩ := abs_le.mp (quarter (node_norm j))
+  obtain ⟨h₃,h₄⟩ := abs_le.mp (quarter (node_norm (19-j)))
+  exact abs_le.mpr ⟨by linarith, by linarith⟩
+
+theorem UV :
+    D 3 + D 8 = ((3 * π / 5 : ℝ) : ℂ) * Complex.I ∧
+    D 4 - D 0 = ((π / 5 : ℝ) : ℂ) * Complex.I := by
+  constructor
+  · refine phaseEq ?_ ?_ ?_
+    · rw [Complex.add_im]
+      obtain ⟨h₁,h₂⟩ := abs_le.mp (D_bound 3)
+      obtain ⟨h₃,h₄⟩ := abs_le.mp (D_bound 8)
+      exact abs_le.mpr ⟨by linarith,by linarith⟩
+    · rw [abs_of_pos (by positivity : (0:ℝ) < 3*π/5)]
+      linarith [Real.pi_pos]
+    · rw [expU, p, ← Complex.exp_natCast_mul]
+      push_cast
+      congr 1
+      ring
+  · refine phaseEq ?_ ?_ ?_
+    · rw [Complex.sub_im]
+      obtain ⟨h₁,h₂⟩ := abs_le.mp (D_bound 4)
+      obtain ⟨h₃,h₄⟩ := abs_le.mp (D_bound 0)
+      exact abs_le.mpr ⟨by linarith,by linarith⟩
+    · rw [abs_of_pos (by positivity : (0:ℝ) < π/5)]
+      linarith [Real.pi_pos]
+    · rw [expV, p, ← Complex.exp_natCast_mul]
+      push_cast
+      congr 1
+      ring
+
+theorem QT :
+    (D 0 + D 4) + (D 3 - D 8) = (π : ℂ) * Complex.I ∧
+    (D 0 + D 4) - (D 3 - D 8) + (D 7 - D 2) = 0 := by
+  have h := UV
+  push_cast at h
+  exact r10Phases D D_bound d0_nonneg h.1 h.2 expQT expQTZ
+
+#print axioms D_bound
+#print axioms UV
+#print axioms QT
+end BBP.Evaluations
+end
+
+-- GridSums.lean
+/-! Taylor sums and recurrences for the two length-twenty evaluations.
+The term with exponent zero vanishes by the power difference. -/
+noncomputable section
+namespace BBP.Evaluations
+open Real
+
+theorem diff_sum (j : ℕ) :
+    HasSum (fun n : ℕ => diff j n / (n:ℂ)) (D j) := by
+  have h := (Complex.hasSum_taylorSeries_neg_log (node_small (19-j))).sub
+    (Complex.hasSum_taylorSeries_neg_log (node_small j))
+  rw [show -Complex.log (1 - node (19-j)) - -Complex.log (1 - node j) = D j by
+      unfold D
+      ring] at h
+  refine h.congr_fun ?_
+  intro n
+  simp only [diff, sub_div]
+
+theorem b11_sum :
+    HasSum (fun n : ℕ => b11 n / (n:ℂ)) ((Real.tan (π/10) * π : ℝ) : ℂ) := by
+  have U := (diff_sum 3).add (diff_sum 8)
+  have V := (diff_sum 4).sub (diff_sum 0)
+  have h := UV
+  push_cast at h
+  rw [h.1] at U
+  rw [h.2] at V
+  rw [Complex.ofReal_mul, ← tangent]
+  refine ((U.mul_left (1-2*p^2+p^4-p^6)).add (V.mul_left (p^4+p^6))).congr_fun ?_
+  intro n
+  simp only [b11, add_div, sub_div, mul_div_assoc]
+
+theorem b10_sum :
+    HasSum (fun n : ℕ => b10 n / (n:ℂ)) ((Real.sqrt 5 * π : ℝ) : ℂ) := by
+  have Q := (diff_sum 0).add (diff_sum 4)
+  have T := (diff_sum 3).sub (diff_sum 8)
+  have Z := (diff_sum 7).sub (diff_sum 2)
+  have E := (Q.add T).neg
+  have F := ((Q.mul_left (6:ℂ)).sub (T.mul_left (4:ℂ))).add (Z.mul_left (5:ℂ))
+  have hf : 6*(D 0 + D 4) - 4*(D 3 - D 8) + 5*(D 7 - D 2) = (π:ℂ)*Complex.I := by
+    linear_combination QT.1 + 5 * QT.2
+  rw [QT.1, ← neg_mul] at E
+  rw [hf] at F
+  rw [Complex.ofReal_mul, ← golden]
+  refine ((E.mul_left (2*(p^3+p^7))).add (F.mul_left (p^5))).congr_fun ?_
+  intro n
+  simp only [b10, add_div, sub_div, mul_div_assoc, neg_div]
+
+theorem diff_period (j m : ℕ) :
+    diff j (m+20) = (-1024:ℂ)⁻¹ * diff j m := by
+  rw [diff,diff,pow_add,pow_add,node_pow,node_pow]
+  ring
+
+theorem b10_period : ∀ m : ℕ, 0 < m → b10 (m+20) = (-1024:ℂ)⁻¹ * b10 m := by
+  intro m _
+  simp only [b10, diff_period]
+  ring
+
+theorem b11_period : ∀ m : ℕ, 0 < m → b11 (m+20) = (-1024:ℂ)⁻¹ * b11 m := by
+  intro m _
+  simp only [b11, diff_period]
+  ring
+
+#print axioms diff_sum
+#print axioms b10_sum
+#print axioms b11_sum
+#print axioms diff_period
+#print axioms b10_period
+#print axioms b11_period
+end BBP.Evaluations
+end
+
+-- BBPRegroup.lean
+/-!
+# Combining residue classes
+
+Proposition 3 and the error bound (282). The ratio q is the inverse
+of the signed base. Offset N belongs to the preceding block. All sums are
+indexed by natural numbers, with the ungrouped term at zero defined by
+division by zero and hence equal to zero.
+-/
+
+noncomputable section
+namespace BBP.Regroup
+
+def block (N : ℕ) (q : ℂ) (A : ℕ → ℂ) (n : ℕ) : ℂ :=
+  q ^ n * ∑ r ∈ Finset.Icc 1 N, A r / ((N * n + r : ℕ) : ℂ)
+
+private theorem by_classes {N : ℕ} (hN : 0 < N) (f : ℕ → ℂ) (hf : f 0 = 0)
+    (h : ∀ r ∈ Finset.Icc 1 N, Summable (fun n : ℕ => f (N * n + r))) :
+    ∃ v : ℂ, HasSum f v ∧
+      HasSum (fun n : ℕ => ∑ r ∈ Finset.Icc 1 N, f (N * n + r)) v := by
+  let slot := fun m : ℕ => (m - 1) % N + 1
+  let col := fun r : ℕ => ∑' n : ℕ, f (N * n + r)
+  have hc (r : ℕ) (hr : r ∈ Finset.Icc 1 N) :
+      HasSum (fun m : ℕ => if slot m = r then f m else 0) (col r) := by
+    let g : ℕ → ℕ := fun n => N * n + r
+    have hg : Function.Injective g := by
+      intro i j h'
+      exact Nat.eq_of_mul_eq_mul_left hN (Nat.add_right_cancel h')
+    have hz : ∀ m ∉ Set.range g, (if slot m = r then f m else 0) = 0 := by
+      intro m hm
+      by_cases hm0 : m = 0
+      · simp [hm0, hf]
+      have he : slot m ≠ r := by
+        intro he
+        apply hm
+        refine ⟨(m - 1) / N, ?_⟩
+        have hdiv := Nat.mod_add_div (m - 1) N
+        unfold slot at he
+        change N * ((m - 1) / N) + r = m
+        omega
+      exact ite_eq_right he
+    apply (hg.hasSum_iff hz).mp
+    refine (h r hr).hasSum.congr_fun ?_
+    intro n
+    obtain ⟨hr₁,hr₂⟩ := Finset.mem_Icc.mp hr
+    have he : slot (N * n + r) = r := by
+      change (N * n + r - 1) % N + 1 = r
+      rw [show N * n + r - 1 = N * n + (r - 1) by omega]
+      simp [Nat.add_mod, Nat.mod_eq_of_lt (show r - 1 < N by omega), Nat.sub_add_cancel hr₁]
+    simp only [Function.comp_apply, g, he, ite_true]
+  refine ⟨∑ r ∈ Finset.Icc 1 N, col r, ?_, hasSum_sum (s := Finset.Icc 1 N)
+    (fun r hr => (h r hr).hasSum)⟩
+  refine (hasSum_sum (s := Finset.Icc 1 N) hc).congr_fun ?_
+  intro m
+  have hm : slot m ∈ Finset.Icc 1 N := by
+    have hmod := Nat.mod_lt (m - 1) hN
+    rw [Finset.mem_Icc]
+    unfold slot
+    omega
+  simp [hm]
+
+theorem iterated {N : ℕ} (b : ℕ → ℂ) (x ρ : ℂ)
+    (h : ∀ m : ℕ, 0 < m → b (m + N) = ρ * b m) {r : ℕ} (hr : 0 < r) (n : ℕ) :
+    b (N * n + r) * x ^ (N * n + r) = (ρ * x ^ N) ^ n * (b r * x ^ r) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [show N * (n + 1) + r = N * n + r + N by ring,
+      h (N * n + r) (by omega), pow_add, pow_succ]
+    calc
+      _ = (ρ * x ^ N) * (b (N * n + r) * x ^ (N * n + r)) := by ring
+      _ = _ := by rw [ih]; ring
+
+/-- Proposition 3. The convergence and equation remain valid for ratio zero. -/
+theorem combine {N : ℕ} (hN : 0 < N) (b : ℕ → ℂ) (x ρ : ℂ)
+    (h : ∀ m : ℕ, 0 < m → b (m + N) = ρ * b m) (hq : ‖ρ * x ^ N‖ < 1) :
+    Summable (fun m : ℕ => ‖b m * x ^ m / (m : ℂ)‖) ∧
+    Summable (fun n : ℕ => ‖block N (ρ * x ^ N) (fun r => b r * x ^ r) n‖) ∧
+    (∑' m : ℕ, b m * x ^ m / (m : ℂ)) =
+      ∑' n : ℕ, block N (ρ * x ^ N) (fun r => b r * x ^ r) n := by
+  let f := fun m : ℕ => b m * x ^ m / (m : ℂ)
+  have hc (r : ℕ) (hr : r ∈ Finset.Icc 1 N) :
+      Summable (fun n : ℕ => f (N * n + r)) := by
+    have hr₁ : 0 < r := (Finset.mem_Icc.mp hr).1
+    refine Summable.of_norm_bounded
+      ((summable_geometric_of_lt_one (norm_nonneg _) hq).mul_right ‖b r * x ^ r‖) ?_
+    intro n
+    unfold f
+    rw [iterated b x ρ h hr₁, norm_div, norm_mul, norm_pow]
+    refine div_le_self (by positivity) ?_
+    have hnr : (1 : ℝ) ≤ ((N * n + r : ℕ) : ℝ) := by
+      exact_mod_cast (show 1 ≤ N * n + r by omega)
+    have hcast (m : ℕ) : ‖(m : ℂ)‖ = (m : ℝ) := by simp
+    rw [hcast]
+    exact hnr
+  obtain ⟨v,hu,hv⟩ := by_classes hN f (by simp [f]) hc
+  have hb : HasSum (block N (ρ * x ^ N) (fun r => b r * x ^ r)) v := by
+    refine hv.congr_fun ?_
+    intro n
+    rw [block, Finset.mul_sum]
+    refine Finset.sum_congr rfl ?_
+    intro r hr
+    unfold f
+    rw [iterated b x ρ h (show 0 < r from (Finset.mem_Icc.mp hr).1)]
+    ring
+  exact ⟨hu.summable.norm, hb.summable.norm, hu.tsum_eq.trans hb.tsum_eq.symm⟩
+
+/-- Division by a nonzero common factor gives precisely the rational block. -/
+theorem normalize {N : ℕ} (hN : 0 < N) (b : ℕ → ℂ) (x ρ : ℂ)
+    (h : ∀ m : ℕ, 0 < m → b (m + N) = ρ * b m) (hq : ‖ρ * x ^ N‖ < 1)
+    (B : ℚ) (hB : ρ * x ^ N = (B : ℂ)⁻¹)
+    (a : ℂ) (ha : a ≠ 0) (C : ℕ → ℚ)
+    (hC : ∀ r ∈ Finset.Icc 1 N, b r * x ^ r = a * (C r : ℂ)) :
+    (∑' m : ℕ, b m * x ^ m / (m : ℂ)) / a =
+      ∑' n : ℕ, block N (B : ℂ)⁻¹ (fun r => (C r : ℂ)) n := by
+  rw [(combine hN b x ρ h hq).2.2, div_eq_iff ha, ← tsum_mul_right]
+  apply tsum_congr
+  intro n
+  rw [block, block, hB, mul_assoc, Finset.sum_mul]
+  apply congrArg (fun y : ℂ => ((B : ℂ)⁻¹) ^ n * y)
+  refine Finset.sum_congr rfl ?_
+  intro r hr
+  rw [hC r hr]
+  ring
+
+/-- The omitted blocks are majorised by a geometric series. The offset r₀
+can be any positive lower bound for the support. This gives (282) at q = B⁻¹. -/
+theorem tail_bound (N M : ℕ) (q : ℂ) (A : ℕ → ℂ) (hq : ‖q‖ < 1)
+    {r₀ : ℕ} (hr₀ : 0 < r₀)
+    (hs : ∀ r ∈ Finset.Icc 1 N, r < r₀ → A r = 0) :
+    ‖(∑' n : ℕ, block N q A n) - ∑ n ∈ Finset.range M, block N q A n‖ ≤
+      ‖q‖ ^ M * (∑ r ∈ Finset.Icc 1 N, ‖A r‖) /
+        (((N * M + r₀ : ℕ) : ℝ) * (1 - ‖q‖)) := by
+  let c := ‖q‖ ^ M * ((∑ r ∈ Finset.Icc 1 N, ‖A r‖) / ((N * M + r₀ : ℕ) : ℝ))
+  have hg := (hasSum_geometric_of_lt_one (norm_nonneg q) hq).mul_left c
+  have hle (n : ℕ) : ‖block N q A (n + M)‖ ≤ c * ‖q‖ ^ n := by
+    rw [block, norm_mul, norm_pow, pow_add]
+    calc
+      _ ≤ (‖q‖ ^ n * ‖q‖ ^ M) *
+          ((∑ r ∈ Finset.Icc 1 N, ‖A r‖) / ((N * M + r₀ : ℕ) : ℝ)) := by
+        refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+        refine (norm_sum_le _ _).trans ?_
+        rw [Finset.sum_div]
+        refine Finset.sum_le_sum ?_
+        intro r hr
+        by_cases h : r < r₀
+        · simp [hs r hr h]
+        rw [norm_div, Complex.norm_natCast]
+        refine div_le_div_of_nonneg_left (norm_nonneg _) (by positivity) ?_
+        exact_mod_cast Nat.add_le_add (Nat.mul_le_mul_left N (show M ≤ n + M by omega))
+          (show r₀ ≤ r by omega)
+      _ = _ := by unfold c; ring
+  have ht : Summable (fun n : ℕ => block N q A (n + M)) :=
+    Summable.of_norm_bounded hg.summable hle
+  have hf : Summable (block N q A) := (summable_nat_add_iff M).mp ht
+  rw [← hf.sum_add_tsum_nat_add M, add_sub_cancel_left]
+  calc
+    _ ≤ ∑' n : ℕ, ‖block N q A (n + M)‖ := norm_tsum_le_tsum_norm ht.norm
+    _ ≤ ∑' n : ℕ, c * ‖q‖ ^ n := ht.norm.tsum_le_tsum hle hg.summable
+    _ = c * (1 - ‖q‖)⁻¹ := hg.tsum_eq
+    _ = _ := by unfold c; simp only [div_eq_mul_inv, mul_inv_rev]; ring
+
+#print axioms iterated
+#print axioms combine
+#print axioms normalize
+#print axioms tail_bound
+
+end BBP.Regroup
+
+-- GridRegroup.lean
+/-! The length-twenty grid has signed ratio −1/1024.  Its Taylor
+coefficients already contain the rational prefactor of each row. -/
+noncomputable section
+namespace BBP.Evaluations
+
+theorem regroup20 (b : ℕ → ℂ) (A : ℕ → ℚ) (y : ℝ)
+    (hs : HasSum (fun n : ℕ => b n / (n:ℂ)) (y:ℂ))
+    (hp : ∀ m : ℕ, 0 < m → b (m+20) = (-1024:ℂ)⁻¹ * b m)
+    (hc : ∀ r ∈ Finset.Icc 1 20, b r = (A r : ℂ)) :
+    HasSum (BBP.Transform.term 1 (-1024) 20 A) y := by
+  have hq : ‖(-1024 : ℂ)⁻¹ * (1 : ℂ)^20‖ < 1 := by
+    rw [one_pow, mul_one, norm_inv, norm_neg,
+      show (1024 : ℂ) = ((1024 : ℕ) : ℂ) by norm_num, Complex.norm_natCast]
+    norm_num
+  obtain ⟨_, hnorm, heq⟩ :=
+    BBP.Regroup.combine (N := 20) (by decide) b 1 (-1024 : ℂ)⁻¹ hp hq
+  simp only [one_pow, mul_one] at hnorm heq
+  have hsum : Summable (BBP.Regroup.block 20 (-1024 : ℂ)⁻¹ b) :=
+    Summable.of_norm_bounded hnorm (fun _ => le_rfl)
+  apply Complex.hasSum_ofReal.mp
+  rw [← hs.tsum_eq, heq]
+  refine hsum.hasSum.congr_fun ?_
+  intro n
+  have hr : (∑ r ∈ Finset.Icc 1 20, b r / ((20*n+r : ℕ) : ℂ)) =
+      ∑ r ∈ Finset.Icc 1 20, (A r : ℂ) / ((20*n+r : ℕ) : ℂ) := by
+    refine Finset.sum_congr rfl ?_
+    intro r hr
+    rw [hc r hr]
+  rw [BBP.Regroup.block, hr]
+  simp [BBP.Transform.term, Complex.ofReal_sum]
+
+#print axioms regroup20
+end BBP.Evaluations
+end
+
+-- R12.lean
+/-! The second tangent at the signed length-twenty grid. -/
+noncomputable section
+namespace BBP.Evaluations
+open Real
+
+def b12 (n : ℕ) : ℂ :=
+  (-2+4*p^2-3*p^4+p^6)*(diff 3 n+diff 8 n) +
+  (1-2*p^2-p^4-3*p^6)*(diff 4 n-diff 0 n)
+
+theorem b12_sum :
+    HasSum (fun n : ℕ => b12 n / (n:ℂ)) ((Real.tan (π/5) * π : ℝ) : ℂ) := by
+  have U := (diff_sum 3).add (diff_sum 8)
+  have V := (diff_sum 4).sub (diff_sum 0)
+  have h := UV
+  push_cast at h
+  rw [h.1] at U
+  rw [h.2] at V
+  rw [Complex.ofReal_mul, ← tangent12]
+  refine ((U.mul_left (-2+4*p^2-3*p^4+p^6)).add
+    (V.mul_left (1-2*p^2-p^4-3*p^6))).congr_fun ?_
+  intro n
+  simp only [b12, add_div, sub_div, mul_div_assoc]
+
+theorem b12_period : ∀ m : ℕ, 0 < m → b12 (m+20) = (-1024:ℂ)⁻¹ * b12 m := by
+  intro m _
+  simp only [b12, diff_period]
+  ring
+
+def A12 (j : ℕ) : ℚ := (5/512) * match j with
+  | 1 => 512
+  | 3 => -512
+  | 4 => -256
+  | 7 => -128
+  | 8 => -128
+  | 9 => -32
+  | 11 => -16
+  | 12 => -32
+  | 13 => -16
+  | 16 => -4
+  | 17 => -4
+  | 19 => 1
+  | _ => 0
+
+set_option maxHeartbeats 2400000
+
+private theorem c12_1 : b12 1 = (A12 1 : ℂ) := by
+  simp only [b12, diff, pow20]
+  norm_num [cyc20, radius20, A12]
+  linear_combination ((- p^12 + 3*p^11 + 5*p^10 + 3*p^9 + 3*p^8 + 5*p^7 - 5*p^6 - 3*p^4 - 3*p^3 - 9*p^2 + 2*p - 10)/2) * p8
+
+private theorem c12_2 : b12 2 = (A12 2 : ℂ) := by
+  simp only [b12, diff, pow20]
+  norm_num [cyc20, radius20, A12]
+  right
+  ring
+
+private theorem c12_3 : b12 3 = (A12 3 : ℂ) := by
+  simp only [b12, diff, pow20]
+  norm_num [cyc20, radius20, A12]
+  linear_combination ((- 3*p^22 + p^21 - 5*p^20 + p^19 - p^18 + 17*p^17 - 4*p^16 + 25*p^15 - 3*p^14 + 3*p^13 - 23*p^12 + 6*p^11 - 35*p^10 + 3*p^9 - 3*p^8 - 13*p^7 - 4*p^6 - 5*p^5 - p^4 + p^3 + 42*p^2 + p + 40)/8) * p8
+
+private theorem c12_4 : b12 4 = (A12 4 : ℂ) := by
+  simp only [b12, diff, pow20]
+  norm_num [cyc20, radius20, A12]
+  linear_combination ((3*p^6 + 3*p^4 + 4*p^2 + 5)/2) * p8
+
+private theorem c12_5 : b12 5 = (A12 5 : ℂ) := by
+  simp only [b12, diff, pow20]
+  norm_num [cyc20, radius20, A12]
+
+private theorem c12_6 : b12 6 = (A12 6 : ℂ) := by
+  simp only [b12, diff, pow20]
+  norm_num [cyc20, radius20, A12]
+  right
+  ring
+
+private theorem c12_7 : b12 7 = (A12 7 : ℂ) := by
+  simp only [b12, diff, pow20]
+  norm_num [cyc20, radius20, A12]
+  linear_combination ((- 3*p^22 + p^21 - 5*p^20 + p^19 - p^18 + 17*p^17 - 4*p^16 + 25*p^15 - 3*p^14 + 3*p^13 - 23*p^12 + 6*p^11 - 35*p^10 + 3*p^9 - 3*p^8 - 13*p^7 - 4*p^6 - 5*p^5 - p^4 + p^3 + 42*p^2 + p + 40)/32) * p8
+
+private theorem c12_8 : b12 8 = (A12 8 : ℂ) := by
+  simp only [b12, diff, pow20]
+  norm_num [cyc20, radius20, A12]
+  linear_combination ((p^6 + p^4 + 8*p^2 + 10)/8) * p8
+
+private theorem c12_9 : b12 9 = (A12 9 : ℂ) := by
+  simp only [b12, diff, pow20]
+  norm_num [cyc20, radius20, A12]
+  linear_combination ((p^12 - 3*p^11 - 5*p^10 - 3*p^9 - 3*p^8 - 5*p^7 + 5*p^6 + 3*p^4 + 3*p^3 + 9*p^2 - 2*p + 10)/32) * p8
+
+private theorem c12_10 : b12 10 = (A12 10 : ℂ) := by
+  simp only [b12, diff, pow20]
+  norm_num [cyc20, radius20, A12]
+
+private theorem c12_11 : b12 11 = (A12 11 : ℂ) := by
+  simp only [b12, diff, pow20]
+  norm_num [cyc20, radius20, A12]
+  linear_combination ((p^22 + 3*p^21 - 5*p^20 + 3*p^19 - 3*p^18 + p^17 - 7*p^16 + 20*p^15 - 9*p^14 + 9*p^13 - 4*p^12 + 3*p^11 - 25*p^10 + 9*p^9 - 9*p^8 - 9*p^7 + 3*p^6 - 3*p^4 + 3*p^3 + 21*p^2 - 2*p + 20)/128) * p8
+
+private theorem c12_12 : b12 12 = (A12 12 : ℂ) := by
+  simp only [b12, diff, pow20]
+  norm_num [cyc20, radius20, A12]
+  linear_combination ((p^6 + p^4 + 8*p^2 + 10)/32) * p8
+
+private theorem c12_13 : b12 13 = (A12 13 : ℂ) := by
+  simp only [b12, diff, pow20]
+  norm_num [cyc20, radius20, A12]
+  linear_combination ((- 3*p^12 - p^11 - 5*p^10 - p^9 - p^8 - 5*p^7 - 5*p^5 + p^4 + p^3 + 18*p^2 + p + 20)/128) * p8
+
+private theorem c12_14 : b12 14 = (A12 14 : ℂ) := by
+  simp only [b12, diff, pow20]
+  norm_num [cyc20, radius20, A12]
+  right
+  ring
+
+private theorem c12_15 : b12 15 = (A12 15 : ℂ) := by
+  simp only [b12, diff, pow20]
+  norm_num [cyc20, radius20, A12]
+  right
+  ring
+
+private theorem c12_16 : b12 16 = (A12 16 : ℂ) := by
+  simp only [b12, diff, pow20]
+  norm_num [cyc20, radius20, A12]
+  linear_combination ((3*p^6 + 3*p^4 + 4*p^2 + 5)/128) * p8
+
+private theorem c12_17 : b12 17 = (A12 17 : ℂ) := by
+  simp only [b12, diff, pow20]
+  norm_num [cyc20, radius20, A12]
+  linear_combination ((- 3*p^12 - p^11 - 5*p^10 - p^9 - p^8 - 5*p^7 - 5*p^5 + p^4 + p^3 + 18*p^2 + p + 20)/512) * p8
+
+private theorem c12_18 : b12 18 = (A12 18 : ℂ) := by
+  simp only [b12, diff, pow20]
+  norm_num [cyc20, radius20, A12]
+  right
+  ring
+
+private theorem c12_19 : b12 19 = (A12 19 : ℂ) := by
+  simp only [b12, diff, pow20]
+  norm_num [cyc20, radius20, A12]
+  linear_combination ((- p^22 - 3*p^21 + 5*p^20 - 3*p^19 + 3*p^18 - p^17 + 7*p^16 - 20*p^15 + 9*p^14 - 9*p^13 + 4*p^12 - 3*p^11 + 25*p^10 - 9*p^9 + 9*p^8 + 9*p^7 - 3*p^6 + 3*p^4 - 3*p^3 - 21*p^2 + 2*p - 20)/2048) * p8
+
+private theorem c12_20 : b12 20 = (A12 20 : ℂ) := by
+  simp only [b12, diff, pow20]
+  norm_num [cyc20, radius20, A12]
+
+theorem coeff12 : ∀ r ∈ Finset.Icc 1 20, b12 r = (A12 r : ℂ) := by
+  intro r hr
+  obtain ⟨h₁,h₂⟩ := Finset.mem_Icc.mp hr
+  interval_cases r
+  · exact c12_1
+  · exact c12_2
+  · exact c12_3
+  · exact c12_4
+  · exact c12_5
+  · exact c12_6
+  · exact c12_7
+  · exact c12_8
+  · exact c12_9
+  · exact c12_10
+  · exact c12_11
+  · exact c12_12
+  · exact c12_13
+  · exact c12_14
+  · exact c12_15
+  · exact c12_16
+  · exact c12_17
+  · exact c12_18
+  · exact c12_19
+  · exact c12_20
+
+theorem r12 : HasSum (BBP.Transform.term 1 (-1024) 20 A12) (Real.tan (π/5) * π) :=
+  regroup20 b12 A12 _ b12_sum b12_period coeff12
+
+#print axioms coeff12
+#print axioms r12
+end BBP.Evaluations
+end
+
+-- CubePhase.lean
+/-! The three branch choices for the cubic projection for R22. -/
+noncomputable section
+namespace BBP.Evaluations.Cube
+open Real
+open scoped ComplexConjugate
+
+def w : ℂ := ⟨-1/2, Real.sqrt 3/2⟩
+def H (x : ℂ) : ℂ :=
+  Complex.log (1-(1-Complex.I)*x^2) - Complex.log (1-(1+Complex.I)*x^2)
+def J (x : ℂ) : ℂ :=
+  Complex.log (1-(-(1+Complex.I)*x/2)) - Complex.log (1-(-(1-Complex.I)*x/2))
+def F (x : ℂ) : ℂ := 2*H x + J x
+
+private theorem cuW2 : w^2 = (⟨-1/2,-Real.sqrt 3/2⟩ : ℂ) := by
+  have hr := Real.sq_sqrt (show (0:ℝ) ≤ 3 by norm_num)
+  rw [pow_two]
+  apply Complex.ext <;> norm_num [w, Complex.mul_re, Complex.mul_im] <;> nlinarith
+
+theorem w2 : w^2 = conj w := by
+  rw [cuW2]
+  apply Complex.ext <;> norm_num [w]
+  ring
+
+theorem wsum : 1 + w + w^2 = 0 := by
+  rw [cuW2]
+  apply Complex.ext <;> norm_num [w]
+  ring
+
+theorem w3 : w^3 = 1 := by
+  linear_combination (w-1)*wsum
+
+theorem wnorm : ‖w‖ = 1 :=
+  Complex.norm_eq_one_of_pow_eq_one w3 (by decide)
+
+private theorem cuW4 : (w^2)^2 = w := by
+  rw [← pow_mul, show 2 * 2 = 3 + 1 by decide, pow_succ, w3, one_mul]
+
+theorem cubeNorms (x : ℂ) (h3 : x^3 = 1/2) :
+    ‖(1-Complex.I)*x^2‖ < 1 ∧ ‖(1+Complex.I)*x^2‖ < 1 ∧
+    ‖-(1+Complex.I)*x/2‖ < 1 ∧ ‖-(1-Complex.I)*x/2‖ < 1 := by
+  have hq : ‖x‖^3 = 1/2 := by rw [← norm_pow,h3]; norm_num
+  have ht : ‖x‖ < 1 := by
+    by_contra! h
+    have : 1 ≤ ‖x‖^3 := one_le_pow₀ h
+    linarith
+  have hs (a : ℂ) (ha : ‖a‖^2 = 2) :
+      ‖a*x^2‖ < 1 ∧ ‖-a*x/2‖ < 1 := by
+    have h₁ : ‖a*x^2‖^2 = ‖x‖ := by
+      rw [norm_mul, norm_pow, mul_pow, ha]
+      linear_combination 2*‖x‖*hq
+    have h₂ : ‖-a*x/2‖^2 = ‖x‖^2/2 := by
+      rw [norm_div,norm_mul,norm_neg,div_pow,mul_pow,ha]
+      norm_num
+      ring
+    constructor <;> nlinarith [norm_nonneg x]
+  have hp := hs (1+Complex.I) (by rw [Complex.sq_norm,Complex.normSq_apply]; norm_num)
+  have hm := hs (1-Complex.I) (by rw [Complex.sq_norm,Complex.normSq_apply]; norm_num)
+  exact ⟨hm.1,hp.1,hp.2,hm.2⟩
+
+private def cuA (x : ℂ) := (1-Complex.I)*x^2
+private def cuB (x : ℂ) := (1+Complex.I)*x^2
+private def cuC (x : ℂ) := -(1+Complex.I)*x/2
+private def cuD (x : ℂ) := -(1-Complex.I)*x/2
+
+private theorem cuProd (x i : ℂ) (h3 : x^3 = 1/2) (hi : i^2 = -1) :
+    (1-(1-i)*x^2)^2 * (1-(-(1+i)*x/2)) = (1-i)*x*(1-3*x)/2 := by
+  linear_combination
+    ((1-i)^2*(1+i)/2*x^2 + (1-i)^2*x - (1-i^2))*h3 +
+    (-(1-i)*x^2/4 + x/2 + 1/2)*hi
+
+private theorem cuRight {z : ℂ} (hz : ‖z‖ < 1) : 0 < (1-z).re := by
+  rw [Complex.sub_re,Complex.one_re]
+  exact sub_pos.mpr ((Complex.re_le_norm _).trans_lt hz)
+
+private theorem cuExp (x : ℂ) (hx : x^3 = 1/2) : Complex.exp (F x) = -Complex.I := by
+  have nz (z : ℂ) (hz : ‖z‖ < 1) : 1-z ≠ 0 := by
+    intro e
+    have h := cuRight hz
+    rw [e,Complex.zero_re] at h
+    exact lt_irrefl _ h
+  obtain ⟨ha,hb,hc,hd⟩ := cubeNorms x hx
+  have hneg := cuProd x (-Complex.I) hx (by rw [neg_sq,Complex.I_sq])
+  rw [sub_neg_eq_add, show 1 + -Complex.I = 1 - Complex.I by ring] at hneg
+  rw [F,two_mul,Complex.exp_add,Complex.exp_add,H,J,Complex.exp_sub,Complex.exp_sub,
+    Complex.exp_log (nz _ ha),Complex.exp_log (nz _ hb),Complex.exp_log (nz _ hc),
+    Complex.exp_log (nz _ hd),← pow_two, div_pow,div_mul_div_comm,
+    div_eq_iff (mul_ne_zero (pow_ne_zero _ (nz _ hb)) (nz _ hd)),
+    cuProd x Complex.I hx Complex.I_sq, hneg]
+  linear_combination (x*(1-3*x)/2) * Complex.I_sq
+
+private theorem cuLift {x : ℂ} {q : ℝ}
+    (h₁ : q - 2*π < x.im) (h₂ : x.im < q + 2*π)
+    (he : Complex.exp x = Complex.exp ((q : ℂ) * Complex.I)) :
+    x = (q : ℂ) * Complex.I := by
+  obtain ⟨n,hn⟩ := Complex.exp_eq_exp_iff_exists_int.mp he
+  have hi := congrArg Complex.im hn
+  simp [Complex.mul_im, Complex.mul_re] at hi
+  rcases lt_trichotomy n 0 with h | h | h
+  · have hl : (n : ℝ) ≤ -1 := by exact_mod_cast (show n ≤ -1 by omega)
+    exfalso
+    linarith only [hi,h₁,mul_le_mul_of_nonneg_right hl Real.pi_pos.le]
+  · simpa [h] using hn
+  · have hl : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast (show 1 ≤ n by omega)
+    exfalso
+    linarith only [hi,h₂,mul_le_mul_of_nonneg_right hl Real.pi_pos.le]
+
+private theorem cuArg {z : ℂ} (hz : ‖z‖ < 1) :
+    |(1-z).arg| < π/2 :=
+  Complex.abs_arg_lt_pi_div_two_iff.mpr (Or.inl (cuRight hz))
+
+private theorem cuPair {a b : ℂ} (ha : ‖a‖ < 1) (hb : ‖b‖ < 1)
+    (hs : (a.im < 0 ∧ b.im < 0) ∨ (0 < a.im ∧ 0 < b.im)) :
+    |(Complex.log (1-a) - Complex.log (1-b)).im| < π/2 := by
+  obtain ⟨ha₁,ha₂⟩ := abs_lt.mp (cuArg ha)
+  obtain ⟨hb₁,hb₂⟩ := abs_lt.mp (cuArg hb)
+  rw [Complex.sub_im,Complex.log_im,Complex.log_im]
+  rcases hs with ⟨h₁,h₂⟩ | ⟨h₁,h₂⟩
+  · have a₁ : 0 ≤ (1-a).arg := Complex.arg_nonneg_iff.mpr (by simpa using h₁.le)
+    have a₂ : 0 ≤ (1-b).arg := Complex.arg_nonneg_iff.mpr (by simpa using h₂.le)
+    exact abs_lt.mpr ⟨by linarith,by linarith⟩
+  · have a₁ : (1-a).arg < 0 := Complex.arg_neg_iff.mpr (by simpa using h₁)
+    have a₂ : (1-b).arg < 0 := Complex.arg_neg_iff.mpr (by simpa using h₂)
+    exact abs_lt.mpr ⟨by linarith,by linarith⟩
+
+private theorem cuRotated {x : ℂ} (hx : x^3 = 1/2)
+    (h₁ : ((cuA x).im < 0 ∧ (cuB x).im < 0) ∨ (0 < (cuA x).im ∧ 0 < (cuB x).im))
+    (h₂ : ((cuC x).im < 0 ∧ (cuD x).im < 0) ∨ (0 < (cuC x).im ∧ 0 < (cuD x).im)) :
+    F x = ((-π/2 : ℝ) : ℂ)*Complex.I := by
+  obtain ⟨ha,hb,hc,hd⟩ := cubeNorms x hx
+  have hH : |(H x).im| < π/2 := cuPair ha hb h₁
+  have hJ : |(J x).im| < π/2 := cuPair hc hd h₂
+  obtain ⟨hu,hv⟩ := abs_lt.mp hH
+  obtain ⟨hp,hq⟩ := abs_lt.mp hJ
+  refine cuLift ?_ ?_ ?_
+  · rw [F,two_mul (H _),Complex.add_im,Complex.add_im]; linarith [Real.pi_pos]
+  · rw [F,two_mul (H _),Complex.add_im,Complex.add_im]; linarith
+  · rw [cuExp x hx,show ((-π/2 : ℝ) : ℂ)*Complex.I =
+        (π:ℂ)/2*Complex.I - (π:ℂ)*Complex.I by push_cast; ring,
+      Complex.exp_sub,Complex.exp_pi_div_two_mul_I,Complex.exp_pi_mul_I]
+    ring
+
+private theorem cuCentral {q : ℝ} (hq : 0 < q) (hx : (q:ℂ)^3 = 1/2) :
+    F q = ((3*π/2 : ℝ) : ℂ)*Complex.I := by
+  obtain ⟨ha,hb,hc,hd⟩ := cubeNorms q hx
+  have hpair (a b : ℂ) (ha' : ‖a‖ < 1) (hb' : ‖b‖ < 1)
+      (hu : a.im < 0) (hv : 0 < b.im) :
+      0 ≤ (Complex.log (1-a) - Complex.log (1-b)).im ∧
+      (Complex.log (1-a) - Complex.log (1-b)).im < π := by
+    have h₁ : 0 ≤ (1-a).arg := Complex.arg_nonneg_iff.mpr (by simpa using hu.le)
+    have h₂ : (1-b).arg < 0 := Complex.arg_neg_iff.mpr (by simpa using hv)
+    rw [Complex.sub_im,Complex.log_im,Complex.log_im]
+    exact ⟨by linarith, by linarith [(abs_lt.mp (cuArg ha')).2,(abs_lt.mp (cuArg hb')).1]⟩
+  have hH : 0 ≤ (H q).im ∧ (H q).im < π := by
+    refine hpair _ _ ha hb ?_ ?_ <;> rw [← Complex.ofReal_pow] <;>
+      simp only [Complex.mul_im,Complex.add_re,Complex.add_im,Complex.sub_re,
+        Complex.sub_im,Complex.ofReal_re,Complex.ofReal_im,Complex.one_re,
+        Complex.one_im,Complex.I_re,Complex.I_im] <;> nlinarith
+  have hJ : 0 ≤ (J q).im ∧ (J q).im < π := by
+    refine hpair _ _ hc hd ?_ ?_ <;>
+      norm_num [Complex.mul_im,Complex.div_im,Complex.normSq_apply] <;> linarith
+  refine cuLift ?_ ?_ ?_
+  · rw [F,two_mul (H _),Complex.add_im,Complex.add_im]; linarith [hH.1,hJ.1,Real.pi_pos]
+  · rw [F,two_mul (H _),Complex.add_im,Complex.add_im]; linarith [hH.2,hJ.2,Real.pi_pos]
+  · rw [cuExp q hx,show ((3*π/2 : ℝ) : ℂ)*Complex.I =
+        (π:ℂ)/2*Complex.I + (π:ℂ)*Complex.I by push_cast; ring,
+      Complex.exp_add,Complex.exp_pi_div_two_mul_I,Complex.exp_pi_mul_I]
+    simp
+
+set_option maxHeartbeats 900000 in
+theorem phase (q : ℝ) (hq : 0 < q) (h3 : q^3 = 1/2) :
+    F q + w * F (q*w) + w^2 * F (q*w^2) = 2*(π:ℂ)*Complex.I := by
+  have hr : 1 < Real.sqrt 3 := by
+    nlinarith [Real.sq_sqrt (show (0:ℝ) ≤ 3 by norm_num),Real.sqrt_nonneg 3]
+  have hq' : (q:ℂ)^3 = 1/2 := by rw [← Complex.ofReal_pow, h3]; norm_num
+  have hp := mul_lt_mul_of_pos_left hr hq
+  have hs := mul_lt_mul_of_pos_left hr (sq_pos_of_pos hq)
+  have hw : F (q*w) = ((-π/2 : ℝ) : ℂ)*Complex.I := by
+    refine cuRotated (by rw [mul_pow,hq',w3,mul_one]) (Or.inl ⟨?_,?_⟩) (Or.inl ⟨?_,?_⟩)
+    · rw [cuA,mul_pow,cuW2,← Complex.ofReal_pow]
+      simp only [Complex.mul_re,Complex.mul_im,Complex.sub_re,Complex.sub_im,
+        Complex.ofReal_re,Complex.ofReal_im,
+        Complex.one_re,Complex.one_im,Complex.I_re,Complex.I_im]
+      nlinarith
+    · rw [cuB,mul_pow,cuW2,← Complex.ofReal_pow]
+      simp only [Complex.mul_re,Complex.mul_im,Complex.add_re,Complex.add_im,
+        Complex.ofReal_re,Complex.ofReal_im,
+        Complex.one_re,Complex.one_im,Complex.I_re,Complex.I_im]
+      nlinarith
+    · norm_num [cuC,w,Complex.mul_re,Complex.mul_im,Complex.div_im,Complex.normSq_apply]
+      nlinarith
+    · norm_num [cuD,w,Complex.mul_re,Complex.mul_im,Complex.div_im,Complex.normSq_apply]
+      nlinarith
+  have hv : F (q*w^2) = ((-π/2 : ℝ) : ℂ)*Complex.I := by
+    have hpw : (w^2)^3 = 1 := by rw [← pow_mul, Nat.mul_comm, pow_mul,w3,one_pow]
+    refine cuRotated (by rw [mul_pow,hq',hpw,mul_one]) (Or.inr ⟨?_,?_⟩) (Or.inr ⟨?_,?_⟩)
+    · rw [cuA,mul_pow,cuW4,← Complex.ofReal_pow]
+      simp only [w,Complex.mul_re,Complex.mul_im,Complex.sub_re,Complex.sub_im,
+        Complex.ofReal_re,Complex.ofReal_im,
+        Complex.one_re,Complex.one_im,Complex.I_re,Complex.I_im]
+      nlinarith
+    · rw [cuB,mul_pow,cuW4,← Complex.ofReal_pow]
+      simp only [w,Complex.mul_re,Complex.mul_im,Complex.add_re,Complex.add_im,
+        Complex.ofReal_re,Complex.ofReal_im,
+        Complex.one_re,Complex.one_im,Complex.I_re,Complex.I_im]
+      nlinarith
+    · rw [cuC,cuW2]
+      norm_num [Complex.mul_re,Complex.mul_im,Complex.div_im,Complex.normSq_apply]
+      nlinarith
+    · rw [cuD,cuW2]
+      norm_num [Complex.mul_re,Complex.mul_im,Complex.div_im,Complex.normSq_apply]
+      nlinarith
+  rw [cuCentral hq hq',hw,hv]
+  push_cast
+  linear_combination (-(π:ℂ)/2*Complex.I)*wsum
+
+#print axioms wsum
+#print axioms w3
+#print axioms wnorm
+#print axioms cubeNorms
+#print axioms phase
+end BBP.Evaluations.Cube
+end
+
+-- CubeSeq.lean
+/-! The two logarithmic differences in the length-sixty evaluation.
+The cubic character selects exponents 1 modulo 3 in the first series
+and exponents 2 modulo 3 in the second. -/
+noncomputable section
+namespace BBP.Evaluations.Cube
+
+def a (q : ℝ) (m : ℕ) : ℝ :=
+  if m%3 = 1 then
+    (3/q^2)*(((1+Complex.I)*(q:ℂ)^2)^m - ((1-Complex.I)*(q:ℂ)^2)^m).im
+  else 0
+
+def b (q : ℝ) (m : ℕ) : ℝ :=
+  if m%3 = 2 then
+    (3/(2*q^2))*((-(1-Complex.I)*(q:ℂ)/2)^m - (-(1+Complex.I)*(q:ℂ)/2)^m).im
+  else 0
+
+end BBP.Evaluations.Cube
+end
+
+-- CubeProject.lean
+/-! Projection of the logarithms to two real series. -/
+noncomputable section
+namespace BBP.Evaluations.Cube
+
+private lemma selector (m : ℕ) :
+    1 + w^2 * w^m + w * (w^2)^m = if m%3 = 1 then 3 else 0 := by
+  have hm : w^m = w^(m%3) := by
+    conv_lhs => rw [← Nat.mod_add_div m 3, pow_add, pow_mul, w3, one_pow, mul_one]
+  rw [← pow_mul w 2 m, Nat.mul_comm 2 m, pow_mul, hm]
+  have hs : m%3 = 0 ∨ m%3 = 1 ∨ m%3 = 2 := by omega
+  rcases hs with h | h | h
+  · norm_num [h]
+    linear_combination wsum
+  · norm_num [h]
+    linear_combination 2*w3
+  · norm_num [h]
+    linear_combination wsum + (w+w^2)*w3
+
+private def projected (k : ℕ) (z : ℂ) : ℂ :=
+  -Complex.log (1-z) + w^2 * (-Complex.log (1-z*w^k)) +
+    w * (-Complex.log (1-z*(w^2)^k))
+
+private lemma projectedSum (k : ℕ) (hk : ∀ m : ℕ, (k*m)%3 = 1 ↔ m%3 = k)
+    (z : ℂ) (hz : ‖z‖ < 1) :
+    HasSum (fun m : ℕ => (if m%3 = k then 3*z^m else 0)/(m:ℂ)) (projected k z) := by
+  have hu : ‖z*w^k‖ < 1 := by simpa only [norm_mul,norm_pow,wnorm,one_pow,mul_one] using hz
+  have hv : ‖z*(w^2)^k‖ < 1 := by
+    simpa only [norm_mul,norm_pow,wnorm,one_pow,mul_one] using hz
+  have h := ((Complex.hasSum_taylorSeries_neg_log hz).add
+    ((Complex.hasSum_taylorSeries_neg_log hu).mul_left (w^2))).add
+      ((Complex.hasSum_taylorSeries_neg_log hv).mul_left w)
+  refine h.congr_fun ?_
+  intro m
+  simp only [mul_pow, ← mul_div_assoc, ← add_div]
+  have e : z^m + w^2 * (z^m * (w^k)^m) + w * (z^m * ((w^2)^k)^m) =
+      (1 + w^2 * (w^k)^m + w * ((w^2)^k)^m) * z^m := by ring
+  rw [e, ← pow_mul w k m, ← pow_mul (w^2) k m, selector]
+  simp only [hk m]
+  by_cases hm : m%3 = k <;> simp [hm]
+
+private lemma realDifference (k : ℕ) (hk : ∀ m : ℕ, (k*m)%3 = 1 ↔ m%3 = k)
+    (x y : ℂ) (hx : ‖x‖ < 1) (hy : ‖y‖ < 1) (c : ℝ) :
+    HasSum (fun m : ℕ => (if m%3 = k then 3/c * (x^m-y^m).im else 0)/(m:ℝ))
+      ((projected k x - projected k y).im / c) := by
+  have t := ((projectedSum k hk x hx).sub (projectedSum k hk y hy)).map
+    Complex.imCLM Complex.imCLM.continuous
+  rw [Complex.imCLM_apply] at t
+  rw [div_eq_mul_inv (projected k x - projected k y).im, mul_comm _ c⁻¹]
+  refine (t.mul_left c⁻¹).congr_fun ?_
+  intro m
+  have hd (v : ℂ) : (v/(m:ℂ)).im = v.im/(m:ℝ) := by
+    rw [show (m:ℂ) = ((m:ℝ):ℂ) by simp]
+    simp only [div_eq_mul_inv, ← Complex.ofReal_inv, Complex.mul_im,
+      Complex.ofReal_re, Complex.ofReal_im, mul_zero, zero_add]
+  simp only [Function.comp_apply, Complex.imCLM_apply, ← sub_div, hd]
+  by_cases hm : m%3 = k
+  · norm_num [hm, Complex.mul_im]
+    ring
+  · simp [hm]
+
+theorem project (q : ℝ) (hq : 0<q) (h3 : q^3 = 1/2) :
+    ∃ y z : ℝ, HasSum (fun m : ℕ => a q m / (m:ℝ)) y ∧
+      HasSum (fun m : ℕ => b q m / (m:ℝ)) z ∧ y+z = (q^2)⁻¹*Real.pi := by
+  have hc : (q:ℂ)^3 = 1/2 := by rw [← Complex.ofReal_pow, h3]; norm_num
+  obtain ⟨hm,hp,hj,hk⟩ := cubeNorms _ hc
+  let X := projected 1 ((1+Complex.I)*(q:ℂ)^2) - projected 1 ((1-Complex.I)*(q:ℂ)^2)
+  let Y := projected 2 (-(1-Complex.I)*(q:ℂ)/2) - projected 2 (-(1+Complex.I)*(q:ℂ)/2)
+  refine ⟨X.im/q^2,Y.im/(2*q^2),realDifference 1 (by intro m; omega) _ _ hp hm (q^2),
+    realDifference 2 (by intro m; omega) _ _ hk hj (2*q^2),?_⟩
+  have ex : X = H q + w * H (q*w) + w^2 * H (q*w^2) := by
+    unfold X projected H
+    simp only [pow_one, mul_pow, ← mul_assoc,
+      show (w^2)^2 = w by rw [← pow_mul, show 2*2 = 3+1 by decide, pow_succ, w3, one_mul]]
+    ring
+  have ey : Y = J q + w * J (q*w) + w^2 * J (q*w^2) := by
+    have rot (u v : ℂ) : u*(q:ℂ)/2*v = u*((q:ℂ)*v)/2 := by ring
+    unfold Y projected J
+    simp only [show (w^2)^2 = w by rw [← pow_mul, show 2*2 = 3+1 by decide, pow_succ, w3, one_mul], rot]
+    ring
+  have he : 2*X + Y = 2*(Real.pi:ℂ)*Complex.I := by
+    rw [ex,ey,← phase q hq h3]
+    unfold F
+    ring
+  have hi : 2*X.im + Y.im = 2*Real.pi := by
+    simpa [Complex.mul_im, Complex.mul_re] using congrArg Complex.im he
+  field_simp
+  linarith
+
+#print axioms project
+end BBP.Evaluations.Cube
+end
+
+-- CubeCoeff.lean
+/-! The two Taylor series for R22 each have a signed period of twelve.
+The first has ratio −1/4, the second has ratio −1/1024. -/
+noncomputable section
+namespace BBP.Evaluations.Cube
+
+def leftVec (j : ℕ) : ℚ :=
+  if j = 1 then 6 else if j = 7 then -3 else if j = 10 then 3 else 0
+
+def rightVec (j : ℕ) : ℚ :=
+  if j = 2 then -3/2 else if j = 5 then -3/16 else if j = 11 then 3/512 else 0
+
+private theorem signedStep (r : ℕ) (c d : ℝ) (u v : ℂ)
+    (hu : u^12 = (d:ℂ)) (hv : v^12 = (d:ℂ)) (j : ℕ) :
+    (if (j+12)%3 = r then c*(u^(j+12)-v^(j+12)).im else 0) =
+    d * (if j%3 = r then c*(u^j-v^j).im else 0) := by
+  rw [show (j+12)%3 = j%3 by omega, pow_add, pow_add, hu, hv, ← sub_mul,
+      Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im]
+  split <;> ring
+
+private theorem twelfth (z : ℂ) (hz : z^4 = -4) : z^12 = -64 := by
+  rw [show 12 = 4*3 by decide, pow_mul, hz]
+  norm_num
+
+theorem periodA {q : ℝ} (h3 : q^3 = 1/2) (j : ℕ) :
+    a q (j+12) = ((-4:ℚ):ℝ)⁻¹ * a q j := by
+  have h (z : ℂ) (hz : z^4 = -4) :
+      (z*(q:ℂ)^2)^12 = ((((-4:ℚ):ℝ)⁻¹:ℝ):ℂ) := by
+    rw [mul_pow, twelfth _ hz, ← pow_mul, show 2*12 = 3*8 by decide, pow_mul,
+        ← Complex.ofReal_pow, h3]
+    norm_num
+  unfold a
+  apply signedStep
+  · apply h
+    apply Complex.ext <;> norm_num [pow_succ, Complex.mul_re, Complex.mul_im]
+  · apply h
+    apply Complex.ext <;> norm_num [pow_succ, Complex.mul_re, Complex.mul_im]
+
+theorem periodB {q : ℝ} (h3 : q^3 = 1/2) (j : ℕ) :
+    b q (j+12) = ((-1024:ℚ):ℝ)⁻¹ * b q j := by
+  have h (z : ℂ) (hz : z^4 = -4) :
+      (z*(q:ℂ)/2)^12 = ((((-1024:ℚ):ℝ)⁻¹:ℝ):ℂ) := by
+    rw [div_pow, mul_pow, twelfth _ hz]
+    have hq : q^12 = (1/2:ℝ)^4 := by
+      rw [show 12 = 3*4 by decide, pow_mul, h3]
+    rw [← Complex.ofReal_pow, hq]
+    norm_num
+  unfold b
+  apply signedStep
+  · apply h
+    apply Complex.ext <;> norm_num [pow_succ, Complex.mul_re, Complex.mul_im]
+  · apply h
+    apply Complex.ext <;> norm_num [pow_succ, Complex.mul_re, Complex.mul_im]
+
+private theorem leftValue {q : ℝ} (hq : 0 < q) (h3 : q^3 = 1/2)
+    (m : ℕ) (hm : m%3 = 1) :
+    a q m = 3 * (1/2:ℝ)^((2*m-2)/3) *
+      ((1+Complex.I)^m - (1-Complex.I)^m).im := by
+  have hj : ((q:ℂ)^2)^m = (((1/2:ℝ)^((2*m-2)/3) * q^2 : ℝ) : ℂ) := by
+    rw [← pow_mul, ← Complex.ofReal_pow]
+    congr 1
+    conv_lhs => rw [show 2*m = 3*((2*m-2)/3)+2 by omega, pow_add, pow_mul, h3]
+  rw [a, ite_eq_left hm, mul_pow, mul_pow, hj, ← sub_mul, Complex.mul_im,
+    Complex.ofReal_im, Complex.ofReal_re, mul_zero, zero_add]
+  field_simp
+
+private theorem rightValue {q : ℝ} (hq : 0 < q) (h3 : q^3 = 1/2)
+    (m : ℕ) (hm : m%3 = 2) :
+    b q m = (3/2:ℝ) * ((1/2:ℝ)^((m-2)/3) / 2^m) *
+      ((-(1-Complex.I))^m - (-(1+Complex.I))^m).im := by
+  have hj : (q:ℂ)^m / 2^m = (((1/2:ℝ)^((m-2)/3) * q^2 / 2^m : ℝ) : ℂ) := by
+    have he : q^m = (1/2:ℝ)^((m-2)/3)*q^2 := by
+      conv_lhs => rw [show m = 3*((m-2)/3)+2 by omega, pow_add, pow_mul, h3]
+    rw [← Complex.ofReal_pow, he]
+    push_cast
+    rfl
+  rw [b, ite_eq_left hm, div_pow, div_pow, mul_pow, mul_pow, ← sub_div, ← sub_mul,
+    mul_div_assoc, hj, Complex.mul_im, Complex.ofReal_im, Complex.ofReal_re,
+    mul_zero, zero_add]
+  field_simp
+
+set_option maxHeartbeats 1600000 in
+theorem leftEntries {q : ℝ} (hq : 0 < q) (h3 : q^3 = 1/2)
+    (j : ℕ) (hj : j ∈ Finset.Icc 1 12) : a q j = (leftVec j : ℝ) := by
+  obtain ⟨lo,hi⟩ := Finset.mem_Icc.mp hj
+  by_cases hm : j%3 = 1
+  · rw [leftValue hq h3 j hm]
+    have h : j = 1 ∨ j = 4 ∨ j = 7 ∨ j = 10 := by omega
+    rcases h with rfl|rfl|rfl|rfl <;>
+      norm_num [leftVec, pow_succ, Complex.mul_re, Complex.mul_im]
+  · rw [a, ite_eq_right hm]
+    simp [leftVec, show j ≠ 1 by omega, show j ≠ 7 by omega, show j ≠ 10 by omega]
+
+set_option maxHeartbeats 1600000 in
+theorem rightEntries {q : ℝ} (hq : 0 < q) (h3 : q^3 = 1/2)
+    (j : ℕ) (hj : j ∈ Finset.Icc 1 12) : b q j = (rightVec j : ℝ) := by
+  obtain ⟨lo,hi⟩ := Finset.mem_Icc.mp hj
+  by_cases hm : j%3 = 2
+  · rw [rightValue hq h3 j hm]
+    have h : j = 2 ∨ j = 5 ∨ j = 8 ∨ j = 11 := by omega
+    rcases h with rfl|rfl|rfl|rfl <;>
+      norm_num [rightVec, pow_succ, Complex.mul_re, Complex.mul_im]
+  · rw [b, ite_eq_right hm]
+    simp [rightVec, show j ≠ 2 by omega, show j ≠ 5 by omega, show j ≠ 11 by omega]
+
+#print axioms periodA
+#print axioms periodB
+#print axioms leftEntries
+#print axioms rightEntries
+end BBP.Evaluations.Cube
+end
+
+-- SeriesBlock.lean
+/-! From individual Taylor coefficients to a rational signed block. -/
+namespace BBP.Evaluations
+open BBP.Transform
+
+theorem seriesBlock {L s : ℕ} {B : ℚ} {A : ℕ → ℚ} {c : ℕ → ℝ} {x : ℝ}
+    (hL : 0 < L) (hs : 0 < s) (h : HasSum (fun j : ℕ => c j / (j : ℝ)^s) x)
+    (hp : ∀ j, c (j+L) = (B:ℝ)⁻¹ * c j)
+    (ht : ∀ j ∈ Finset.Icc 1 L, c j = (A j : ℝ)) :
+    HasSum (term s B L A) x := by
+  have shift (n j : ℕ) : c (L*n+j) = ((B:ℝ)⁻¹)^n * c j := by
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      rw [Nat.mul_succ, Nat.add_right_comm (L*n) L j, hp, ih, pow_succ]
+      ring
+  have drop : HasSum (fun j : ℕ => c (j+1) / ((j+1:ℕ) : ℝ)^s) x := by
+    have eq := h.summable.sum_add_tsum_nat_add 1
+    rw [h.tsum_eq] at eq
+    simp only [Finset.sum_range_one, Nat.cast_zero, zero_pow hs.ne', div_zero, zero_add] at eq
+    exact eq ▸ ((summable_nat_add_iff 1).mpr h.summable).hasSum
+  refine (group_hasSum hL drop).congr_fun ?_
+  intro n
+  rw [term, Finset.mul_sum]
+  symm
+  refine Finset.sum_bij (fun j _ => j+1) ?_ ?_ ?_ ?_
+  · intro j hj
+    exact Finset.mem_Icc.mpr ⟨by omega, Finset.mem_range.mp hj⟩
+  · intro i _ j _ he
+    exact Nat.add_right_cancel he
+  · intro j hj
+    obtain ⟨lo,hi⟩ := Finset.mem_Icc.mp hj
+    exact ⟨j-1, Finset.mem_range.mpr (by omega), Nat.sub_add_cancel lo⟩
+  · intro j hj
+    have hk : j+1 ∈ Finset.Icc 1 L :=
+      Finset.mem_Icc.mpr ⟨by omega, Finset.mem_range.mp hj⟩
+    rw [Nat.add_assoc (L*n) j 1, shift, ht _ hk, mul_div_assoc]
+
+#print axioms seriesBlock
+end BBP.Evaluations
+
+-- R22.lean
+/-! The first Taylor sum is regrouped in sets of five blocks.
+The second sum occupies the offsets divisible by five. -/
+noncomputable section
+namespace BBP.Evaluations
+open BBP.Transform
+
+def A22 (j : ℕ) : ℚ :=
+  (3/512) * (([1024,0,0,0,0,0,-512,0,0,-768,0,0,
+    -256,0,0,0,0,0,128,0,0,-128,0,0,
+    -96,0,0,0,0,0,-32,0,0,32,0,0,
+    -16,0,0,0,0,0,8,0,0,-8,0,0,
+    4,0,0,0,0,0,3,0,0,2,0,0] : List ℚ)[j-1]?).getD 0
+
+namespace Cube
+
+private theorem packFive {v : ℝ} (h : HasSum (term 1 (-4) 12 leftVec) v) :
+    HasSum (term 1 (-1024) 60 (pack (-4) 12 leftVec)) v := by
+  have h' : HasSum (term 1 ((-4:ℚ)^5) (5*12) (pack (-4) 12 leftVec)) v := by
+    rw [funext (pack_term 1 (-4) (by decide : 0 < 12) leftVec 5)]
+    exact group_hasSum (by decide : 0 < 5) h
+  rw [show (-4:ℚ)^5 = -1024 by norm_num] at h'
+  exact h'
+
+set_option maxHeartbeats 3000000 in
+private theorem listed :
+    ∀ j : Fin 60, A22 (j.val+1) = pack (-4) 12 leftVec (j.val+1) +
+      pad 1 5 rightVec (j.val+1) := by
+  decide +kernel
+
+private theorem combineBlocks {v w : ℝ} (hl : HasSum (term 1 (-4) 12 leftVec) v)
+    (hr : HasSum (term 1 (-1024) 12 rightVec) w) :
+    HasSum (term 1 (-1024) 60 A22) (v+w) := by
+  have hpad : HasSum (term 1 (-1024) 60 (pad 1 5 rightVec)) w :=
+    (pad_iff 1 (-1024) 12 rightVec (by decide : 0 < 5) w).mpr hr
+  refine ((packFive hl).add hpad).congr_fun ?_
+  intro n
+  unfold term
+  rw [← mul_add, ← Finset.sum_add_distrib]
+  apply congrArg (fun u : ℝ => (((-1024:ℚ):ℝ)⁻¹)^n * u)
+  refine Finset.sum_congr rfl ?_
+  intro j hj
+  obtain ⟨lo,hi⟩ := Finset.mem_Icc.mp hj
+  have ht := listed ⟨j-1,by omega⟩
+  simp only [Nat.sub_add_cancel lo] at ht
+  rw [ht, Rat.cast_add, add_div]
+
+theorem cubeSum (q : ℝ) (hq : 0 < q) (h3 : q^3 = 1/2) :
+    HasSum (term 1 (-1024) 60 A22) ((q^2)⁻¹ * Real.pi) := by
+  obtain ⟨y,z,hy,hz,he⟩ := project q hq h3
+  rw [← he]
+  apply combineBlocks
+  · exact seriesBlock (c := a q) (by decide) (by decide)
+      (by simpa only [pow_one] using hy) (periodA h3) (leftEntries hq h3)
+  · exact seriesBlock (c := b q) (by decide) (by decide)
+      (by simpa only [pow_one] using hz) (periodB h3) (rightEntries hq h3)
+
+end Cube
+
+/-- The complementary cubic projection with prefactor 3/512. -/
+theorem r22 : HasSum (term 1 (-1024) 60 A22) ((2:ℝ)^(2/3:ℝ) * Real.pi) := by
+  let u := (2:ℝ)^(1/3:ℝ)
+  have hu : 0 < u := by unfold u; positivity
+  have hu3 : u^3 = 2 := by
+    unfold u
+    rw [← Real.rpow_mul_natCast (by norm_num : (0:ℝ) ≤ 2)]
+    norm_num
+  have hs := Cube.cubeSum u⁻¹ (inv_pos.mpr hu) (by rw [inv_pow,hu3,one_div])
+  rw [inv_pow,inv_inv] at hs
+  have he : (2:ℝ)^(2/3:ℝ) = u^2 := by
+    unfold u
+    rw [← Real.rpow_mul_natCast (by norm_num : (0:ℝ) ≤ 2)]
+    norm_num
+  rw [he]
+  exact hs
+
+#print axioms r22
+end BBP.Evaluations
+end
+
+-- SumFifth.lean
+/-! Fifth roots and the coefficients in formula 7. -/
+noncomputable section
+namespace BBP.Evaluations.Fifth
+open Real
+open scoped ComplexConjugate
+
+def w : ℂ := Complex.exp (2*(π:ℂ)/5*Complex.I)
+
+def A (x : ℂ) : ℂ := 1-(1+Complex.I)*x
+def D (x : ℂ) : ℂ := 1-(-1+Complex.I)*x
+def C (x : ℂ) : ℂ := D x - 2*Complex.I*x^2
+def F (x : ℂ) : ℂ := 5*Complex.log (A x) - Complex.log (D x) - 2*Complex.log (C x)
+def L (x : ℂ) : ℂ := F x - conj (F (conj x))
+
+def b (m : ℕ) : ℝ :=
+  (-5*(1+Complex.I)^m + (-1+Complex.I)^m +
+    (if 3 ∣ m then 4 else -2)*(1-Complex.I)^m).im
+
+theorem wprim : IsPrimitiveRoot w 5 := by
+  convert Complex.isPrimitiveRoot_exp 5 (by decide) using 1
+  unfold w
+  congr 1
+  norm_num
+  ring
+
+theorem w5 : w^5 = 1 := wprim.pow_eq_one
+theorem wnorm : ‖w‖ = 1 := Complex.norm_eq_one_of_pow_eq_one w5 (by decide)
+
+theorem wconj : conj w = w^4 := by
+  rw [← Complex.inv_eq_conj wnorm]
+  apply mul_left_cancel₀ (wprim.ne_zero (by decide))
+  rw [mul_inv_cancel₀ (wprim.ne_zero (by decide)), mul_comm, ← pow_succ, w5]
+
+theorem wsum : 1+w+w^2+w^3+w^4 = 0 := by
+  have h : w-1 ≠ 0 := by
+    intro e
+    have hw : w^1 = 1 := by rw [pow_one, sub_eq_zero.mp e]
+    have := wprim.dvd_of_pow_eq_one 1 hw
+    omega
+  apply mul_left_cancel₀ h
+  rw [mul_zero]
+  linear_combination w5
+
+theorem wpair : w^2+w^3 = -((1+(Real.sqrt 5:ℂ))/2) := by
+  have he : w^2 = Complex.exp (((π-π/5 : ℝ) : ℂ)*Complex.I) := by
+    rw [w, ← Complex.exp_natCast_mul]
+    push_cast
+    congr 1
+    ring
+  have ei : (w^2)⁻¹ = w^3 := by
+    have hn : w^2 ≠ 0 := pow_ne_zero 2 (wprim.ne_zero (by decide))
+    apply mul_left_cancel₀ hn
+    rw [mul_inv_cancel₀ hn, ← pow_add, w5]
+  rw [← ei, he, ← Complex.exp_neg, ← neg_mul, Complex.exp_mul_I,
+    Complex.exp_mul_I, Complex.cos_neg, Complex.sin_neg,
+    ← Complex.ofReal_cos, Real.cos_pi_sub, Real.cos_pi_div_five]
+  push_cast
+  ring
+
+#print axioms wprim
+#print axioms wsum
+#print axioms wpair
+end BBP.Evaluations.Fifth
+end
+
+-- FifthExpand.lean
+/-! Taylor coefficients of the fifth-order logarithmic identity.
+With t = (1 − i)x the quadratic factor equals (1 − t³)/(1 − t).
+The separate logarithms have a difference in the principal strip. -/
+noncomputable section
+namespace BBP.Evaluations.Fifth
+open Real
+open scoped ComplexConjugate
+
+private theorem inDisk (x : ℂ) (h5 : x^5 = 1/8) :
+    ‖(1+Complex.I)*x‖ < 1 ∧ ‖(-1+Complex.I)*x‖ < 1 ∧
+    ‖(1-Complex.I)*x‖ < 1 := by
+  have hr : ‖x‖^5 = 1/8 := by
+    rw [← norm_pow, h5, norm_div, norm_one,
+      show (8:ℂ) = ((8:ℕ):ℂ) by norm_num, Complex.norm_natCast]
+    norm_num
+  have hs (z : ℂ) (hz : ‖z‖^2 = 2) : ‖z*x‖ < 1 := by
+    have eq : (‖z*x‖^2)^5 = 1/2 := by
+      rw [norm_mul,mul_pow,hz,mul_pow,← pow_mul ‖x‖, Nat.mul_comm 2 5,pow_mul,hr]
+      norm_num
+    by_contra! h
+    have hge : 1 ≤ (‖z*x‖^2)^5 := one_le_pow₀ (one_le_pow₀ h)
+    linarith
+  refine ⟨hs _ ?_,hs _ ?_,hs _ ?_⟩ <;> norm_num [Complex.sq_norm, Complex.normSq_apply]
+
+private theorem logC (x : ℂ) (ht : ‖(1-Complex.I)*x‖ < 1) :
+    Complex.log (C x) = Complex.log (1-((1-Complex.I)*x)^3) -
+      Complex.log (1-(1-Complex.I)*x) := by
+  let t := (1-Complex.I)*x
+  have hn : ‖t^3‖ < 1 := by
+    rw [norm_pow]
+    exact pow_lt_one₀ (norm_nonneg t) ht (by decide)
+  have right (z : ℂ) (hz : ‖z‖ < 1) : 0 < (1-z).re := by
+    rw [Complex.sub_re,Complex.one_re]
+    exact sub_pos.mpr ((Complex.re_le_norm _).trans_lt hz)
+  have nz (z : ℂ) (hz : ‖z‖ < 1) : 1-z ≠ 0 := by
+    intro e
+    have he := right z hz
+    rw [e,Complex.zero_re] at he
+    exact lt_irrefl _ he
+  have he : Complex.exp (Complex.log (1-t^3) - Complex.log (1-t)) = C x := by
+    rw [Complex.exp_sub,Complex.exp_log (nz _ hn),Complex.exp_log (nz _ ht),
+      div_eq_iff (nz _ ht)]
+    unfold C D t
+    linear_combination (x^2*(1-(1-Complex.I)*x))*Complex.I_sq
+  have hu := abs_lt.mp (Complex.abs_arg_lt_pi_div_two_iff.mpr (Or.inl (right _ hn)))
+  have hv := abs_lt.mp (Complex.abs_arg_lt_pi_div_two_iff.mpr (Or.inl (right _ ht)))
+  rw [← he]
+  apply Complex.log_exp <;> rw [Complex.sub_im,Complex.log_im,Complex.log_im] <;> linarith
+
+private theorem tripleLog (t : ℂ) (ht : ‖t‖ < 1) :
+    HasSum (fun m : ℕ => (if 3 ∣ m then 3*t^m else 0)/(m:ℂ))
+      (-Complex.log (1-t^3)) := by
+  let g : ℕ → ℕ := fun n => 3*n
+  let f : ℕ → ℂ := fun m => (if 3 ∣ m then 3*t^m else 0)/(m:ℂ)
+  have hg : Function.Injective g := fun _ _ e =>
+    Nat.eq_of_mul_eq_mul_left (by decide : 0 < 3) e
+  have hf : ∀ n ∉ Set.range g, f n = 0 := by
+    intro n h
+    have hn : ¬ 3 ∣ n := by
+      rintro ⟨m,rfl⟩
+      exact h ⟨m,rfl⟩
+    simp [f,hn]
+  have hn : ‖t^3‖ < 1 := by
+    rw [norm_pow]
+    exact pow_lt_one₀ (norm_nonneg t) ht (by decide)
+  apply (hg.hasSum_iff hf).mp
+  refine (Complex.hasSum_taylorSeries_neg_log hn).congr_fun ?_
+  intro n
+  simp only [Function.comp_apply, f, g, dvd_mul_right, ite_true,
+    Nat.cast_mul, Nat.cast_ofNat, pow_mul, mul_div_mul_left _ _ (by norm_num : (3:ℂ) ≠ 0)]
+
+private def raw (m : ℕ) : ℂ :=
+  -5*(1+Complex.I)^m + (-1+Complex.I)^m + (if 3 ∣ m then 4 else -2)*(1-Complex.I)^m
+
+private theorem expandF (x : ℂ) (h5 : x^5 = 1/8) :
+    HasSum (fun m : ℕ => raw m * x^m / (m:ℂ)) (F x) := by
+  obtain ⟨hu,hv,ht⟩ := inDisk x h5
+  have h := ((((Complex.hasSum_taylorSeries_neg_log hu).mul_left (-5:ℂ)).add
+    (Complex.hasSum_taylorSeries_neg_log hv)).add
+      ((tripleLog _ ht).mul_left (2:ℂ))).sub
+        ((Complex.hasSum_taylorSeries_neg_log ht).mul_left (2:ℂ))
+  have he : -5*(-Complex.log (1-(1+Complex.I)*x)) + -Complex.log (1-(-1+Complex.I)*x) +
+      2*(-Complex.log (1-((1-Complex.I)*x)^3)) - 2*(-Complex.log (1-(1-Complex.I)*x)) =
+      F x := by
+    rw [F, logC x ht, A, D]
+    ring
+  rw [he] at h
+  refine h.congr_fun ?_
+  intro m
+  by_cases hm : 3 ∣ m <;> simp only [raw, mul_pow, hm, ite_true, ite_false] <;> ring
+
+theorem expandL (x : ℂ) (h5 : x^5 = 1/8) :
+    HasSum (fun m : ℕ => 2*Complex.I*(b m:ℂ)*x^m / (m:ℂ)) (L x) := by
+  have hc : (conj x)^5 = 1/8 := by rw [← map_pow,h5,map_div₀,map_one,map_ofNat]
+  have hh : HasSum (fun m : ℕ => conj (raw m * (conj x)^m / (m:ℂ)))
+      (conj (F (conj x))) := (expandF _ hc).map Complex.conjCLE Complex.conjCLE.continuous
+  refine ((expandF x h5).sub hh).congr_fun ?_
+  intro m
+  have hb : raw m - conj (raw m) = 2*Complex.I*(b m:ℂ) := by
+    change raw m - conj (raw m) = 2*Complex.I*((raw m).im:ℂ)
+    generalize raw m = v
+    apply Complex.ext <;> norm_num [Complex.mul_re,Complex.mul_im]
+    ring
+  simp only [map_div₀,map_mul,map_pow,map_natCast,show conj (conj x) = x by simp,
+    ← sub_div,← sub_mul,hb]
+
+#print axioms expandL
+end BBP.Evaluations.Fifth
+end
+
+-- FifthProduct.lean
+/-! The product identity modulo 8X^5−1. -/
+noncomputable section
+namespace BBP.Evaluations.Fifth
+open Complex
+open scoped ComplexConjugate
+set_option maxHeartbeats 3500000
+
+private theorem prodRight (z : ℂ) (hz : ‖z‖^2 < 7/16) :
+    0 < (A z).re ∧ 0 < (D z).re ∧ 0 < (C z).re := by
+  rw [Complex.sq_norm,Complex.normSq_apply] at hz
+  have hp : 0 < (A z).re := by
+    norm_num [A,Complex.mul_re]
+    nlinarith [sq_nonneg (z.re+z.im)]
+  have hd : 0 < (D z).re := by
+    norm_num [D,Complex.mul_re]
+    nlinarith [sq_nonneg (z.re-z.im)]
+  have hc : 0 < (C z).re := by
+    norm_num [C,D,pow_two,Complex.mul_re,Complex.mul_im]
+    nlinarith [sq_nonneg (z.re+z.im+1/4)]
+  exact ⟨hp,hd,hc⟩
+
+
+private theorem np (x : ℂ) (h5 : x^5=1/8) :
+    A x ≠ 0 ∧ D x ≠ 0 ∧ C x ≠ 0 := by
+  have h : ‖x‖^2 < 7/16 := by
+    by_contra! h
+    have hh := pow_le_pow_left₀ (by norm_num : (0:ℝ) ≤ 7/16) h 5
+    rw [← pow_mul, Nat.mul_comm, pow_mul, ← norm_pow, h5] at hh
+    norm_num at hh
+  have ne {z : ℂ} (h : 0 < z.re) : z ≠ 0 := by
+    intro e
+    simp [e] at h
+  obtain ⟨ha,hd,hc⟩ := prodRight x h
+  exact ⟨ne ha,ne hd,ne hc⟩
+
+private theorem expFifth (x : ℂ) (h5 : x^5=1/8) :
+    exp (F x) = A x ^ 5 / (D x * C x ^ 2) := by
+  obtain ⟨a,d,c⟩ := np x h5
+  rw [F, exp_sub, exp_sub, show (5:ℂ) = ↑(5:ℕ) by norm_num,
+    exp_natCast_mul, exp_log a, exp_log d, two_mul, exp_add,
+    exp_log c, pow_two]
+  simp only [div_eq_mul_inv, mul_inv_rev]
+  ring
+
+private theorem fifthCert (x : ℂ) (h5 : x^5=1/8) :
+    5 * (A x)^5 * (conj (D (conj x)) * (conj (C (conj x)))^2) =
+    (3 - 4*I) * (conj (A (conj x)))^5 * (D x * C x^2) := by
+  simp only [A, C, D, map_sub, map_add, map_neg, map_one, map_mul, map_pow,
+    map_ofNat, conj_I, starRingEnd_self_apply]
+  linear_combination (-16*x^10*I^7 + 88*x^10*I^6 - 416*x^10*I^5 + 112*x^10*I^4 - 464*x^10*I^3 - 136*x^10*I^2 + 256*x^10*I + 128*x^10 - 16*x^9*I^7 + 40*x^9*I^6 - 96*x^9*I^5 - 128*x^9*I^4 + 336*x^9*I^3 + 184*x^9*I^2 - 416*x^9*I - 192*x^9 - 4*x^8*I^7 - 18*x^8*I^6 + 132*x^8*I^5 - 110*x^8*I^4 + 420*x^8*I^3 + 34*x^8*I^2 + 28*x^8*I - 2*x^8 - 8*x^7*I^6 + 56*x^7*I^5 - 60*x^7*I^4 + 240*x^7*I^3 + 88*x^7*I + 4*x^7 + 8*x^6*I^5 + 36*x^6*I^4 - 192*x^6*I^3 + 64*x^6*I^2 - 248*x^6*I - 92*x^6 + 24*x^5*I^4 - 88*x^5*I^3 + 20*x^5*I^2 - 104*x^5*I - 12*x^5 - 16*x^4*I^2 + 80*x^4*I + 24*x^4 - 24*x^3*I^2 + 72*x^3*I + 12*x^3 - 8*x^2*I - 4*x^2 + 8*x) * I_sq + (-256*x^5*I - 128*x^5 + 384*x^4*I + 192*x^4 + 192*x*I + 96*x - 32*I - 16) * h5
+
+theorem expL (x : ℂ) (h5 : x^5=1/8) :
+    exp (L x) = (3 - 4*I)/5 := by
+  have hy : (conj x)^5=1/8 := by rw [← map_pow,h5, map_div₀, map_one, map_ofNat]
+  rw [L, exp_sub, div_eq_iff (exp_ne_zero _), exp_conj, expFifth _ h5, expFifth _ hy,
+    map_div₀, map_mul, map_pow, map_pow, div_mul_div_comm,
+    div_eq_div_iff (mul_ne_zero (np x h5).2.1 (pow_ne_zero _ (np x h5).2.2))
+      (mul_ne_zero (by norm_num) (mul_ne_zero (by simpa using (np _ hy).2.1)
+        (pow_ne_zero _ (by simpa using (np _ hy).2.2))))]
+  linear_combination fifthCert x h5
+
+#print axioms expL
+end BBP.Evaluations.Fifth
+end
+
+-- FifthPhase.lean
+/-! Exact angular bounds for the fifth-root projection.  The paired
+arguments reduce to three angles depending only on the real part and
+the squared modulus of the point. -/
+noncomputable section
+namespace BBP.Evaluations.Fifth
+open Real
+open scoped ComplexConjugate
+set_option maxHeartbeats 800000
+
+private def fA (z : ℂ) : ℂ := A z * A (conj z)
+private def fD (z : ℂ) : ℂ := D z * D (conj z)
+private def fC (z : ℂ) : ℂ := C z * C (conj z)
+
+private theorem pairedA (z : ℂ) :
+    (fA z).re = 1-2*z.re ∧ (fA z).im = 2*‖z‖^2 - 2*z.re := by
+  rw [Complex.sq_norm, Complex.normSq_apply]
+  constructor <;> norm_num [fA,A,Complex.mul_re,Complex.mul_im] <;> ring
+
+private theorem pairedD (z : ℂ) :
+    (fD z).re = 1+2*z.re ∧ (fD z).im = -(2*‖z‖^2 + 2*z.re) := by
+  rw [Complex.sq_norm, Complex.normSq_apply]
+  constructor <;> norm_num [fD,D,Complex.mul_re,Complex.mul_im] <;> ring
+
+private theorem pairedC (z : ℂ) :
+    (fC z).re = (1-2*‖z‖^2)*(1+2*‖z‖^2+2*z.re) ∧
+    (fC z).im = -(2*z.re + 8*z.re^2 - 2*‖z‖^2 + 4*‖z‖^2*z.re) := by
+  rw [Complex.sq_norm, Complex.normSq_apply]
+  constructor <;> norm_num [fC,C,D,pow_two,Complex.mul_re,Complex.mul_im] <;> ring
+
+private theorem factorRight (z : ℂ) (hz : ‖z‖^2 < 7/16) :
+    0 < (A z).re ∧ 0 < (D z).re ∧ 0 < (C z).re := by
+  rw [Complex.sq_norm,Complex.normSq_apply] at hz
+  have hp : 0 < (A z).re := by
+    norm_num [A,Complex.mul_re]
+    nlinarith [sq_nonneg (z.re+z.im)]
+  have hd : 0 < (D z).re := by
+    norm_num [D,Complex.mul_re]
+    nlinarith [sq_nonneg (z.re-z.im)]
+  have hc : 0 < (C z).re := by
+    norm_num [C,D,pow_two,Complex.mul_re,Complex.mul_im]
+    nlinarith [sq_nonneg (z.re+z.im+1/4)]
+  exact ⟨hp,hd,hc⟩
+
+private theorem fRightArg {z : ℂ} (h : 0 < z.re) :
+    - (π/2) < z.arg ∧ z.arg < π/2 :=
+  abs_lt.mp (Complex.abs_arg_lt_pi_div_two_iff.mpr (Or.inl h))
+
+private theorem fPairArg {a b : ℂ} (ha : 0 < a.re) (hb : 0 < b.re) :
+    (a*b).arg = a.arg + b.arg ∧ -π < (a*b).arg ∧ (a*b).arg < π := by
+  have na : a ≠ 0 := by intro h; rw [h] at ha; simp at ha
+  have nb : b ≠ 0 := by intro h; rw [h] at hb; simp at hb
+  obtain ⟨ha₁,ha₂⟩ := fRightArg ha
+  obtain ⟨hb₁,hb₂⟩ := fRightArg hb
+  rw [Complex.arg_mul na nb ⟨by linarith, by linarith⟩]
+  exact ⟨rfl, by linarith, by linarith⟩
+
+private theorem fIm (z : ℂ) (hz : ‖z‖^2 < 7/16) :
+    (L z).im = 5*(fA z).arg - (fD z).arg - 2*(fC z).arg ∧
+    -π < (fA z).arg ∧ (fD z).arg < π := by
+  obtain ⟨ha,hd,hc⟩ := factorRight z hz
+  obtain ⟨ha',hd',hc'⟩ := factorRight (conj z) (by simpa using hz)
+  have a := fPairArg ha ha'
+  have d := fPairArg hd hd'
+  have c := fPairArg hc hc'
+  refine ⟨?_,a.2.1,d.2.2⟩
+  rw [fA,fD,fC,a.1,d.1,c.1]
+  norm_num [L,F,Complex.mul_im]
+  simp only [Complex.log_im]
+  ring
+
+private theorem fUpper {z : ℂ} (hr : 0 < z.re) (hi : 0 ≤ z.im)
+    (hs : z.im ≤ z.re) : 0 ≤ z.arg ∧ z.arg ≤ π/4 := by
+  refine ⟨Complex.arg_nonneg_iff.mpr hi,?_⟩
+  obtain ⟨h₁,h₂⟩ := fRightArg hr
+  rw [← Real.arctan_tan h₁ h₂,Complex.tan_arg,← Real.arctan_one]
+  exact Real.arctan_strictMono.monotone ((div_le_iff₀ hr).mpr (by simpa using hs))
+
+private theorem fLower {z : ℂ} (hz : -π < z.arg) (hr : z.re < 0)
+    (hs : z.im < z.re) : -(3*π/4) < z.arg ∧ z.arg < -(π/2) := by
+  have hn : z ≠ 0 := by intro h; rw [h] at hr; simp at hr
+  have hi := Complex.arg_neg_iff.mpr (hs.trans hr)
+  have hp : (1+Complex.I).arg = π/4 := by
+    obtain ⟨h₁,h₂⟩ := fRightArg (z := 1 + Complex.I) (by norm_num)
+    rw [← Real.arctan_tan h₁ h₂, Complex.tan_arg]
+    norm_num [Real.arctan_one]
+  have hm : 0 < (z*(1+Complex.I)).re := by norm_num [Complex.mul_re]; linarith
+  have ha := (fRightArg hm).1
+  have he : (1+Complex.I) ≠ 0 := by
+    intro h
+    have he := congrArg Complex.re h
+    norm_num at he
+  rw [Complex.arg_mul hn he ⟨by linarith [Real.pi_pos],by linarith [Real.pi_pos]⟩,hp] at ha
+  have hs' : (z*Complex.I).arg < 0 := Complex.arg_neg_iff.mpr (by simpa using hr)
+  rw [Complex.arg_mul hn Complex.I_ne_zero
+    ⟨by rw [Complex.arg_I]; linarith [Real.pi_pos],by rw [Complex.arg_I]; linarith [Real.pi_pos]⟩,
+    Complex.arg_I] at hs'
+  exact ⟨by linarith,by linarith⟩
+
+private theorem fCentre {z : ℂ} (hs : 13/20 < z.re)
+    (ht : 21/50 < ‖z‖^2) (hu : ‖z‖^2 < 7/16) :
+    -(15*π/4) < (L z).im ∧ (L z).im < -π := by
+  obtain ⟨hl,h₁,_⟩ := fIm z hu
+  obtain ⟨ha,hb⟩ := fLower h₁
+    (by rw [(pairedA z).1]; linarith)
+    (by rw [(pairedA z).1,(pairedA z).2]; linarith)
+  have hd : (fD z).arg < 0 := Complex.arg_neg_iff.mpr
+    (by rw [(pairedD z).2]; linarith)
+  have hc : (fC z).arg < 0 := Complex.arg_neg_iff.mpr (by
+    rw [(pairedC z).2]
+    nlinarith [mul_pos (show 0 < ‖z‖^2 by linarith) (show 0 < z.re by linarith)])
+  have hd' := (fRightArg (z := fD z) (by rw [(pairedD z).1]; linarith)).1
+  have hc' := (fRightArg (z := fC z) (by
+    rw [(pairedC z).1]
+    exact mul_pos (by linarith) (by linarith))).1
+  constructor <;> linarith
+
+private theorem fNear {z : ℂ} (hs : 19/100 < z.re) (hr : z.re < 21/100)
+    (ht : 21/50 < ‖z‖^2) (hu : ‖z‖^2 < 7/16) :
+    0 < (L z).im ∧ (L z).im < 11*π/4 := by
+  obtain ⟨hl,_,_⟩ := fIm z hu
+  obtain ⟨ha,hb⟩ := fUpper (z := fA z)
+    (by rw [(pairedA z).1]; linarith) (by rw [(pairedA z).2]; linarith)
+    (by rw [(pairedA z).1,(pairedA z).2]; linarith)
+  have hd : (fD z).arg < 0 := Complex.arg_neg_iff.mpr
+    (by rw [(pairedD z).2]; linarith)
+  have hc : (fC z).arg < 0 := Complex.arg_neg_iff.mpr (by
+    rw [(pairedC z).2]
+    nlinarith [mul_pos (sub_pos.mpr ht) (sub_pos.mpr hs),
+      sq_nonneg (z.re-19/100)])
+  have hd' := (fRightArg (z := fD z) (by rw [(pairedD z).1]; linarith)).1
+  have hc' := (fRightArg (z := fC z) (by
+    rw [(pairedC z).1]
+    exact mul_pos (by linarith) (by linarith))).1
+  constructor <;> linarith
+
+private theorem fFar {z : ℂ} (hs : -(54/100) < z.re) (hr : z.re < -(51/100))
+    (ht : 21/50 < ‖z‖^2) (hu : ‖z‖^2 < 7/16) :
+    -(2*π) < (L z).im ∧ (L z).im < 3*π/2 := by
+  obtain ⟨hl,_,h₂⟩ := fIm z hu
+  obtain ⟨ha,hb⟩ := fUpper (z := fA z)
+    (by rw [(pairedA z).1]; linarith) (by rw [(pairedA z).2]; linarith)
+    (by rw [(pairedA z).1,(pairedA z).2]; linarith)
+  have hd : 0 ≤ (fD z).arg := Complex.arg_nonneg_iff.mpr
+    (by rw [(pairedD z).2]; linarith)
+  have hc : 0 ≤ (fC z).arg := Complex.arg_nonneg_iff.mpr (by
+    rw [(pairedC z).2]
+    nlinarith [mul_pos (sub_pos.mpr ht) (sub_pos.mpr hr),
+      mul_pos (sub_pos.mpr hs) (show 0 < -z.re by linarith)])
+  have hc' := (fRightArg (z := fC z) (by
+    rw [(pairedC z).1]
+    exact mul_pos (by linarith) (by linarith))).2
+  constructor <;> linarith [Real.pi_pos]
+
+private theorem fSame {x y : ℂ}
+    (h₁ : y.im - 2*π < x.im) (h₂ : x.im < y.im + 2*π)
+    (he : Complex.exp x = Complex.exp y) : x = y := by
+  obtain ⟨n,hn⟩ := Complex.exp_eq_exp_iff_exists_int.mp he
+  have hi := congrArg Complex.im hn
+  simp [Complex.mul_im, Complex.mul_re] at hi
+  rcases lt_trichotomy n 0 with h | h | h
+  · have hl : (n : ℝ) ≤ -1 := by exact_mod_cast (show n ≤ -1 by omega)
+    exfalso
+    linarith only [hi,h₁,mul_le_mul_of_nonneg_right hl Real.pi_pos.le]
+  · simpa [h] using hn
+  · have hl : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast (show 1 ≤ n by omega)
+    exfalso
+    linarith only [hi,h₂,mul_le_mul_of_nonneg_right hl Real.pi_pos.le]
+
+private theorem fRealW :
+    3/10 < w.re ∧ w.re < 31/100 ∧ -(81/100) < (w^2).re ∧ (w^2).re < -(4/5) ∧
+    (w^3).re = (w^2).re ∧ (w^4).re = w.re := by
+  have hw : conj (w^2) = w^3 := by
+    rw [map_pow,wconj,← pow_mul,show 4 * 2 = 5 + 3 by decide,pow_add,w5,one_mul]
+  have h₃ : (w^3).re = (w^2).re := by rw [← hw,Complex.conj_re]
+  have h₄ : (w^4).re = w.re := by rw [← wconj,Complex.conj_re]
+  have h₁ := congrArg Complex.re wpair
+  have h₂ := congrArg Complex.re wsum
+  norm_num [Complex.div_re,Complex.normSq_apply,h₃,h₄] at h₁ h₂
+  have hr := Real.sq_sqrt (show (0:ℝ) ≤ 5 by norm_num)
+  have hh : 11/5 < Real.sqrt 5 := by nlinarith [Real.sqrt_nonneg 5]
+  have hk : Real.sqrt 5 < 56/25 := by nlinarith
+  exact ⟨by linarith,by linarith,by linarith,by linarith,h₃,h₄⟩
+
+theorem phases (s : ℝ) (hs : 0 < s) (h5 : s^5 = 1/8) :
+    ∃ l : ℂ, L s = l - 2*π*Complex.I ∧ L (s*w) = l+2*π*Complex.I ∧
+      L (s*w^2) = l ∧ L (s*w^3) = l ∧ L (s*w^4) = l + 2*π*Complex.I := by
+  have lo : 13/20 < s := by
+    by_contra! h
+    have he := pow_le_pow_left₀ hs.le h 5
+    rw [h5] at he
+    norm_num at he
+  have hi : s < 33/50 := by
+    by_contra! h
+    have he := pow_le_pow_left₀ (by norm_num : (0:ℝ) ≤ 33/50) h 5
+    rw [h5] at he
+    norm_num at he
+  have ht : 21/50 < s^2 := by nlinarith
+  have hu : s^2 < 7/16 := by nlinarith
+  let b : ℂ := (3-4*Complex.I)/5
+  let l := Complex.log b
+  have hb : 0 < b.re := by norm_num [b,Complex.div_re,Complex.normSq_apply]
+  have hn : b ≠ 0 := by intro h; rw [h] at hb; simp at hb
+  have hl₁ : -(π/2) < l.im := by rw [show l = Complex.log b by rfl,Complex.log_im]; exact (fRightArg hb).1
+  have hl₂ : l.im < 0 := by
+    rw [show l = Complex.log b by rfl,Complex.log_im]
+    exact Complex.arg_neg_iff.mpr (by norm_num [b,Complex.div_im,Complex.normSq_apply])
+  have hel : Complex.exp l = b := Complex.exp_log hn
+  have h5' : (s:ℂ)^5 = 1/8 := by rw [← Complex.ofReal_pow,h5]; norm_num
+  have rot (v : ℂ) (hv : v^5 = 1) :
+      Complex.exp (L (s*v)) = b ∧ ‖(s:ℂ)*v‖^2 = s^2 := by
+    have he := Complex.norm_eq_one_of_pow_eq_one hv (by decide)
+    refine ⟨expL _ (by rw [mul_pow,h5',hv,mul_one]),?_⟩
+    rw [norm_mul,he,mul_one,Complex.norm_real,Real.norm_eq_abs,sq_abs]
+  have near (v : ℂ) (hv : v^5 = 1) (hv₁ : 3/10 < v.re) (hv₂ : v.re < 31/100) :
+      L (s*v) = l + 2*π*Complex.I := by
+    obtain ⟨he,hnorm⟩ := rot v hv
+    have h₁ : 19/100 < ((s:ℂ)*v).re := by
+      rw [Complex.mul_re,Complex.ofReal_re,Complex.ofReal_im]
+      nlinarith [mul_pos (sub_pos.mpr lo) (sub_pos.mpr hv₁)]
+    have h₂ : ((s:ℂ)*v).re < 21/100 := by
+      rw [Complex.mul_re,Complex.ofReal_re,Complex.ofReal_im]
+      nlinarith [mul_pos (sub_pos.mpr hi) (show 0 < v.re by linarith)]
+    obtain ⟨h₃,h₄⟩ := fNear h₁ h₂ (by rwa [hnorm]) (by rwa [hnorm])
+    apply fSame
+    · simp [Complex.mul_re]; linarith
+    · simp [Complex.mul_re]; linarith [Real.pi_pos]
+    · rw [Complex.exp_add,Complex.exp_two_pi_mul_I,hel,mul_one,he]
+  have far (v : ℂ) (hv : v^5 = 1) (hv₁ : -(81/100) < v.re) (hv₂ : v.re < -(4/5)) :
+      L (s*v) = l := by
+    obtain ⟨he,hnorm⟩ := rot v hv
+    have h₁ : -(54/100) < ((s:ℂ)*v).re := by
+      rw [Complex.mul_re,Complex.ofReal_re,Complex.ofReal_im]
+      nlinarith [mul_pos hs (sub_pos.mpr hv₁)]
+    have h₂ : ((s:ℂ)*v).re < -(51/100) := by
+      rw [Complex.mul_re,Complex.ofReal_re,Complex.ofReal_im]
+      nlinarith [mul_pos hs (sub_pos.mpr hv₂)]
+    obtain ⟨h₃,h₄⟩ := fFar h₁ h₂ (by rwa [hnorm]) (by rwa [hnorm])
+    exact fSame (by linarith) (by linarith) (he.trans hel.symm)
+  have centre : L s = l - 2*π*Complex.I := by
+    have hn' : ‖(s:ℂ)‖^2 = s^2 := by rw [Complex.norm_real, Real.norm_eq_abs,sq_abs]
+    obtain ⟨h₁,h₂⟩ := fCentre (z := (s:ℂ)) lo (by rwa [hn']) (by rwa [hn'])
+    apply fSame
+    · simp [Complex.mul_re]; linarith [Real.pi_pos]
+    · simp [Complex.mul_re]; linarith [Real.pi_pos]
+    · rw [Complex.exp_sub,Complex.exp_two_pi_mul_I,hel,div_one,expL _ h5']
+  have hp (n : ℕ) : (w^n)^5 = 1 := by rw [← pow_mul,Nat.mul_comm,pow_mul,w5,one_pow]
+  obtain ⟨hr,hr',hm,hm',h₃,h₄⟩ := fRealW
+  exact ⟨l,centre,near w w5 hr hr',far _ (hp 2) hm hm',
+    far _ (hp 3) (by rwa [h₃]) (by rwa [h₃]),near _ (hp 4) (by rwa [h₄]) (by rwa [h₄])⟩
+
+#print axioms phases
+end BBP.Evaluations.Fifth
+end
+
+-- OtherFifthFilter.lean
+/-! The nonconstant projections of the logarithmic difference L. -/
+noncomputable section
+namespace BBP.Evaluations.Fifth
+open Real
+
+private def total (r : ℕ) (s : ℝ) : ℂ :=
+  ∑ j ∈ Finset.range 5, ((w^r)^j)⁻¹ * L (s*w^j)
+
+private theorem taylorTotal (r : ℕ) (hr : r < 5) (s : ℝ) (h5 : s^5 = 1/8) :
+    HasSum (fun m : ℕ => (10*Complex.I) *
+      (((if m%5=r then b m*s^m else 0)/(m:ℝ) : ℝ) : ℂ)) (total r s) := by
+  have h (j : ℕ) : ((s:ℂ)*w^j)^5 = 1/8 := by
+    rw [mul_pow,← pow_mul w, Nat.mul_comm j 5, pow_mul w, w5, one_pow,mul_one,
+      ← Complex.ofReal_pow,h5]
+    norm_num
+  have t := hasSum_sum (s := Finset.range 5) (fun j _ =>
+    (expandL _ (h j)).mul_left (((w^r)^j)⁻¹))
+  refine t.congr_fun ?_
+  intro m
+  have splitSum :
+      (∑ j ∈ Finset.range 5, ((w^r)^j)⁻¹ *
+        (2*Complex.I*(b m:ℂ)*((s:ℂ)*w^j)^m/(m:ℂ))) =
+      (∑ j ∈ Finset.range 5, (w^m / w^r)^j) *
+        (2*Complex.I*(b m:ℂ)*(s:ℂ)^m/(m:ℂ)) := by
+    rw [Finset.sum_mul]
+    refine Finset.sum_congr rfl ?_
+    intro j _
+    rw [mul_pow, ← pow_mul w j m, Nat.mul_comm j m, pow_mul w m j, div_pow]
+    ring
+  rw [splitSum, BBP.Analytic.orthogonality (by decide : 0 < 5) wprim, Nat.mod_eq_of_lt hr]
+  by_cases hm : m%5 = r
+  · norm_num [hm]
+    ring
+  · simp [hm]
+
+
+private theorem inversePower (r j : ℕ) (hr : r < 5) :
+    ((w^r)^j)⁻¹ = w^(((5-r)*j)%5) := by
+  have hn := pow_ne_zero r (wprim.ne_zero (by decide))
+  have he : (w^r)⁻¹ = w^(5-r) := by
+    apply mul_left_cancel₀ hn
+    rw [mul_inv_cancel₀ hn, ← pow_add, Nat.add_sub_of_le hr.le, w5]
+  rw [← inv_pow, he, ← pow_mul]
+  conv_lhs => rw [← Nat.mod_add_div ((5-r)*j) 5, pow_add, pow_mul, w5, one_pow, mul_one]
+
+private theorem projected (r : ℕ) (hr : r < 5) (s : ℝ) (h5 : s^5 = 1/8)
+    (v : ℝ) (ht : total r s = (10*Complex.I)*(v:ℂ)) :
+    HasSum (fun m : ℕ => (if m%5=r then b m*s^m else 0)/(m:ℝ)) v := by
+  have htay := taylorTotal r hr s h5
+  rw [ht] at htay
+  have hn : 10*Complex.I ≠ 0 := mul_ne_zero (by norm_num) Complex.I_ne_zero
+  apply Complex.hasSum_ofReal.mp
+  simpa only [← mul_assoc, inv_mul_cancel₀ hn, one_mul] using
+    (htay.mul_left (10*Complex.I)⁻¹)
+
+theorem project2 (s : ℝ) (hs : 0 < s) (h5 : s^5 = 1/8) :
+    HasSum (fun m : ℕ => (if m%5=2 then b m*s^m else 0)/(m:ℝ))
+      (-(3+Real.sqrt 5)*π/10) := by
+  obtain ⟨l,h₀,h₁,h₂,h₃,h₄⟩ := phases s hs h5
+  refine projected 2 (by decide) s h5 _ ?_
+  have hu : total 2 s = L s + w^3*L (s*w) + w*L (s*w^2) + w^4*L (s*w^3) + w^2*L (s*w^4) := by
+    simp only [total,Finset.sum_range_succ,Finset.sum_range_zero,zero_add,
+      show ∀ j : ℕ, ((w^2)^j)⁻¹ = w^(((5-2)*j)%5) from fun j => inversePower 2 j (by decide)]
+    norm_num
+  rw [hu,h₀,h₁,h₂,h₃,h₄]
+  push_cast
+  linear_combination l*wsum + (2*(π:ℂ)*Complex.I)*wpair
+
+#print axioms project2
+
+theorem project4 (s : ℝ) (hs : 0 < s) (h5 : s^5 = 1/8) :
+    HasSum (fun m : ℕ => (if m%5=4 then b m*s^m else 0)/(m:ℝ))
+      (-(3-Real.sqrt 5)*π/10) := by
+  obtain ⟨l,h₀,h₁,h₂,h₃,h₄⟩ := phases s hs h5
+  refine projected 4 (by decide) s h5 _ ?_
+  have hu : total 4 s = L s + w*L (s*w) + w^2*L (s*w^2) + w^3*L (s*w^3) + w^4*L (s*w^4) := by
+    simp only [total,Finset.sum_range_succ,Finset.sum_range_zero,zero_add,
+      show ∀ j : ℕ, ((w^4)^j)⁻¹ = w^(((5-4)*j)%5) from fun j => inversePower 4 j (by decide)]
+    norm_num
+  rw [hu,h₀,h₁,h₂,h₃,h₄]
+  push_cast
+  linear_combination (l+2*(π:ℂ)*Complex.I)*wsum - (2*(π:ℂ)*Complex.I)*wpair
+
+#print axioms project4
+
+theorem project1 (s : ℝ) (hs : 0 < s) (h5 : s^5 = 1/8) :
+    HasSum (fun m : ℕ => (if m%5=1 then b m*s^m else 0)/(m:ℝ))
+      (-(3-Real.sqrt 5)*π/10) := by
+  obtain ⟨l,h₀,h₁,h₂,h₃,h₄⟩ := phases s hs h5
+  refine projected 1 (by decide) s h5 _ ?_
+  have hu : total 1 s = L s + w^4*L (s*w) + w^3*L (s*w^2) + w^2*L (s*w^3) + w*L (s*w^4) := by
+    simp only [total,Finset.sum_range_succ,Finset.sum_range_zero,zero_add,
+      show ∀ j : ℕ, ((w^1)^j)⁻¹ = w^(((5-1)*j)%5) from fun j => inversePower 1 j (by decide)]
+    norm_num
+  rw [hu,h₀,h₁,h₂,h₃,h₄]
+  push_cast
+  linear_combination (l+2*(π:ℂ)*Complex.I)*wsum - (2*(π:ℂ)*Complex.I)*wpair
+
+#print axioms project1
+
+theorem project3 (s : ℝ) (hs : 0 < s) (h5 : s^5 = 1/8) :
+    HasSum (fun m : ℕ => (if m%5=3 then b m*s^m else 0)/(m:ℝ))
+      (-(3+Real.sqrt 5)*π/10) := by
+  obtain ⟨l,h₀,h₁,h₂,h₃,h₄⟩ := phases s hs h5
+  refine projected 3 (by decide) s h5 _ ?_
+  have hu : total 3 s = L s + w^2*L (s*w) + w^4*L (s*w^2) + w*L (s*w^3) + w^3*L (s*w^4) := by
+    simp only [total,Finset.sum_range_succ,Finset.sum_range_zero,zero_add,
+      show ∀ j : ℕ, ((w^3)^j)⁻¹ = w^(((5-3)*j)%5) from fun j => inversePower 3 j (by decide)]
+    norm_num
+  rw [hu,h₀,h₁,h₂,h₃,h₄]
+  push_cast
+  linear_combination l*wsum + (2*(π:ℂ)*Complex.I)*wpair
+
+#print axioms project3
+end BBP.Evaluations.Fifth
+end
+
+-- R24R26.lean
+/-! Reduction of the projected fifth-root Taylor series to a single
+rational block of length sixty, using the normalization of rows R23–R26. -/
+noncomputable section
+namespace BBP.Evaluations
+def A23 (j : ℕ) : ℚ :=
+  (5/8) * (([0,64,0,0,0,0,-16,0,0,0,0,0,
+    0,0,0,0,8,0,0,0,0,-16,0,0,
+    0,0,16,0,0,0,0,0,0,0,0,0,
+    -2,0,0,0,0,10,0,0,0,0,-1,0,
+    0,0,0,0,0,0,0,0,2,0,0,0] : List ℚ)[j-1]?).getD 0
+
+def A24 (j : ℕ) : ℚ :=
+  (5/16) * (([0,0,0,0,0,0,0,0,128,0,0,0,
+    0,-64,0,0,0,0,16,0,0,0,0,0,
+    0,0,0,0,-8,0,0,0,0,16,0,0,
+    0,0,-16,0,0,0,0,0,0,0,0,0,
+    2,0,0,0,0,-10,0,0,0,0,1,0] : List ℚ)[j-1]?).getD 0
+
+def A25 (j : ℕ) : ℚ :=
+  (5/4) * (([16,0,0,0,0,-80,0,0,0,0,8,0,
+    0,0,0,0,0,0,0,0,-16,0,0,0,
+    0,8,0,0,0,0,-2,0,0,0,0,0,
+    0,0,0,0,1,0,0,0,0,-2,0,0,
+    0,0,2,0,0,0,0,0,0,0,0,0] : List ℚ)[j-1]?).getD 0
+
+def A26 (j : ℕ) : ℚ :=
+  (5/8) * (([0,0,128,0,0,0,0,0,0,0,0,0,
+    -16,0,0,0,0,80,0,0,0,0,-8,0,
+    0,0,0,0,0,0,0,0,16,0,0,0,
+    0,-8,0,0,0,0,2,0,0,0,0,0,
+    0,0,0,0,-1,0,0,0,0,2,0,0] : List ℚ)[j-1]?).getD 0
+
+namespace Fifth
+open BBP.Transform
+
+private def initial (m : ℕ) : ℚ := match m with
+  | 1 => -2
+  | 2 => -8
+  | 3 => -16
+  | 5 => 8
+  | 6 => 80
+  | 7 => 16
+  | 9 => -128
+  | 10 => -128
+  | 11 => -64
+  | _ => 0
+
+private theorem pow12 (v : ℂ) (hv : v^4 = -4) : v^12 = -64 := by
+  rw [show 12 = 4*3 by decide, pow_mul, hv]
+  norm_num
+
+private theorem bStep (m : ℕ) : b (m+12) = -64 * b m := by
+  have h1 : (1+Complex.I)^12 = -64 := by
+    apply pow12
+    apply Complex.ext <;> norm_num [pow_succ, Complex.mul_re, Complex.mul_im]
+  have h2 : (-1+Complex.I)^12 = -64 := by
+    apply pow12
+    apply Complex.ext <;> norm_num [pow_succ, Complex.mul_re, Complex.mul_im]
+  have h3 : (1-Complex.I)^12 = -64 := by
+    apply pow12
+    apply Complex.ext <;> norm_num [pow_succ, Complex.mul_re, Complex.mul_im]
+  have h4 (z : ℂ) : (-64*z).im = -64*z.im := by
+    rw [show (-64:ℂ) = ((-64:ℝ):ℂ) by norm_num, Complex.mul_im,
+        Complex.ofReal_re, Complex.ofReal_im, zero_mul, add_zero]
+  unfold b
+  rw [← h4, pow_add, pow_add, pow_add, h1, h2, h3]
+  simp only [show (3 ∣ m+12) ↔ (3 ∣ m) by omega]
+  apply congrArg Complex.im
+  ring
+
+set_option maxHeartbeats 1700000 in
+private theorem firstTwelve (m : ℕ) (hm : m < 12) : b m = (initial m : ℝ) := by
+  interval_cases m <;> norm_num [b, initial, pow_succ, Complex.mul_re, Complex.mul_im]
+
+private theorem bValue (m : ℕ) :
+    b m = (-64:ℝ)^(m/12) * (initial (m%12) : ℝ) := by
+  have recur (j k : ℕ) : b (j+12*k) = (-64:ℝ)^k * b j := by
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      rw [Nat.mul_succ, ← Nat.add_assoc, bStep, ih, pow_succ]
+      ring
+  conv_lhs => rw [← Nat.mod_add_div m 12, recur, firstTwelve _ (Nat.mod_lt _ (by decide))]
+
+
+private def vec (r : ℕ) (q : ℚ) (m : ℕ) : ℚ :=
+  if m%5 = r then (-10*q)*(1/8)^(m/5)*(-64)^(m/12)*initial (m%12) else 0
+
+private theorem scaled (r : ℕ) (q : ℚ) (s u : ℝ) (h5 : s^5 = 1/8)
+    (hu : u*s^r = (q:ℝ)) (m : ℕ) :
+    (-10*u) * (if m%5 = r then b m*s^m else 0) = (vec r q m : ℝ) := by
+  by_cases hm : m%5 = r
+  · have h : s^m = s^r * (1/8:ℝ)^(m/5) := by
+      conv_lhs => rw [← Nat.mod_add_div m 5, hm, pow_add, pow_mul, h5]
+    have h' : u*s^m = (q:ℝ) * (1/8:ℝ)^(m/5) := by rw [h, ← mul_assoc, hu]
+    rw [vec, ite_eq_left hm, ite_eq_left hm,
+      show -10*u*(b m*s^m) = -10*(u*s^m)*b m by ring, h', bValue]
+    push_cast
+    ring
+  · simp [vec, hm]
+
+private theorem cycle (r : ℕ) (q : ℚ) (m : ℕ) :
+    vec r q (m+60) = (-64:ℚ)⁻¹ * vec r q m := by
+  unfold vec
+  rw [show (m+60)%5 = m%5 by omega, show (m+60)%12 = m%12 by omega,
+    show (m+60)/5 = m/5+12 by omega, show (m+60)/12 = m/12+5 by omega,
+    pow_add, pow_add]
+  split <;> ring
+
+theorem normalizeFifth (r : ℕ) (q : ℚ) (s u v : ℝ) (h5 : s^5 = 1/8)
+    (hu : u*s^r = (q:ℝ)) (A : ℕ → ℚ)
+    (htab : ∀ j : Fin 60, vec r q (j.val+1) = A (j.val+1))
+    (hp : HasSum (fun m : ℕ => (if m%5 = r then b m*s^m else 0)/(m:ℝ))
+      (-v*Real.pi/10)) :
+    HasSum (term 1 (-64) 60 A) (u * v * Real.pi) := by
+  have h := hp.mul_left (-10*u)
+  rw [show -10*u*(-v*Real.pi/10) = u*v*Real.pi by ring] at h
+  refine seriesBlock (c := fun j => (vec r q j : ℝ)) (by decide) (by decide) ?_ ?_ ?_
+  · refine h.congr_fun ?_
+    intro m
+    rw [pow_one, ← scaled r q s u h5 hu m, mul_div_assoc]
+  · intro j
+    rw [cycle, Rat.cast_mul, Rat.cast_inv]
+  · intro j hj
+    obtain ⟨lo,hi⟩ := Finset.mem_Icc.mp hj
+    have ht := htab ⟨j-1, by omega⟩
+    simp only [Nat.sub_add_cancel lo] at ht
+    rw [ht]
+
+end Fifth
+open BBP.Transform
+
+set_option maxHeartbeats 3600000
+set_option maxRecDepth 8000
+
+theorem r23 : HasSum (term 1 (-64) 60 A23)
+    ((2:ℝ)^(1/5:ℝ) * (3+Real.sqrt 5) * Real.pi) := by
+  let t := (2:ℝ)^(1/5:ℝ)
+  let s := t⁻¹^3
+  have ht : 0 < t := by unfold t; positivity
+  have hs : 0 < s := by unfold s; positivity
+  have ht5 : t^5 = 2 := by
+    unfold t
+    rw [← Real.rpow_mul_natCast (by norm_num : (0:ℝ) ≤ 2)]
+    norm_num
+  have hs5 : s^5 = 1/8 := by
+    unfold s
+    rw [← pow_mul, show 3*5 = 5*3 by decide, pow_mul, inv_pow, ht5]
+    norm_num
+  have he : (2:ℝ)^(1/5:ℝ) = t^1 := by
+    unfold t
+    rw [← Real.rpow_mul_natCast (by norm_num : (0:ℝ) ≤ 2)]
+    norm_num
+  have hus : t^1*s^2 = (((1/2 : ℚ) : ℝ)) := by
+    unfold s
+    rw [← pow_mul, inv_pow, show 3*2 = 5*1+1 by decide,
+      pow_add, pow_mul, ht5]
+    push_cast
+    field_simp
+  rw [he]
+  exact Fifth.normalizeFifth 2 (1/2) s (t^1) _ hs5 hus A23
+    (by decide +kernel) (Fifth.project2 s hs hs5)
+
+#print axioms r23
+
+theorem r24 : HasSum (term 1 (-64) 60 A24)
+    ((2:ℝ)^(2/5:ℝ) * (3-Real.sqrt 5) * Real.pi) := by
+  let t := (2:ℝ)^(1/5:ℝ)
+  let s := t⁻¹^3
+  have ht : 0 < t := by unfold t; positivity
+  have hs : 0 < s := by unfold s; positivity
+  have ht5 : t^5 = 2 := by
+    unfold t
+    rw [← Real.rpow_mul_natCast (by norm_num : (0:ℝ) ≤ 2)]
+    norm_num
+  have hs5 : s^5 = 1/8 := by
+    unfold s
+    rw [← pow_mul, show 3*5 = 5*3 by decide, pow_mul, inv_pow, ht5]
+    norm_num
+  have he : (2:ℝ)^(2/5:ℝ) = t^2 := by
+    unfold t
+    rw [← Real.rpow_mul_natCast (by norm_num : (0:ℝ) ≤ 2)]
+    norm_num
+  have hus : t^2*s^4 = (((1/4 : ℚ) : ℝ)) := by
+    unfold s
+    rw [← pow_mul, inv_pow, show 3*4 = 5*2+2 by decide,
+      pow_add, pow_mul, ht5]
+    push_cast
+    field_simp; norm_num
+  rw [he]
+  exact Fifth.normalizeFifth 4 (1/4) s (t^2) _ hs5 hus A24
+    (by decide +kernel) (Fifth.project4 s hs hs5)
+
+#print axioms r24
+
+theorem r25 : HasSum (term 1 (-64) 60 A25)
+    ((2:ℝ)^(3/5:ℝ) * (3-Real.sqrt 5) * Real.pi) := by
+  let t := (2:ℝ)^(1/5:ℝ)
+  let s := t⁻¹^3
+  have ht : 0 < t := by unfold t; positivity
+  have hs : 0 < s := by unfold s; positivity
+  have ht5 : t^5 = 2 := by
+    unfold t
+    rw [← Real.rpow_mul_natCast (by norm_num : (0:ℝ) ≤ 2)]
+    norm_num
+  have hs5 : s^5 = 1/8 := by
+    unfold s
+    rw [← pow_mul, show 3*5 = 5*3 by decide, pow_mul, inv_pow, ht5]
+    norm_num
+  have he : (2:ℝ)^(3/5:ℝ) = t^3 := by
+    unfold t
+    rw [← Real.rpow_mul_natCast (by norm_num : (0:ℝ) ≤ 2)]
+    norm_num
+  have hus : t^3*s^1 = (((1 : ℚ) : ℝ)) := by
+    unfold s
+    rw [pow_one, inv_pow, mul_inv_cancel₀ (pow_ne_zero 3 ht.ne')]
+    norm_num
+  rw [he]
+  exact Fifth.normalizeFifth 1 (1) s (t^3) _ hs5 hus A25
+    (by decide +kernel) (Fifth.project1 s hs hs5)
+
+#print axioms r25
+
+theorem r26 : HasSum (term 1 (-64) 60 A26)
+    ((2:ℝ)^(4/5:ℝ) * (3+Real.sqrt 5) * Real.pi) := by
+  let t := (2:ℝ)^(1/5:ℝ)
+  let s := t⁻¹^3
+  have ht : 0 < t := by unfold t; positivity
+  have hs : 0 < s := by unfold s; positivity
+  have ht5 : t^5 = 2 := by
+    unfold t
+    rw [← Real.rpow_mul_natCast (by norm_num : (0:ℝ) ≤ 2)]
+    norm_num
+  have hs5 : s^5 = 1/8 := by
+    unfold s
+    rw [← pow_mul, show 3*5 = 5*3 by decide, pow_mul, inv_pow, ht5]
+    norm_num
+  have he : (2:ℝ)^(4/5:ℝ) = t^4 := by
+    unfold t
+    rw [← Real.rpow_mul_natCast (by norm_num : (0:ℝ) ≤ 2)]
+    norm_num
+  have hus : t^4*s^3 = (((1/2 : ℚ) : ℝ)) := by
+    unfold s
+    rw [← pow_mul, inv_pow, show 3*3 = 5*1+4 by decide,
+      pow_add, pow_mul, ht5]
+    push_cast
+    field_simp
+  rw [he]
+  exact Fifth.normalizeFifth 3 (1/2) s (t^4) _ hs5 hus A26
+    (by decide +kernel) (Fifth.project3 s hs hs5)
+
+#print axioms r26
+
+end BBP.Evaluations
+end
+

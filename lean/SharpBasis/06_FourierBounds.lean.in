@@ -1,0 +1,3027 @@
+-- BBPEuler.lean
+/-!
+The Gaussian logarithm gives R5 and the original BBP identity. Every regrouping
+below is a reindexing of a summable family followed by a finite fibre sum.
+-/
+
+namespace BBP.Euler
+
+open Real
+
+noncomputable section
+
+def w : ℂ := ⟨1/2, 1/2⟩
+
+lemma inside : ‖w‖ < 1 := by
+  have h : ‖w‖ ^ 2 = (1 : ℝ) / 2 := by
+    rw [Complex.sq_norm, Complex.normSq_apply]
+    norm_num [w]
+  nlinarith
+
+lemma phase : (1 - w).arg = -(π / 4) := by
+  have hr : 0 < (1 - w).re := by norm_num [w]
+  have hn : 1 - w ≠ 0 := by
+    intro h
+    rw [h] at hr
+    simp at hr
+  have hb := abs_lt.mp (Complex.abs_arg_lt_pi_div_two_iff.mpr (Or.inl hr))
+  have hm := Complex.arg_mul hn hn ⟨by linarith [hb.1], by linarith [hb.2]⟩
+  have hp : ((1 - w) * (1 - w)).arg = -(π / 2) := by
+    apply Complex.arg_eq_neg_pi_div_two_iff.mpr
+    norm_num [w, Complex.mul_re, Complex.mul_im]
+  linarith
+
+lemma modulus : 2 * Real.log ‖1 - w‖ = -Real.log 2 := by
+  have e : ‖1 - w‖ ^ 2 = (1 : ℝ) / 2 := by
+    rw [Complex.sq_norm, Complex.normSq_apply]
+    norm_num [w]
+  have h := congrArg Real.log e
+  rw [Real.log_pow, one_div, Real.log_inv] at h
+  norm_num at h
+  exact h
+
+def quad : (ℕ × Fin 4) ≃ ℕ where
+  toFun p := 4 * p.1 + p.2.val
+  invFun n := (n / 4, ⟨n % 4, by omega⟩)
+  left_inv := by
+    rintro ⟨n, i⟩
+    apply Prod.ext
+    · dsimp
+      omega
+    · apply Fin.ext
+      dsimp
+      omega
+  right_inv := by intro n; dsimp; omega
+
+def pair : (ℕ × Fin 2) ≃ ℕ where
+  toFun p := 2 * p.1 + p.2.val
+  invFun n := (n / 2, ⟨n % 2, by omega⟩)
+  left_inv := by
+    rintro ⟨n, i⟩
+    apply Prod.ext
+    · dsimp
+      omega
+    · apply Fin.ext
+      dsimp
+      omega
+  right_inv := by intro n; dsimp; omega
+
+lemma four {f : ℕ → ℝ} {s : ℝ} (h : HasSum f s) :
+    HasSum (fun n : ℕ => f (4*n) + f (4*n+1) + f (4*n+2) + f (4*n+3)) s := by
+  have he : HasSum (fun p : ℕ × Fin 4 => f (4*p.1 + p.2.val)) s :=
+    quad.hasSum_iff.mpr h
+  refine he.prod_fiberwise ?_
+  intro n
+  simpa [Fin.sum_univ_succ, add_assoc] using
+    (hasSum_fintype (fun i : Fin 4 => f (4*n+i.val)))
+
+lemma two {f : ℕ → ℝ} {s : ℝ} (h : HasSum f s) :
+    HasSum (fun n : ℕ => f (2*n) + f (2*n+1)) s := by
+  have he : HasSum (fun p : ℕ × Fin 2 => f (2*p.1 + p.2.val)) s :=
+    pair.hasSum_iff.mpr h
+  refine he.prod_fiberwise ?_
+  intro n
+  simpa [Fin.sum_univ_succ] using
+    (hasSum_fintype (fun i : Fin 2 => f (2*n+i.val)))
+
+lemma grouped (f : ℕ → ℝ) (q : ℝ) {s : ℝ}
+    (h : HasSum (fun n : ℕ => f (n+1) / ((n:ℝ)+1)) s)
+    (hp : ∀ n k : ℕ, f (4*n+k) = q^n * f k) :
+    HasSum (fun n : ℕ => q^n * (f 1/(4*(n:ℝ)+1) + f 2/(4*(n:ℝ)+2) +
+      f 3/(4*(n:ℝ)+3) + f 4/(4*(n:ℝ)+4))) s := by
+  convert four h using 1
+  funext n
+  simp only [Nat.add_assoc, hp]
+  push_cast
+  ring
+
+lemma components (L : ℂ →L[ℝ] ℝ) :
+    HasSum (fun n : ℕ => L (w^(n+1)) / ((n:ℝ)+1)) (L (-Complex.log (1-w))) := by
+  have h := (Complex.hasSum_taylorSeries_neg_log' inside).map L L.continuous
+  convert h using 1
+  funext n
+  change L (w^(n+1)) / ((n:ℝ)+1) = L (w^(n+1) / ((n:ℂ)+1))
+  have e : w^(n+1) / ((n:ℂ)+1) = (((n:ℝ)+1)⁻¹) • w^(n+1) := by
+    rw [div_eq_mul_inv, mul_comm,
+      show ((n:ℂ)+1) = (((n:ℝ)+1 : ℝ) : ℂ) by simp, ← Complex.ofReal_inv]
+    apply Complex.ext <;> simp [Complex.mul_re, Complex.mul_im]
+  rw [e, map_smul, smul_eq_mul, div_eq_mul_inv, mul_comm]
+
+lemma period (L : ℂ →L[ℝ] ℝ) (n k : ℕ) :
+    L (w^(4*n+k)) = (-1/4:ℝ)^n * L (w^k) := by
+  have e : w^4 = ((-1/4:ℝ) : ℂ) := by
+    rw [show w^4 = w*w*w*w by ring]
+    apply Complex.ext <;> norm_num [w, Complex.mul_re, Complex.mul_im]
+  rw [pow_add, pow_mul, e, ← Complex.ofReal_pow]
+  have h : (((-1/4:ℝ)^n : ℝ) : ℂ) * w^k = ((-1/4:ℝ)^n) • w^k := by
+    apply Complex.ext <;> simp [Complex.mul_re, Complex.mul_im]
+  rw [h, map_smul, smul_eq_mul]
+
+lemma w2 : w^2 = w*w := by ring
+lemma w3 : w^3 = w*w*w := by ring
+lemma w4 : w^4 = w*w*w*w := by ring
+
+/-- R5, including the convergence assertion. -/
+theorem euler :
+    HasSum (fun n : ℕ => (-1/4:ℝ)^n *
+      (2/(4*(n:ℝ)+1) + 2/(4*(n:ℝ)+2) + 1/(4*(n:ℝ)+3))) π := by
+  have h := (grouped (fun k => Complex.imCLM (w^k)) (-1/4)
+    (components Complex.imCLM) (period Complex.imCLM)).mul_left 4
+  simp only [Complex.imCLM_apply, Complex.neg_im, Complex.log_im, phase] at h
+  rw [show 4 * (-(-(π/4))) = π by ring] at h
+  convert h using 1
+  funext n
+  simp only [w2, w3, w4, pow_one]
+  norm_num [w, Complex.mul_re, Complex.mul_im]
+  ring
+
+lemma realPart :
+    HasSum (fun n : ℕ => (-1/4:ℝ)^n *
+      (2/(4*(n:ℝ)+1) - 1/(4*(n:ℝ)+3) - 1/(4*(n:ℝ)+4))) (2 * Real.log 2) := by
+  have h := (grouped (fun k => Complex.reCLM (w^k)) (-1/4)
+    (components Complex.reCLM) (period Complex.reCLM)).mul_left 4
+  simp only [Complex.reCLM_apply, Complex.neg_re, Complex.log_re] at h
+  rw [show 4 * (-Real.log ‖1 - w‖) = 2 * Real.log 2 by linarith [modulus]] at h
+  convert h using 1
+  funext n
+  simp only [w2, w3, w4, pow_one]
+  norm_num [w, Complex.mul_re, Complex.mul_im]
+  ring
+
+lemma twiceLog :
+    HasSum (fun n : ℕ => (1/16:ℝ)^n *
+      (2/(8*(n:ℝ)+2) + 1/(8*(n:ℝ)+4) + (1/2)/(8*(n:ℝ)+6) +
+        (1/4)/(8*(n:ℝ)+8))) (2 * Real.log 2) := by
+  have h := Real.hasSum_pow_div_log_of_abs_lt_one (x := 1/2) (by norm_num)
+  rw [show (1:ℝ)-1/2 = 2⁻¹ by norm_num, Real.log_inv, neg_neg] at h
+  have hg := (grouped (fun k => (1/2:ℝ)^k) (1/16) h (by
+    intro n k
+    rw [pow_add, pow_mul]
+    norm_num)).mul_left 2
+  convert hg using 1
+  funext n
+  rw [show 8*(n:ℝ)+2 = 2*(4*n+1) by ring,
+    show 8*(n:ℝ)+4 = 2*(4*n+2) by ring,
+    show 8*(n:ℝ)+6 = 2*(4*n+3) by ring,
+    show 8*(n:ℝ)+8 = 2*(4*n+4) by ring]
+  simp only [div_eq_mul_inv, mul_inv_rev]
+  ring
+
+/-- The original BBP formula in base 16. -/
+theorem originalBBP :
+    HasSum (fun n : ℕ => (1/16:ℝ)^n *
+      (4/(8*(n:ℝ)+1) - 2/(8*(n:ℝ)+4) - 1/(8*(n:ℝ)+5) - 1/(8*(n:ℝ)+6))) π := by
+  have h := (two (euler.add realPart)).sub twiceLog
+  rw [add_sub_cancel_right] at h
+  convert h using 1
+  funext n
+  push_cast
+  simp only [pow_succ (-1/4:ℝ) (2*n), pow_mul (-1/4:ℝ) 2 n,
+    show (-1/4:ℝ)^2 = 1/16 by norm_num]
+  ring
+
+#print axioms euler
+#print axioms originalBBP
+
+end
+end BBP.Euler
+
+-- BBPDimension.lean
+/-!
+The last dimension argument in Section 12.10, separated from the outstanding
+arithmetic and analytic work in Sections 3–12. The reduction below takes
+explicit upper bounds, the exclusion of further radices, and the independent
+attainable rows as inputs. Neither intersection dimension is an input.
+-/
+
+noncomputable section
+namespace BBP.Dimension
+
+open Module Real
+
+/-- Offset i in Lean is offset i + 1 in the manuscript. -/
+def term (B : ℚ) (N : ℕ) (A : Fin N → ℚ) (n : ℕ) : ℝ :=
+  (B : ℝ)⁻¹ ^ n * ∑ i : Fin N, (A i : ℝ) /
+    ((N : ℝ) * n + ((i.val : ℝ) + 1))
+
+/-- A single signed rational base, before taking a rational span. -/
+def block (B : ℚ) (x : ℝ) : Prop :=
+  1 < |B| ∧ IsAlgebraic ℚ x ∧
+    ∃ N : ℕ, 0 < N ∧ ∃ A : Fin N → ℚ, HasSum (term B N A) (x * π)
+
+def attainable : Set ℝ := {x | ∃ B : ℚ, block B x}
+
+def powerOf (c B : ℚ) : Prop := ∃ b : ℕ, 0 < b ∧ |B| = c ^ b
+
+def atRadix (c : ℚ) : Set ℝ :=
+  {x | ∃ B : ℚ, block B x ∧ powerOf c B}
+
+def globalSpace : Submodule ℚ ℝ := Submodule.span ℚ attainable
+
+/-- We take the span here so that closure of the one-radix set under
+regrouping is not silently used as a premise of the dimension argument. -/
+def family (c : ℚ) : Submodule ℚ ℝ := Submodule.span ℚ (atRadix c)
+
+def line (x : ℝ) : Submodule ℚ ℝ := Submodule.span ℚ ({x} : Set ℝ)
+
+/-- This is the still-required single-block exclusion, stated on signed bases. -/
+def fourRadices : Prop :=
+  ∀ (B : ℚ) (x : ℝ), block B x → x ≠ 0 →
+    powerOf 2 B ∨ powerOf 3 B ∨ powerOf (3/2) B ∨ powerOf (4/3) B
+
+theorem family_le_global (c : ℚ) : family c ≤ globalSpace := by
+  apply Submodule.span_mono
+  rintro x ⟨B, hx, _⟩
+  exact ⟨B, hx⟩
+
+theorem in_family {x : ℝ} {c : ℚ} (h : x ∈ atRadix c) : x ∈ family c :=
+  Submodule.subset_span h
+
+private theorem left {x : ℝ} {U V : Submodule ℚ ℝ} (h : x ∈ U) :
+    x ∈ U ⊔ V :=
+  (show U ≤ U ⊔ V from le_sup_left) h
+
+private theorem right {x : ℝ} {U V : Submodule ℚ ℝ} (h : x ∈ V) :
+    x ∈ U ⊔ V :=
+  (show V ≤ U ⊔ V from le_sup_right) h
+
+theorem span_of_blocks (h : fourRadices) :
+    globalSpace = ((family 2 ⊔ family 3) ⊔ family (3/2)) ⊔ family (4/3) := by
+  apply le_antisymm
+  · refine Submodule.span_le.mpr ?_
+    rintro x ⟨B, hb⟩
+    by_cases hx : x = 0
+    · subst x
+      exact Submodule.zero_mem _
+    rcases h B x hb hx with h2 | h3 | h32 | h43
+    · exact left (left (left (in_family (c := 2) ⟨B, hb, h2⟩)))
+    · exact left (left (right (in_family (c := 3) ⟨B, hb, h3⟩)))
+    · exact left (right (in_family (c := 3/2) ⟨B, hb, h32⟩))
+    · exact right (in_family (c := 4/3) ⟨B, hb, h43⟩)
+  · exact sup_le (sup_le (sup_le (family_le_global 2) (family_le_global 3))
+      (family_le_global (3/2))) (family_le_global (4/3))
+
+lemma sqrt_three_algebraic : IsAlgebraic ℚ (Real.sqrt 3) := by
+  refine ⟨Polynomial.X ^ 2 - Polynomial.C (3:ℚ), ?_, ?_⟩
+  · intro h
+    have he := congrArg (Polynomial.eval (0 : ℚ)) h
+    norm_num at he
+  · norm_num [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 3)]
+
+/-- R1, now with the signed-base convention of the multiplier sets. -/
+theorem R1 : Real.sqrt 3 ∈ atRadix 3 := by
+  refine ⟨-3, ⟨by norm_num, sqrt_three_algebraic, 2, by decide, ![6, 0], ?_⟩,
+    1, by decide, by norm_num⟩
+  refine BBP.Analytic.madhava.congr_fun ?_
+  intro n
+  unfold term
+  rw [show (((-3 : ℚ) : ℝ))⁻¹ = (-1/3 : ℝ) by norm_num]
+  norm_num [Fin.sum_univ_succ]
+  ring
+
+/-- R2, using the current catalogue numbering. -/
+theorem R2 : (1 : ℝ) ∈ atRadix 2 := by
+  refine ⟨-4, ⟨by norm_num, ?_, 4, by decide, ![2, 2, 1, 0], ?_⟩,
+    2, by decide, by norm_num⟩
+  · refine ⟨Polynomial.X - 1, ?_, by simp⟩
+    intro h
+    have he := congrArg (Polynomial.eval (0 : ℚ)) h
+    norm_num at he
+  · rw [one_mul]
+    refine BBP.Euler.euler.congr_fun ?_
+    intro n
+    unfold term
+    rw [show (((-4 : ℚ) : ℝ))⁻¹ = (-1/4 : ℝ) by norm_num]
+    norm_num [Fin.sum_univ_succ]
+    ring
+
+private theorem line_le {x : ℝ} {U : Submodule ℚ ℝ} (h : x ∈ U) :
+    line x ≤ U := by
+  refine Submodule.span_le.mpr ?_
+  intro y hy
+  have e : y = x := Set.mem_singleton_iff.mp hy
+  exact e.symm ▸ h
+
+private theorem line_nonzero {x : ℝ} (hx : x ≠ 0) :
+    1 ≤ finrank ℚ ↥(line x) := by
+  have h : x ∈ line x := Submodule.subset_span (Set.mem_singleton x)
+  let : Nontrivial ↥(line x) :=
+    ⟨⟨⟨x,h⟩, 0, fun he => hx (congrArg (fun y : ↥(line x) => (y : ℝ)) he)⟩⟩
+  unfold line at *
+  exact Module.finrank_pos
+
+/-- The finite-dimensional step derives equality throughout from upper
+bounds and a global independent family. In particular, the two common
+lines need only be known to lie in the indicated intersections. -/
+theorem finish (A B C D : Submodule ℚ ℝ)
+    [FiniteDimensional ℚ A] [FiniteDimensional ℚ B]
+    [FiniteDimensional ℚ C] [FiniteDimensional ℚ D]
+    (ha : finrank ℚ A ≤ 80) (hb : finrank ℚ B ≤ 9)
+    (hc : finrank ℚ C ≤ 5) (hd : finrank ℚ D ≤ 1)
+    (sa : Real.sqrt 3 ∈ A) (sb : Real.sqrt 3 ∈ B) (sd : Real.sqrt 3 ∈ D)
+    (ua : (1 : ℝ) ∈ A) (uc : (1 : ℝ) ∈ C)
+    (rows : Fin 92 → ℝ) (hi : LinearIndependent ℚ rows)
+    (hr : ∀ i, rows i ∈ ((A ⊔ B) ⊔ C) ⊔ D) :
+    finrank ℚ ↥(((A ⊔ B) ⊔ C) ⊔ D) = 92 ∧
+    finrank ℚ A = 80 ∧ finrank ℚ B = 9 ∧ finrank ℚ C = 5 ∧ finrank ℚ D = 1 ∧
+    A ⊓ B = D ∧ D = line (Real.sqrt 3) ∧ (A ⊔ B) ⊓ C = line 1 ∧
+    Submodule.span ℚ (Set.range rows) = ((A ⊔ B) ⊔ C) ⊔ D := by
+  have h₁ := Submodule.finrank_sup_add_finrank_inf_eq A B
+  have h₂ := Submodule.finrank_sup_add_finrank_inf_eq (A ⊔ B) C
+  have hs := line_nonzero (x := Real.sqrt 3) (by positivity)
+  have hu := line_nonzero (x := (1 : ℝ)) one_ne_zero
+  have ls : line (Real.sqrt 3) ≤ A ⊓ B := le_inf (line_le sa) (line_le sb)
+  have lu : line 1 ≤ (A ⊔ B) ⊓ C :=
+    le_inf ((line_le ua).trans le_sup_left) (line_le uc)
+  have is₁ := Submodule.finrank_mono ls
+  have is₂ := Submodule.finrank_mono lu
+  have ld := line_le sd
+  have id₁ := Submodule.finrank_mono ld
+  have ed : D = line (Real.sqrt 3) :=
+    (Submodule.eq_of_le_of_finrank_le ld (by omega)).symm
+  have hD : D ≤ (A ⊔ B) ⊔ C := by
+    rw [ed]
+    exact (line_le sa).trans (le_sup_left.trans le_sup_left)
+  rw [sup_eq_left.mpr hD] at hr ⊢
+  have hrows : Submodule.span ℚ (Set.range rows) ≤ (A ⊔ B) ⊔ C := by
+    refine Submodule.span_le.mpr ?_
+    rintro _ ⟨i, rfl⟩
+    exact hr i
+  have hcard : finrank ℚ ↥(Submodule.span ℚ (Set.range rows)) = 92 := by
+    rw [finrank_span_eq_card hi, Fintype.card_fin]
+  have hlower := Submodule.finrank_mono hrows
+  refine ⟨by omega, by omega, by omega, by omega, by omega, ?_, ed, ?_, ?_⟩
+  · rw [ed]
+    exact (Submodule.eq_of_le_of_finrank_le ls (by omega)).symm
+  · exact (Submodule.eq_of_le_of_finrank_le lu (by omega)).symm
+  · exact Submodule.eq_of_le_of_finrank_le hrows (by omega)
+
+/-- Reduction of Theorem 11. No unproved assertion about individual BBP
+values, the list of possible bases or the rank tables is treated as a fact. -/
+theorem reduction
+    (f₂ : FiniteDimensional ℚ ↥(family 2)) (f₃ : FiniteDimensional ℚ ↥(family 3))
+    (f₃₂ : FiniteDimensional ℚ ↥(family (3/2))) (f₄₃ : FiniteDimensional ℚ ↥(family (4/3)))
+    (exclusion : fourRadices)
+    (ha : finrank ℚ ↥(family 2) ≤ 80) (hb : finrank ℚ ↥(family 3) ≤ 9)
+    (hc : finrank ℚ ↥(family (3/2)) ≤ 5) (hd : finrank ℚ ↥(family (4/3)) ≤ 1)
+    (L2 : Real.sqrt 3 ∈ atRadix 2) (L4 : Real.sqrt 3 ∈ atRadix (4/3))
+    (L6 : (1 : ℝ) ∈ atRadix (3/2))
+    (rows : Fin 92 → ℝ) (hi : LinearIndependent ℚ rows)
+    (hr : ∀ i, rows i ∈ attainable) :
+    finrank ℚ ↥globalSpace = 92 ∧
+    finrank ℚ ↥(family 2) = 80 ∧ finrank ℚ ↥(family 3) = 9 ∧
+    finrank ℚ ↥(family (3/2)) = 5 ∧ finrank ℚ ↥(family (4/3)) = 1 ∧
+    family 2 ⊓ family 3 = family (4/3) ∧ family (4/3) = line (Real.sqrt 3) ∧
+    (family 2 ⊔ family 3) ⊓ family (3/2) = line 1 ∧
+    Submodule.span ℚ (Set.range rows) = globalSpace := by
+  rw [span_of_blocks exclusion]
+  refine finish _ _ _ _ ha hb hc hd (in_family L2) (in_family R1)
+    (in_family L4) (in_family R2) (in_family L6) rows hi ?_
+  intro i
+  rw [← span_of_blocks exclusion]
+  exact Submodule.subset_span (hr i)
+
+#print axioms span_of_blocks
+#print axioms R1
+#print axioms R2
+#print axioms finish
+#print axioms reduction
+
+end BBP.Dimension
+end
+
+-- BBPSpan.lean
+/-! Section 12. Single-block attainability is closed under rational combinations at
+a *fixed* primitive radix. No assertion of closure across different radices is used. -/
+
+noncomputable section
+namespace BBP.Dimension
+open Real
+
+private def first (A : ℕ → ℚ) (N : ℕ) (i : Fin N) : ℚ := A (i.val + 1)
+
+theorem term_equiv (B : ℚ) (N : ℕ) (A : ℕ → ℚ) :
+    term B N (first A N) = BBP.Transform.term 1 B N A := by
+  funext n
+  unfold term BBP.Transform.term
+  congr 1
+  refine Finset.sum_bij (fun i _ => i.val+1) ?_ ?_ ?_ ?_
+  · intro i _
+    exact Finset.mem_Icc.mpr ⟨by omega,by omega⟩
+  · intro i _ j _ h
+    exact Fin.ext (Nat.add_right_cancel h)
+  · intro r hr
+    obtain ⟨l,u⟩ := Finset.mem_Icc.mp hr
+    exact ⟨⟨r-1,by omega⟩, Finset.mem_univ _, Nat.sub_add_cancel l⟩
+  · intro i _
+    simp [first]
+
+/-- Same set of blocks in the one-based convention used for padding. -/
+theorem block_iff {B : ℚ} {x : ℝ} :
+    block B x ↔ 1 < |B| ∧ IsAlgebraic ℚ x ∧
+      ∃ N : ℕ, 0 < N ∧ ∃ A : ℕ → ℚ,
+        HasSum (BBP.Transform.term 1 B N A) (x * π) := by
+  constructor
+  · rintro ⟨hb,hx,N,hN,A,h⟩
+    let C : ℕ → ℚ := fun r => if hr : r-1 < N then A ⟨r-1,hr⟩ else 0
+    have hC : first C N = A := by
+      funext i
+      simp [first,C,i.isLt]
+    refine ⟨hb,hx,N,hN,C,?_⟩
+    rw [← term_equiv, hC]
+    exact h
+  · rintro ⟨hb,hx,N,hN,A,h⟩
+    exact ⟨hb,hx,N,hN,first A N, by rwa [term_equiv]⟩
+
+theorem zero_at {c : ℚ} (hc : 1 < c) : (0 : ℝ) ∈ atRadix c := by
+  have e : |c| = c := abs_of_pos (by linarith)
+  refine ⟨c, ⟨by rwa [e], isAlgebraic_zero, 1, by decide,fun _ => 0, ?_⟩,
+    1,by decide,by rw [pow_one,e]⟩
+  rw [zero_mul]
+  refine (hasSum_zero (β := ℕ) (α := ℝ)).congr_fun ?_
+  intro n
+  simp [term]
+
+theorem scale_at {c : ℚ} {x : ℝ} (a : ℚ) (hx : x ∈ atRadix c) :
+    a • x ∈ atRadix c := by
+  obtain ⟨B,⟨hB,ha,N,hN,A,h⟩,hp⟩ := hx
+  refine ⟨B, ⟨hB,?_,N,hN,fun i => a * A i,?_⟩,hp⟩
+  · rw [Algebra.smul_def]
+    exact (isAlgebraic_algebraMap a).mul ha
+  · rw [Rat.smul_def, mul_assoc]
+    refine (h.mul_left (a : ℝ)).congr_fun ?_
+    intro n
+    simp only [term,Rat.cast_mul,mul_div_assoc,← Finset.mul_sum]
+    ring
+
+private theorem even_power {D c : ℚ} {a : ℕ} (he : |D| = c ^ a) (b : ℕ) :
+    D ^ (2*b) = c ^ (a*(2*b)) := by
+  rw [pow_mul, pow_mul c a, ← he, pow_mul |D|, sq_abs]
+
+theorem add_at {c : ℚ} {x y : ℝ} (hx : x ∈ atRadix c) (hy : y ∈ atRadix c) :
+    x+y ∈ atRadix c := by
+  obtain ⟨D,hd,a,ha,ed⟩ := hx
+  obtain ⟨E,he,b,hb,ee⟩ := hy
+  obtain ⟨hD,ax,L,hL,A,hA⟩ := block_iff.mp hd
+  obtain ⟨_,ay,M,hM,F,hF⟩ := block_iff.mp he
+  let B := D^(2*b)
+  let N := (2*b*L)*(2*a*M)
+  have hN : 0 < N := by unfold N; positivity
+  have hB : 1 < |B| := by
+    unfold B
+    rw [abs_pow]
+    exact one_lt_pow₀ hD (by positivity)
+  have eB : B = E ^ (2*a) := by
+    unfold B
+    rw [even_power ed,even_power ee,show a*(2*b) = b*(2*a) by ring]
+  have hdx : BBP.Transform.Lifts L D N B :=
+    ⟨2*b, 2*a*M,by positivity,by positivity,rfl,by unfold N;ring⟩
+  have hey : BBP.Transform.Lifts M E N B :=
+    ⟨2*a, 2*b*L,by positivity,by positivity,eB,by unfold N;ring⟩
+  obtain ⟨P,hP⟩ := BBP.Transform.lift_hasSum hL hdx hA
+  obtain ⟨Q,hQ⟩ := BBP.Transform.lift_hasSum hM hey hF
+  refine ⟨B,block_iff.mpr ⟨hB,ax.add ay,N,hN,fun r => P r + Q r,?_⟩,
+    a*(2*b),by positivity,?_⟩
+  · rw [add_mul]
+    refine (hP.add hQ).congr_fun ?_
+    intro n
+    simp only [BBP.Transform.term,Rat.cast_add,add_div,Finset.sum_add_distrib,mul_add]
+  · unfold B
+    rw [abs_pow, ed,pow_mul c a]
+
+theorem single_iff_mem {c : ℚ} (hc : 1 < c) {x : ℝ} :
+    x ∈ atRadix c ↔ x ∈ family c := by
+  refine ⟨in_family, ?_⟩
+  intro h
+  induction h using Submodule.span_induction with
+  | mem x hx => exact hx
+  | zero => exact zero_at hc
+  | add x y _ _ hx hy => exact add_at hx hy
+  | smul a x _ hx => exact scale_at a hx
+
+/-- The single-block conclusion of Theorem 11, with only the exclusion
+of other radices still required. -/
+theorem attainable_union (h : fourRadices) :
+    attainable = (family 2 : Set ℝ) ∪ (family 3 : Set ℝ) ∪
+      (family (3/2) : Set ℝ) ∪ (family (4/3) : Set ℝ) := by
+  ext x
+  simp only [Set.mem_union,SetLike.mem_coe,
+    ← single_iff_mem (show (1 : ℚ) < 2 by norm_num),
+    ← single_iff_mem (show (1 : ℚ) < 3 by norm_num),
+    ← single_iff_mem (show (1 : ℚ) < 3/2 by norm_num),
+    ← single_iff_mem (show (1 : ℚ) < 4/3 by norm_num)]
+  constructor
+  · rintro ⟨B,hb⟩
+    by_cases hx : x = 0
+    · subst x
+      exact .inr (zero_at (by norm_num))
+    rcases h B x hb hx with h₂|h₃|h₃₂|h₄₃
+    · exact .inl (.inl (.inl ⟨B,hb,h₂⟩))
+    · exact .inl (.inl (.inr ⟨B,hb,h₃⟩))
+    · exact .inl (.inr ⟨B,hb,h₃₂⟩)
+    · exact .inr ⟨B,hb,h₄₃⟩
+  · rintro (((⟨B,hb,_⟩|⟨B,hb,_⟩)|⟨B,hb,_⟩)|⟨B,hb,_⟩) <;> exact ⟨B,hb⟩
+
+#print axioms term_equiv
+#print axioms block_iff
+#print axioms zero_at
+#print axioms scale_at
+#print axioms add_at
+#print axioms single_iff_mem
+#print axioms attainable_union
+end BBP.Dimension
+end
+
+-- RadixDescent.lean
+/-!
+# Primitive rational radices
+
+A positive radix greater than one is primitive when it has no proper
+positive rational root. The numerator strictly decreases on passage to
+any such root. This gives a terminating descent before any grid is chosen.
+-/
+noncomputable section
+namespace BBP.Prime13
+open BBP.Dimension
+set_option maxHeartbeats 1600000
+
+def PrimitiveRadix (c : ℚ) : Prop :=
+  1 < c ∧ ∀ d : ℚ, 0 < d → ∀ k : ℕ, 1 < k → d^k ≠ c
+
+theorem num_gt_one {c : ℚ} (hc : 1 < c) :
+    c.den < c.num.natAbs ∧ (c.num.natAbs:ℚ)/c.den = c := by
+  have hp : 0 < c.num := Rat.num_pos.mpr (by linarith)
+  have he : (c.num.natAbs:ℚ) = (c.num:ℚ) := by
+    simpa only [Int.cast_natCast] using
+      congrArg (fun z : ℤ => (z:ℚ)) (Int.natAbs_of_nonneg hp.le)
+  have hd : (c.num.natAbs:ℚ)/c.den = c := by rw [he,c.num_div_den]
+  refine ⟨?_,hd⟩
+  rw [← hd,lt_div_iff₀ (by exact_mod_cast c.den_pos : 0 < (c.den:ℚ)),one_mul] at hc
+  exact_mod_cast hc
+
+theorem primitive_descent {c : ℚ} (hc : 1 < c) :
+    ∃ d : ℚ, PrimitiveRadix d ∧ ∃ b : ℕ, 0 < b ∧ c = d^b := by
+  induction c using WellFounded.induction (measure (fun q : ℚ => q.num.natAbs)).wf with
+  | h c ih =>
+    by_cases hp : PrimitiveRadix c
+    · exact ⟨c,hp,1,by decide,by simp⟩
+    obtain ⟨d,hd,k,hk,e⟩ : ∃ d : ℚ, 0 < d ∧ ∃ k : ℕ, 1 < k ∧ d^k = c := by
+      unfold PrimitiveRadix at hp
+      push Not at hp
+      exact hp hc
+    have hd1 : 1 < d := by
+      by_contra! h
+      have he : d^k ≤ 1 := pow_le_one₀ hd.le h
+      rw [e] at he
+      exact hc.not_ge he
+    have hmin : d.num.natAbs < c.num.natAbs := by
+      have h := (num_gt_one hd1).1
+      have hden := d.den_pos
+      rw [← e,Rat.num_pow,Int.natAbs_pow]
+      simpa only [pow_one] using pow_lt_pow_right₀ (by omega : 1 < d.num.natAbs) hk
+    obtain ⟨q,hq,b,hb,h⟩ := ih d hmin hd1
+    exact ⟨q,hq,b*k,Nat.mul_pos hb (by omega),by rw [pow_mul,← h,e]⟩
+
+theorem primitive_base {B : ℚ} (hB : 1 < |B|) :
+    ∃ U V b : ℕ, 0 < V ∧ V < U ∧ U.Coprime V ∧ PrimitiveRadix ((U:ℚ)/V) ∧
+      0 < b ∧ |B| = ((U:ℚ)/V)^b := by
+  obtain ⟨c,hc,b,hb,he⟩ := primitive_descent hB
+  obtain ⟨hU,eq⟩ := num_gt_one hc.1
+  exact ⟨c.num.natAbs,c.den,b,c.den_pos,hU,c.reduced,eq.symm ▸ hc,hb,by rw [eq];exact he⟩
+
+theorem PrimitiveRadix.no_square {c : ℚ} (hc : PrimitiveRadix c) : ¬ ∃ q : ℚ, q^2 = c := by
+  rintro ⟨q,hq⟩
+  have h0 : q ≠ 0 := by intro h; rw [h] at hq; have := hc.1; norm_num at hq; linarith
+  exact hc.2 |q| (abs_pos.mpr h0) 2 (by decide) ((sq_abs q).trans hq)
+
+theorem PrimitiveRadix.least {c : ℚ} (hc : PrimitiveRadix c) {N : ℕ} (hn : 0 < N)
+    (u : ℝ) (hu : 0 < u) (he : u^(2*N) = (c:ℝ)) (j : ℕ)
+    (hj : RatReal ((u^2)^j)) : N ∣ j := by
+  rw [pow_mul] at he
+  obtain ⟨m,hm,⟨d,hd⟩,hmin⟩ := least_power (by positivity : u^2 ≠ 0) hn ⟨c,he.symm⟩
+  obtain ⟨k,hk⟩ := hmin N ⟨c,he.symm⟩
+  have hk0 : 0 < k := by
+    by_contra! h
+    rw [show k = 0 by omega,mul_zero] at hk
+    omega
+  have hk1 : k = 1 := by
+    by_contra h
+    have hdp : 0 < (d:ℝ) := by rw [hd];positivity
+    apply hc.2 d (by exact_mod_cast hdp) k (by omega)
+    apply Rat.cast_injective (α := ℝ)
+    rw [Rat.cast_pow,hd,← pow_mul,← hk,he]
+  rw [hk,hk1,mul_one]
+  exact hmin _ hj
+
+def ListedBase (B : ℚ) : Prop :=
+  powerOf 2 B ∨ powerOf 3 B ∨ powerOf (3/2) B ∨ powerOf (4/3) B
+
+theorem outside_num {U V b : ℕ} {B : ℚ} (hV : 0 < V) (hU : V < U)
+    (hp : PrimitiveRadix ((U:ℚ)/V)) (hb : 0 < b) (he : |B| = ((U:ℚ)/V)^b)
+    (ho : ¬ ListedBase B) : 5 ≤ U := by
+  have excludeQ (q : ℚ) (hq : q = 2 ∨ q = 3 ∨ q = 3/2 ∨ q = 4/3) :
+      (U:ℚ)/V ≠ q := by
+    intro e
+    rw [e] at he
+    apply ho
+    have hpow : powerOf q B := ⟨b,hb,he⟩
+    rcases hq with rfl|rfl|rfl|rfl <;> unfold ListedBase <;> tauto
+  have no4 := hp.no_square
+  have no2 := excludeQ 2 (by simp)
+  have no3 := excludeQ 3 (by simp)
+  have no32 := excludeQ (3/2) (by simp)
+  have no43 := excludeQ (4/3) (by simp)
+  by_contra! h
+  have h0 : 2 ≤ U := by omega
+  interval_cases U <;> interval_cases V <;> norm_num at *
+  exact no4 2 (by norm_num)
+
+#print axioms primitive_base
+#print axioms PrimitiveRadix.least
+#print axioms outside_num
+end BBP.Prime13
+end
+
+-- PlaneArithmetic.lean
+/-!
+# An arithmetic exclusion for the degree-one plane
+
+For radical order one, the local test at a maximal order leaves only
+a unit norm or a single imprimitive prime. The following argument avoids
+the high-radical-order enumeration of Section 12. It requires the orbit
+and local inputs explicitly and never assumes a list of possible radices.
+-/
+namespace BBP.Plane
+open BBP.Dimension
+
+/-- A necessary arithmetic witness to be obtained from a nonreal maximal
+active orbit in the radical-order-one reduction. At order two the
+quadratic direction must be sqrt(-3), since the radix is nonsquare. -/
+def PlaneOrder (U V : ℕ) : Prop :=
+  (∃ k t : ℕ, U + V = 2^k ∧ U*V = 3*t^2) ∨
+  ∃ n T : ℕ, 3 ≤ n ∧
+    (T = 1 ∨ (T.Prime ∧ T ∣ n ∧ ¬ T ∣ U*V ∧ ∀ q : ℕ, q.Prime → q ∣ n → q ≤ T)) ∧
+    ((U*V)^(Nat.totient n) ≤ T^2 ∨
+      ∃ d g : ℕ, 2 ≤ d ∧ U*V = d*g^2 ∧
+        (d ∣ n ∧ (2 ∣ d → 4 ∣ n)) ∧
+        U^(Nat.totient n) ≤ 4^(Nat.totient n)*T^2)
+
+private theorem rb_growth {A B m p₀ p f : ℕ} (hb : 0 < B) (ha : B ≤ A)
+    (hm : 9 * B^m ≤ 4 * A^m) (h₀ : 2 ≤ p₀)
+    (base : p₀^2 * B^(m*(p₀-1)) < A^(m*(p₀-1)))
+    (hp : p₀ ≤ p) (hf : m*(p-1) ≤ f) :
+    p^2 * B^f < A^f := by
+  have step (j : ℕ) (hj : p₀ ≤ j) : j^2 * B^(m*(j-1)) < A^(m*(j-1)) := by
+    induction j, hj using Nat.le_induction with
+    | base => exact base
+    | succ j hj ih =>
+      have h₁ : 2 ≤ j := h₀.trans hj
+      have hs : 4 * (j+1)^2 ≤ 9 * j^2 := by nlinarith [Nat.mul_le_mul_right j h₁]
+      have e : m*(j+1-1) = m*(j-1)+m := by
+        rw [← Nat.mul_succ]
+        congr 1
+        omega
+      rw [e,pow_add,pow_add]
+      have hA := hb.trans_le ha
+      have hp' := Nat.mul_lt_mul_of_pos_right ih (show 0 < A^m by positivity)
+      have ht : 4*((j+1)^2*(B^(m*(j-1))*B^m)) < 4*(A^(m*(j-1))*A^m) := by
+        calc
+          _ = (4 * (j+1)^2)*(B^(m*(j-1))*B^m) := by ring
+          _ ≤ (9*j^2)*(B^(m*(j-1))*B^m) := Nat.mul_le_mul_right _ hs
+          _ = (j^2 * B^(m*(j-1))) * (9 * B^m) := by ring
+          _ ≤ (j^2 * B^(m*(j-1))) * (4 * A^m) := Nat.mul_le_mul_left _ hm
+          _ = 4*(j^2 * B^(m*(j-1))*A^m) := by ring
+          _ < _ := Nat.mul_lt_mul_of_pos_left hp' (by decide)
+      omega
+  obtain ⟨k,rfl⟩ := Nat.exists_eq_add_of_le hf
+  rw [pow_add,pow_add,← mul_assoc]
+  exact lt_of_lt_of_le (Nat.mul_lt_mul_of_pos_right (step p hp) (show 0 < B^k by positivity))
+    (Nat.mul_le_mul_left _ (Nat.pow_le_pow_left ha _))
+
+private theorem rb_double {n p m : ℕ} (h : 0 < n) (hp : p.Prime) (hd : p ∣ n)
+    (hm : m ∣ n) (hpm : ¬ p ∣ m) : (p-1) * Nat.totient m ≤ Nat.totient n := by
+  have hc := hp.coprime_iff_not_dvd.mpr hpm
+  have hm' := Nat.totient_dvd_of_dvd (hc.mul_dvd_of_dvd_of_dvd hd hm)
+  rw [Nat.totient_mul hc,Nat.totient_prime hp] at hm'
+  exact Nat.le_of_dvd (Nat.totient_pos.mpr h) hm'
+
+private theorem rb_odd {n p q U V d : ℕ} (hn : 0 < n) (hp : p.Prime) (hd : p ∣ n)
+    (hno : ¬ p ∣ U*V) (hmax : ∀ a : ℕ, a.Prime → a ∣ n → a ≤ p)
+    (hdn : d ∣ 2*n) (hdu : d ∣ U*V)
+    (hq : q.Prime) (hql : 3 ≤ q) (hqd : q ∣ d) :
+    q < p ∧ (q-1)*(p-1) ≤ Nat.totient n := by
+  have hq2 : ¬ q ∣ 2 := fun h => (by omega : ¬q ≤ 2) (Nat.le_of_dvd (by decide) h)
+  have hqn : q ∣ n := (hq.dvd_mul.mp (hqd.trans hdn)).resolve_left hq2
+  have hpq : ¬ p ∣ q := fun h => hno (h.trans (hqd.trans hdu))
+  have hne : q ≠ p := by rintro rfl; exact hpq dvd_rfl
+  have hφ := rb_double hn hp hd hqn hpq
+  rw [Nat.totient_prime hq,mul_comm] at hφ
+  exact ⟨lt_of_le_of_ne (hmax q hq hqn) hne,hφ⟩
+
+private theorem rb_repeat {q U V d g : ℕ} (hq : q.Prime)
+    (hqU : q ∣ U) (he : U*V = d*g^2) (hno : ¬ q^2 ∣ U*V) : q ∣ d := by
+  have h : q ∣ d*g^2 := he ▸ dvd_mul_of_dvd_left hqU V
+  rcases hq.dvd_mul.mp h with h'|h'
+  · exact h'
+  · have hg : q ∣ g := hq.dvd_of_dvd_pow h'
+    apply False.elim
+    apply hno
+    rw [he]
+    exact dvd_mul_of_dvd_right (pow_dvd_pow_of_dvd hg 2) d
+
+private theorem rb_split {U V n p d g : ℕ}
+    (hu : 5 ≤ U) (hv : 0 < V) (hvu : V < U)
+    (hn : 0 < n) (hp : p.Prime) (hd : p ∣ n)
+    (hno : ¬ p ∣ U*V) (hmax : ∀ a : ℕ, a.Prime → a ∣ n → a ≤ p)
+    (h2 : 2 ≤ d) (he : U*V = d*g^2)
+    (hdisc : (d ∣ n ∧ (2 ∣ d → 4 ∣ n))) :
+    4^(Nat.totient n)*p^2 < U^(Nat.totient n) := by
+  have hdn : d ∣ 2*n := dvd_mul_of_dvd_right hdisc.1 _
+  have hdu : d ∣ U*V := ⟨g^2,he⟩
+  have odd := fun {q : ℕ} => rb_odd (q := q) hn hp hd hno hmax hdn hdu
+  rw [mul_comm]
+  by_cases h5 : U = 5
+  · subst U
+    have hd5 := rb_repeat (q := 5) (by decide) dvd_rfl he
+      (by interval_cases V <;> decide)
+    obtain ⟨hl,hf⟩ := odd (by decide : Nat.Prime 5) (by decide) hd5
+    exact rb_growth (B := 4) (m := 4) (p₀ := 5) (by decide) (by decide) (by decide)
+      (by decide) (by decide) hl.le hf
+  have two : 3 ≤ p ∧ 2*(p-1) ≤ Nat.totient n := by
+    by_cases h : 2 ∣ d
+    · have hn4 : 4 ∣ n := hdisc.2 h
+      have hnp : ¬ p ∣ 2 := fun e => hno (e.trans (h.trans hdu))
+      have hp4 : ¬ p ∣ 4 := fun e =>
+        hnp (hp.dvd_of_dvd_pow (show p ∣ 2^2 from e))
+      have hp2 : p ≠ 2 := by rintro rfl; exact hnp dvd_rfl
+      have ht := hp.two_le
+      have hφ := rb_double hn hp hd hn4 hp4
+      rw [show Nat.totient 4 = 2 from by decide +kernel,mul_comm] at hφ
+      exact ⟨by omega,hφ⟩
+    · obtain ⟨q,hq,hqd⟩ := Nat.exists_prime_and_dvd (by omega : d ≠ 1)
+      have hl := hq.two_le
+      have hq2 : q ≠ 2 := by rintro rfl; exact h hqd
+      obtain ⟨hqp,hf⟩ := odd hq (by omega) hqd
+      refine ⟨by omega, le_trans ?_ hf⟩
+      exact Nat.mul_le_mul_right (p-1) (by omega)
+  by_cases h8 : 8 ≤ U
+  · exact lt_of_lt_of_le (rb_growth (A := 8) (B := 4) (m := 2) (p₀ := 3) (by decide)
+      (by decide) (by decide) (by decide) (by decide) two.1 two.2)
+      (Nat.pow_le_pow_left h8 _)
+  have hp5 : 5 ≤ p := by
+    have hn4 : p ≠ 4 := by intro e; rw [e] at hp; exact (by decide : ¬Nat.Prime 4) hp
+    rcases (show U = 6 ∨ U = 7 by omega) with rfl|rfl
+    · have h3 : p ≠ 3 := by intro e; rw [e] at hno; exact hno (dvd_mul_of_dvd_left (by decide : 3 ∣ 6) V)
+      have h := two.1
+      omega
+    · have hd7 := rb_repeat (q := 7) (by decide) dvd_rfl he
+        (by interval_cases V <;> decide)
+      have h := (odd (by decide : Nat.Prime 7) (by decide) hd7).1
+      omega
+  exact lt_of_lt_of_le (rb_growth (A := 6) (B := 4) (m := 2) (p₀ := 5) (by decide)
+    (by decide) (by decide) (by decide) (by decide) hp5 two.2)
+    (Nat.pow_le_pow_left (by omega : 6 ≤ U) _)
+
+private theorem rb_two {U V k t : ℕ} (hu : 5 ≤ U) (hv : 0 < V)
+    (hc : U.Coprime V) (hk : U + V = 2^k) (ht : U*V = 3*t^2) : False := by
+  have hl : 3 ≤ k := by
+    by_contra! h
+    have h' : 2^k ≤ 2^2 := Nat.pow_le_pow_right (by decide) (by omega)
+    omega
+  have h8 : 8 ∣ U+V := by
+    rw [hk]
+    exact pow_dvd_pow 2 hl
+  have hod : U%2 = 1 := by
+    by_contra h
+    have h' : 2 ∣ U.gcd V := Nat.dvd_gcd (by omega) (by omega)
+    rw [hc.gcd_eq_one] at h'
+    omega
+  have he : 8 ∣ U^2+3*t^2 := by
+    rw [← ht,show U^2+U*V = U*(U+V) by ring]
+    exact dvd_mul_of_dvd_right h8 U
+  have ht8 : ((U%8)^2 + 3*(t%8)^2)%8 = 0 := by
+    have e := Nat.mod_eq_zero_of_dvd he
+    rw [Nat.add_mod, Nat.mul_mod 3 (t^2),Nat.pow_mod U 2,Nat.pow_mod t 2] at e
+    rw [Nat.add_mod, Nat.mul_mod 3 ((t%8)^2)]
+    exact e
+  have valid : ∀ a b : Fin 8, a.val%2 = 1 → (a.val^2+3*b.val^2)%8 ≠ 0 := by
+    decide +kernel
+  exact valid ⟨U%8, Nat.mod_lt _ (by decide)⟩ ⟨t%8, Nat.mod_lt _ (by decide)⟩
+    (show (U%8)%2 = 1 by omega) ht8
+
+theorem plane_order_small {U V : ℕ} (hv : 0 < V) (hvu : V < U) (hc : U.Coprime V)
+    (ho : PlaneOrder U V) : U < 5 := by
+  by_contra! hu
+  rcases ho with ⟨k,t,hk,ht⟩ | ⟨n,T,hn,hT,hb⟩
+  · exact rb_two hu hv hc hk ht
+  have hn' : 0 < n := by omega
+  have hf := Nat.totient_pos.mpr hn'
+  have huv : 5 ≤ U*V := by nlinarith
+  rcases hT with h1 | ⟨hp,hd,hno,hmax⟩
+  · subst T
+    rcases hb with h|⟨_,_,_,_,_,h⟩
+    · have h' : 1 < (U*V)^n.totient := one_lt_pow₀ (by omega) hf.ne'
+      norm_num at h
+      omega
+    · have h' : 4^n.totient < U^n.totient := by
+        exact Nat.pow_lt_pow_left (by omega : 4 < U) hf.ne'
+      norm_num at h
+      omega
+  · rcases hb with h | ⟨d,g,h2,he,hdisc,h⟩
+    · have hp' := Nat.le_of_dvd hf (Nat.totient_dvd_of_dvd hd)
+      rw [Nat.totient_prime hp] at hp'
+      have h' := rb_growth (A := 5) (B := 1) (m := 1) (p₀ := 2)
+        (f := n.totient) (by decide) (by decide) (by decide) (by decide)
+        (by decide) hp.two_le (by simpa using hp')
+      rw [one_pow,mul_one] at h'
+      exact (not_lt_of_ge (le_trans (Nat.pow_le_pow_left huv _) h)) h'
+    · exact (not_lt_of_ge h) (rb_split hu hv hvu hn' hp hd hno hmax h2 he hdisc)
+
+#print axioms plane_order_small
+end BBP.Plane
+
+-- OrbitSize.lean
+/-!
+# Arithmetic of active phase orders
+
+A maximal active order at least three must give a primitive prime outside
+the four listed radices. For order two the primitive integral norm is U+V.
+-/
+noncomputable section
+namespace BBP.Prime13
+open BBP.Plane BBP.Plane.OrbitFactor ActiveFibre
+open scoped ComplexConjugate
+set_option maxHeartbeats 2000000
+variable {U V n h : ℕ} {β : ℂ}
+
+theorem PrimitiveRadix.nonsquare_product (hv : 0 < V)
+    (hc : PrimitiveRadix ((U:ℚ)/V)) : ∀ a : ℕ, U*V ≠ a^2 := by
+  intro a he
+  apply hc.no_square
+  refine ⟨(a:ℚ)/V,?_⟩
+  rw [div_pow,← Nat.cast_pow,← he,Nat.cast_mul]
+  field_simp
+
+theorem orbit_param (hv : 0 < V) (hu : V < U)
+    (hn : 0 < n) (hz : IsPrimitiveRoot (β^2/((U:ℂ)/V)) n) :
+    (V:ℂ)*β^2 = U*(β^2/((U:ℂ)/V)) ∧ IsAlgebraic ℚ β := by
+  have hu0 := hv.trans hu
+  have e : β^2/((U:ℂ)/V) = V*β^2/U := by field_simp
+  exact ⟨by field_simp,algebraic_endpoint hu0 hv hn (e ▸ hz)⟩
+
+theorem two_square (hv : 0 < V) (hu : V < U)
+    (hz : IsPrimitiveRoot (β^2/((U:ℂ)/V)) 2) :
+    β^2 = -((U:ℂ)/V) := by
+  have h0 := hv.trans hu
+  have h := (sq_eq_sq_iff_eq_or_eq_neg.mp
+    (hz.pow_eq_one.trans (one_pow 2).symm)).resolve_left (hz.ne_one (by decide))
+  rw [div_eq_iff (by positivity),neg_one_mul] at h
+  exact h
+
+theorem negative_conj (hv : 0 < V) (_hu : V < U)
+    (he : β^2 = -((U:ℂ)/V)) : conj β = -β := by
+  let s : ℝ := Real.sqrt ((U:ℝ)/V)
+  have hs : (s:ℂ)^2 = (U:ℂ)/V := by
+    rw [← Complex.ofReal_pow,show s^2 = (U:ℝ)/V from Real.sq_sqrt (by positivity)]
+    push_cast
+    rfl
+  have hi : β^2 = ((s:ℂ)*Complex.I)^2 := by rw [mul_pow,Complex.I_sq,hs,he,mul_neg_one]
+  rcases sq_eq_sq_iff_eq_or_eq_neg.mp hi with h|h <;> simp [h]
+
+theorem two_norm (hv : 0 < V) (hu : V < U) (hc : U.Coprime V)
+    (hz : IsPrimitiveRoot (β^2/((U:ℂ)/V)) 2)
+    (F : OrbitFactor β) : F.T = U+V := by
+  classical
+  have h0 := hv.trans hu
+  obtain ⟨he,hb⟩ := orbit_param hv hu (by decide) hz
+  have h2 := two_square hv hu hz
+  have hβ : β ≠ 0 := by
+    intro e
+    rw [e,zero_pow (by decide : 2 ≠ 0)] at h2
+    exact (neg_ne_zero.mpr (by positivity : (U:ℂ)/V ≠ 0)) h2.symm
+  have hne : β ≠ -β := by intro h;apply hβ;linear_combination h / 2
+  have hpoints : F.points = {β,-β} := by
+    ext x
+    rw [F.mem_points hb,Finset.mem_insert,Finset.mem_singleton]
+    constructor
+    · rintro ⟨σ,rfl⟩
+      apply sq_eq_sq_iff_eq_or_eq_neg.mp
+      rw [← map_pow,h2,map_neg,map_div₀,map_natCast,map_natCast]
+    · rintro (rfl|rfl)
+      · exact ⟨(1 : AutC),rfl⟩
+      · exact ⟨Complex.conjAe.restrictScalars ℚ,negative_conj hv hu h2⟩
+  have hle := F.product_bound hb he hz (by decide) hc
+  have hprod : (∏ x ∈ F.points, weight V x) = (U:ℝ)+V := by
+    rw [hpoints,Finset.prod_insert (by simpa using hne),Finset.prod_singleton,
+      weight,weight,mul_mul_mul_comm,Real.mul_self_sqrt (by positivity),← norm_mul,
+      show (1-β)*(1- -β) = 1-β^2 by ring,h2,sub_neg_eq_add,
+      show (1:ℂ)+(U:ℂ)/V = ((1+(U:ℝ)/V:ℝ):ℂ) by push_cast;rfl,
+      Complex.norm_real,Real.norm_eq_abs,abs_of_pos (by positivity)]
+    field_simp
+    ring
+  rw [hprod] at hle
+  have hlow : U+V ≤ F.T := by
+    have hreal : (U:ℝ)+V ≤ F.T := by nlinarith [show (0:ℝ) ≤ F.T by positivity]
+    exact_mod_cast hreal
+  have hd := F.orderQuotients h0 he hz 1 2 (by decide) (by decide) rfl
+  norm_num [Finset.sum_range_succ] at hd
+  have hd' : F.T ∣ U+V := by
+    have : (F.T:ℤ) ∣ (U:ℤ)+V := by simpa [add_comm] using hd
+    exact_mod_cast this
+  exact le_antisymm (Nat.le_of_dvd (by omega) hd') hlow
+
+theorem earlier_impossible (hv : 0 < V) (hu : V < U) (hc : U.Coprime V)
+    (hp : PrimitiveRadix ((U:ℚ)/V)) (h5 : 5 ≤ U) (hn : 3 ≤ n)
+    (hz : IsPrimitiveRoot (β^2/((U:ℂ)/V)) n) (F : OrbitFactor β)
+    (hearly : ∀ q : ℕ, q.Prime → q ∣ F.T →
+      ∃ m : ℕ, 0 < m ∧ m < n ∧ (q:ℤ) ∣ (U:ℤ)^m - (V:ℤ)^m) : False := by
+  have hu' := hv.trans hu
+  obtain ⟨he,hb⟩ := orbit_param hv hu (by omega) hz
+  apply (not_lt_of_ge h5)
+  apply plane_order_small hv hu hc
+  refine Or.inr ⟨n,F.T,hn,earlier_prime_bound hn hc (F.orderQuotients hu' he hz) hearly,?_⟩
+  rcases F.norm_alternatives hb he hz (by omega) hc hu' hv with h|⟨h,H,hh,hf⟩
+  · exact Or.inl h
+  obtain ⟨d,g,hd,e,hdn⟩ := trace_conductor (by omega) hu' hv
+    (hp.nonsquare_product hv) H hh hf
+  exact Or.inr ⟨d,g,hd,e,hdn,h⟩
+
+#print axioms two_norm
+#print axioms earlier_impossible
+end BBP.Prime13
+end
+
+-- GenLocalDiv.lean
+/-! Strip the common factor with the radical order. For order at
+least three, all primes left are imprimitive, so their entire
+product divides the angular order. At order two only the 2-part
+must be handled separately. -/
+noncomputable section
+namespace BBP.Prime13.GenLocal
+open BBP.Coordinates BBP.Transform BBP.Plane ActiveFibre
+set_option maxHeartbeats 2200000
+set_option maxRecDepth 8192
+
+variable {T h U V n q : ℕ}
+
+theorem order_dvd (hn : 2 ≤ n) (hQ : OrderQuotients U V n T) :
+    (T:ℤ) ∣ (U:ℤ)^n - (V:ℤ)^n := by
+  have hs := hQ 1 n (by decide) (by omega) (one_mul n).symm
+  rw [pow_one,pow_one] at hs
+  rw [← geom_sum₂_mul]
+  exact dvd_mul_of_dvd_left hs _
+
+theorem norm_pos (hu : V < U) (hn : 2 ≤ n) (hQ : OrderQuotients U V n T) :
+    0 < T := by
+  have hd := order_dvd hn hQ
+  by_contra! h
+  rw [show T = 0 by omega,Int.natCast_zero,zero_dvd_iff,sub_eq_zero] at hd
+  have he : U^n = V^n := by exact_mod_cast hd
+  exact (Nat.pow_lt_pow_left hu (by omega : n ≠ 0)).ne he.symm
+
+theorem strip (ht : 0 < T) (hh : 0 < h) (hq : q.Prime)
+    (hd : q ∣ T / Nat.gcd T h) : h.factorization q < T.factorization q := by
+  let d := Nat.gcd T h
+  have hd0 : 0 < d := Nat.gcd_pos_of_pos_left h ht
+  have hT : d*(T/d) = T := Nat.mul_div_cancel' (Nat.gcd_dvd_left T h)
+  have hH : d*(h/d) = h := Nat.mul_div_cancel' (Nat.gcd_dvd_right T h)
+  have ht' : 0 < T/d := Nat.pos_of_ne_zero (by intro e;rw [e,mul_zero] at hT;omega)
+  have hh' : 0 < h/d := Nat.pos_of_ne_zero (by intro e;rw [e,mul_zero] at hH;omega)
+  have hc : Nat.Coprime (T/d) (h/d) := Nat.coprime_div_gcd_div_gcd hd0
+  have hno : ¬ q ∣ h/d := by
+    intro hx
+    have e := Nat.dvd_gcd hd hx
+    rw [hc.gcd_eq_one] at e
+    exact hq.not_dvd_one e
+  have hf := (hq.dvd_iff_one_le_factorization ht'.ne').mp hd
+  have eT := Nat.factorization_mul hd0.ne' ht'.ne'
+  have eH := Nat.factorization_mul hd0.ne' hh'.ne'
+  rw [hT] at eT
+  rw [hH] at eH
+  rw [eT,eH,add_apply,add_apply,Nat.factorization_eq_zero_of_not_dvd hno]
+  omega
+
+theorem strip_dvd (ht : 0 < T) (hh : 0 < h)
+    (cap : ∀ p : ℕ, p.Prime → p ∣ T → T.factorization p ≤ h.factorization p) :
+    T ∣ h := by
+  have hg := Nat.gcd_dvd_left T h
+  have hd : T / Nat.gcd T h = 1 := by
+    by_contra hq
+    obtain ⟨q,hq',hqT⟩ := Nat.exists_prime_and_dvd hq
+    exact (strip ht hh hq' hqT).not_ge
+      (cap q hq' (hqT.trans (Nat.div_dvd_of_dvd hg)))
+  have hm := Nat.mul_div_cancel' hg
+  rw [hd,mul_one] at hm
+  exact hm ▸ Nat.gcd_dvd_right T h
+
+theorem norm_dvd (hu : V < U) (hc : U.Coprime V) (hh : 0 < h) (hn : 3 ≤ n)
+    (hQ : OrderQuotients U V n T)
+    (cap : ∀ p : ℕ, p.Prime → p ∣ T →
+      (¬ ∃ m : ℕ, 0 < m ∧ m < n ∧ (p:ℤ) ∣ (U:ℤ)^m - (V:ℤ)^m) →
+      T.factorization p ≤ h.factorization p) : T ∣ h*n := by
+  let I := T / Nat.gcd T h
+  have hg := Nat.gcd_dvd_left T h
+  have hit : I ∣ T := Nat.div_dvd_of_dvd hg
+  have hi : OrderQuotients U V n I := fun m r hm hr he =>
+    (show (I:ℤ) ∣ T by exact_mod_cast hit).trans (hQ m r hm hr he)
+  have ht := norm_pos hu (by omega : 2 ≤ n) hQ
+  have hE (p : ℕ) (hp : p.Prime) (hd : p ∣ I) :
+      ∃ m : ℕ, 0 < m ∧ m < n ∧ (p:ℤ) ∣ (U:ℤ)^m - (V:ℤ)^m := by
+    by_contra h0
+    exact (strip ht hh hp hd).not_ge (cap p hp (hd.trans hit) h0)
+  have hd : I ∣ n := by
+    rcases earlier_prime_bound hn hc hi hE with h|h
+    · rw [h];exact one_dvd _
+    exact h.2.1
+  exact (Nat.mul_div_cancel' hg) ▸ mul_dvd_mul (Nat.gcd_dvd_right T h) hd
+
+theorem quotients {α : ℂ} (hu : 0 < U) (hv : 0 < V)
+    (hz : IsPrimitiveRoot (phase U V h α) n) (F : OrbitFactor ((α^h)⁻¹)) :
+    OrderQuotients U V n F.T := by
+  apply F.orderQuotients hu _ hz
+  unfold phase
+  field_simp
+
+theorem maximal_dvd {h r U V M n : ℕ} {D : ℚ} {A : ℕ → ℚ} {y : ℝ} {α : ℂ}
+    (hh : 0 < h) (hcop : Nat.Coprime r h) (hv : 0 < V) (hu : V < U) (hc : U.Coprime V)
+    (hm : 0 < M) (hD : 1 < |D|) (he : D^2 = ((U:ℚ)/V)^M)
+    (hA : OnResidue h (M*h) r A) (hy : IsAlgebraic ℚ y)
+    (hs : HasSum (term 1 D (M*h) A) (y*Real.pi)) (hα : hits D (M*h) A α)
+    (hn : 3 ≤ n) (hz : IsPrimitiveRoot (phase U V h α) n)
+    (hmax : ∀ (ε : ℂ) (m : ℕ), hits D (M*h) A ε → 0 < m →
+      IsPrimitiveRoot (phase U V h ε) m → n ∣ m → m = n)
+    (F : OrbitFactor ((α^h)⁻¹)) : F.T ∣ h*n := by
+  exact norm_dvd hu hc hh hn (quotients (hv.trans hu) hv hz F)
+    (maximal_bound hh hcop hv hu hc hm hD he hA hy hs hα (by omega : 2 ≤ n) hz hmax F)
+
+theorem two_dvd {h r U V M : ℕ} {D : ℚ} {A : ℕ → ℚ} {y : ℝ} {α : ℂ}
+    (hh : 0 < h) (hcop : Nat.Coprime r h) (hv : 0 < V) (hu : V < U) (hc : U.Coprime V)
+    (hm : 0 < M) (hD : 1 < |D|) (he : D^2 = ((U:ℚ)/V)^M)
+    (hA : OnResidue h (M*h) r A) (hy : IsAlgebraic ℚ y)
+    (hs : HasSum (term 1 D (M*h) A) (y*Real.pi)) (hα : hits D (M*h) A α)
+    (hz : IsPrimitiveRoot (phase U V h α) 2)
+    (hmax : ∀ (ε : ℂ) (m : ℕ), hits D (M*h) A ε → 0 < m →
+      IsPrimitiveRoot (phase U V h ε) m → 2 ∣ m → m = 2)
+    (F : OrbitFactor ((α^h)⁻¹))
+    (two : F.T.factorization 2 ≤ (4*h).factorization 2) : F.T ∣ 4*h := by
+  have hQ := quotients (hv.trans hu) hv hz F
+  have ht := norm_pos hu (by decide : 2 ≤ 2) hQ
+  refine strip_dvd ht (by positivity) ?_
+  intro q hq hd
+  by_cases he2 : q = 2
+  · rwa [he2]
+  have hne : ¬ ∃ m : ℕ, 0 < m ∧ m < 2 ∧ (q:ℤ) ∣ (U:ℤ)^m - (V:ℤ)^m := by
+    rintro ⟨m,hm1,hm2,hmd⟩
+    rw [show m = 1 by omega,pow_one,pow_one] at hmd
+    have hs := (show (q:ℤ) ∣ F.T by exact_mod_cast hd).trans (hQ 1 2 (by decide) (by decide) rfl)
+    norm_num [Finset.sum_range_succ] at hs
+    have hs' : (q:ℤ) ∣ (U:ℤ)+V := by simpa [add_comm] using hs
+    have hsum : q ∣ U+V := by exact_mod_cast hs'
+    have hdu : q ∣ 2*U := by
+      have hi := dvd_add hs' hmd
+      rw [show (U:ℤ)+V+(U-V) = 2*U by ring] at hi
+      exact_mod_cast hi
+    have hdU := (hq.dvd_mul.mp hdu).resolve_left
+      (fun h => he2 (((Nat.dvd_prime Nat.prime_two).mp h).resolve_left hq.ne_one))
+    have hg := Nat.dvd_gcd hdU ((Nat.dvd_add_iff_right hdU).mpr hsum)
+    rw [hc.gcd_eq_one] at hg
+    exact hq.not_dvd_one hg
+  have hcap := maximal_bound hh hcop hv hu hc hm hD he hA hy hs hα (by decide : 2 ≤ 2)
+    hz hmax F q hq hd hne
+  rw [Nat.factorization_mul (by decide : (4:ℕ) ≠ 0) hh.ne',add_apply]
+  exact hcap.trans (Nat.le_add_left _ _)
+
+#print axioms order_dvd
+#print axioms norm_pos
+#print axioms strip_dvd
+#print axioms norm_dvd
+#print axioms quotients
+#print axioms maximal_dvd
+#print axioms two_dvd
+
+end BBP.Prime13.GenLocal
+end
+
+-- GenLocalPart.lean
+/-! # The primitive part of a norm
+
+On the set of nonreal orbits the full primitive part is obtained
+arithmetically by removing the gcd with the order. At order two,
+the entire 2-part must be removed instead. -/
+noncomputable section
+namespace BBP.Prime13.GenLocal
+open BBP.Coordinates BBP.Transform BBP.Plane ActiveFibre
+set_option maxHeartbeats 2600000
+set_option maxRecDepth 8192
+
+variable {T n U V q h : ℕ}
+
+def excess (n T : ℕ) := if n = 2 then 2^(T.factorization 2) else n
+
+def primPart (n T : ℕ) := T / Nat.gcd T (excess n T)
+
+theorem part_dvd (n T : ℕ) : primPart n T ∣ T :=
+  Nat.div_dvd_of_dvd (Nat.gcd_dvd_left _ _)
+
+theorem part_pos (n : ℕ) (ht : 0 < T) : 0 < primPart n T :=
+  Nat.pos_of_dvd_of_pos (part_dvd n T) ht
+
+theorem no_small (hu : V < U) (hc : U.Coprime V) (hn : 2 ≤ n)
+    (hQ : OrderQuotients U V n T) (hq : q.Prime) (hd : q ∣ primPart n T) :
+    ¬ ∃ m : ℕ, 0 < m ∧ m < n ∧ (q:ℤ) ∣ (U:ℤ)^m - (V:ℤ)^m := by
+  intro he
+  have ht := norm_pos hu hn hQ
+  have hv := strip ht (by unfold excess; split <;> positivity : 0 < excess n T) hq hd
+  have hdT := hd.trans (part_dvd n T)
+  by_cases hn2 : n = 2
+  · subst n
+    have he2 : q ≠ 2 := by
+      intro e
+      subst q
+      simp [excess,Nat.factorization_pow,Nat.prime_two.factorization] at hv
+    obtain ⟨m,hm1,hm2,hmd⟩ := he
+    rw [show m = 1 by omega,pow_one,pow_one] at hmd
+    have hs := (show (q:ℤ) ∣ T by exact_mod_cast hdT).trans (hQ 1 2 (by decide) (by decide) rfl)
+    norm_num [Finset.sum_range_succ] at hs
+    have hs' : (q:ℤ) ∣ (U:ℤ)+V := by simpa [add_comm] using hs
+    have hsum : q ∣ U+V := by exact_mod_cast hs'
+    have hdu : q ∣ 2*U := by
+      have hi := dvd_add hs' hmd
+      rw [show (U:ℤ)+V+(U-V) = 2*U by ring] at hi
+      exact_mod_cast hi
+    have hdU := (hq.dvd_mul.mp hdu).resolve_left
+      (fun h => he2 (((Nat.dvd_prime Nat.prime_two).mp h).resolve_left hq.ne_one))
+    have hg := Nat.dvd_gcd hdU ((Nat.dvd_add_iff_right hdU).mpr hsum)
+    rw [hc.gcd_eq_one] at hg
+    exact hq.not_dvd_one hg
+  rw [excess,ite_eq_right hn2] at hv
+  have hn3 : 3 ≤ n := by omega
+  have quo (d : ℕ) (hd : d ∣ T) : OrderQuotients U V n d :=
+    fun m r hm hr e => (show (d:ℤ) ∣ T by exact_mod_cast hd).trans (hQ m r hm hr e)
+  have early (p : ℕ) (hp : p.Prime) (hd' : p ∣ q) :
+      ∃ m : ℕ, 0 < m ∧ m < n ∧ (p:ℤ) ∣ (U:ℤ)^m - (V:ℤ)^m := by
+    have heq := ((Nat.dvd_prime hq).mp hd').resolve_left hp.ne_one
+    exact heq.symm ▸ he
+  have hqN : q ∣ n :=
+    ((earlier_prime_bound hn3 hc (quo q hdT) early).resolve_left hq.ne_one).2.1
+  have hi := (hq.dvd_iff_one_le_factorization (by omega : n ≠ 0)).mp hqN
+  have hsq := (hq.pow_dvd_iff_le_factorization ht.ne').mpr (show 2 ≤ T.factorization q by omega)
+  have hres := earlier_prime_bound hn3 hc (quo (q^2) hsq)
+    (fun p hp h => early p hp (hp.dvd_of_dvd_pow h))
+  have hq2 : q < q^2 := by have := hq.two_le; nlinarith
+  have hq2' := (hres.resolve_left (by have := hq.two_le; omega)).1
+  have eq := ((Nat.dvd_prime hq2').mp (show q ∣ q^2 by rw [sq];exact dvd_mul_right _ _)).resolve_left hq.ne_one
+  exact hq2.ne eq
+
+theorem prime_gt_order (hu : V < U) (hc : U.Coprime V) (hn : 2 ≤ n)
+    (hQ : OrderQuotients U V n T) (hq : q.Prime) (hd : q ∣ primPart n T) :
+    n < q := by
+  have hdT := hd.trans (part_dvd n T)
+  have hs := (show (q:ℤ) ∣ T by exact_mod_cast hdT).trans (order_dvd hn hQ)
+  obtain ⟨hU,hV,ho,_⟩ := prim_data hq hn hc hs (no_small hu hc hn hQ hq hd)
+  have : Fact q.Prime := ⟨hq⟩
+  have hh : (q:ℤ) ∣ (U:ℤ)^(q-1) - (V:ℤ)^(q-1) := by
+    rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
+    push_cast
+    rw [ZMod.pow_card_sub_one_eq_one (mt (ZMod.natCast_eq_zero_iff U q).mp hU),
+      ZMod.pow_card_sub_one_eq_one (mt (ZMod.natCast_eq_zero_iff V q).mp hV),sub_self]
+  have := hq.two_le
+  have := Nat.le_of_dvd (by omega : 0 < q-1) (ho _ hh)
+  omega
+
+theorem part_gt (hu : V < U) (hc : U.Coprime V) (hn : 2 ≤ n)
+    (hQ : OrderQuotients U V n T) (h1 : primPart n T ≠ 1) : n < primPart n T := by
+  obtain ⟨q,hq,hd⟩ := Nat.exists_prime_and_dvd h1
+  exact (prime_gt_order hu hc hn hQ hq hd).trans_le
+    (Nat.le_of_dvd (part_pos n (norm_pos hu hn hQ)) hd)
+
+theorem part_dvd_of_cap (hu : V < U) (hc : U.Coprime V) (hn : 2 ≤ n) (hh : 0 < h)
+    (hQ : OrderQuotients U V n T)
+    (cap : ∀ p : ℕ, p.Prime → p ∣ T →
+      (¬ ∃ m : ℕ, 0 < m ∧ m < n ∧ (p:ℤ) ∣ (U:ℤ)^m - (V:ℤ)^m) →
+      T.factorization p ≤ h.factorization p) :
+    primPart n T ∣ h := by
+  have ht := norm_pos hu hn hQ
+  have hp := part_pos n ht
+  refine strip_dvd hp hh ?_
+  intro q hq hd
+  have he := cap q hq (hd.trans (part_dvd n T)) (no_small hu hc hn hQ hq hd)
+  refine le_trans ?_ he
+  apply (hq.pow_dvd_iff_le_factorization ht.ne').mp
+  exact ((hq.pow_dvd_iff_le_factorization hp.ne').mpr le_rfl).trans (part_dvd n T)
+
+#print axioms part_dvd
+#print axioms part_pos
+#print axioms no_small
+#print axioms prime_gt_order
+#print axioms part_gt
+#print axioms part_dvd_of_cap
+
+end BBP.Prime13.GenLocal
+end
+
+-- OrbitSizeBound.lean
+/-! A length-dependent bound and a necessary prime divisor of the
+starting length, with no restriction on the algebraic multiplier. -/
+noncomputable section
+namespace BBP.Prime13
+open BBP.Plane
+set_option maxHeartbeats 1800000
+
+variable {n h U V T : ℕ} {β : ℂ}
+
+private theorem exp_dom {f : ℕ} (hf : 4 ≤ f) : (2*f^2)^2 ≤ 6^f := by
+  induction f,hf using Nat.le_induction with
+  | base => decide
+  | succ f hf ih =>
+    rw [pow_succ 6]
+    have h : 2*(f+1) ≤ 3*f := by omega
+    have h4 := Nat.pow_le_pow_left h 4
+    nlinarith
+
+theorem small_phi (hn : 3 ≤ n) : 2 ≤ n.totient ∧ n^2 ≤ 6^n.totient := by
+  have hf := Nat.totient_pos.mpr (show 0 < n by omega)
+  obtain ⟨k,hk⟩ := Nat.totient_even hn
+  have hh := order_le_twice_totient_sq (by omega : 0 < n)
+  refine ⟨by omega,?_⟩
+  by_cases h : 4 ≤ n.totient
+  · exact (Nat.pow_le_pow_left hh 2).trans (exp_dom h)
+  rw [show n.totient = 2 by omega] at hh ⊢
+  have h6 : n ≤ 6 := by
+    by_contra! hc
+    have h2 : n.totient = 2 := by omega
+    interval_cases n <;> exact absurd h2 (by decide +kernel)
+  exact Nat.pow_le_pow_left h6 2
+
+theorem length_bound (hv : 0 < V) (hu : V < U) (hc : U.Coprime V)
+    (hh : 0 < h) (hn : 3 ≤ n) (hz : IsPrimitiveRoot (β^2/((U:ℂ)/V)) n)
+    (F : OrbitFactor β) (hd : F.T ∣ h*n) : U ≤ 24*h := by
+  obtain ⟨he,hb⟩ := orbit_param hv hu (by omega) hz
+  obtain ⟨hf,hf'⟩ := small_phi hn
+  have hlow : U^n.totient ≤ 4^n.totient * F.T^2 := by
+    rcases F.norm_alternatives hb he hz (by omega) hc (hv.trans hu) hv with H|H
+    · exact (Nat.pow_le_pow_left (Nat.le_mul_of_pos_right _ hv) _).trans
+        (H.trans (Nat.le_mul_of_pos_left _ (by positivity)))
+    exact H.1
+  have high : F.T^2 ≤ (h*6)^n.totient := by
+    refine (Nat.pow_le_pow_left (Nat.le_of_dvd (by positivity) hd) 2).trans ?_
+    rw [mul_pow,mul_pow]
+    exact Nat.mul_le_mul (Nat.pow_le_pow_right hh hf) hf'
+  have e := hlow.trans (Nat.mul_le_mul_left _ high)
+  rw [← mul_pow,show 4*(h*6) = 24*h by ring] at e
+  exact le_of_not_gt fun hlt => (Nat.pow_lt_pow_left hlt (by omega : n.totient ≠ 0)).not_ge e
+
+def LargeOrderTest (U V h : ℕ) : Prop :=
+  ∃ n q : ℕ, 3 ≤ n ∧ q.Prime ∧ q ∣ h ∧ n ∣ q-1 ∧ n < q ∧
+    ¬q ∣ U ∧ ¬q ∣ V ∧ (q:ℤ) ∣ (U:ℤ)^n - (V:ℤ)^n ∧
+      ∀ k : ℕ, (q:ℤ) ∣ (U:ℤ)^k - (V:ℤ)^k → n ∣ k
+
+theorem length_prime_test (hv : 0 < V) (hu : V < U) (hc : U.Coprime V)
+    (hp : PrimitiveRadix ((U:ℚ)/V)) (h5 : 5 ≤ U)
+    (hn : 3 ≤ n) (hz : IsPrimitiveRoot (β^2/((U:ℂ)/V)) n)
+    (F : OrbitFactor β) (hd : F.T ∣ h*n) : LargeOrderTest U V h := by
+  have bad := earlier_impossible hv hu hc hp h5 hn hz F
+  obtain ⟨q,hbad⟩ := not_forall.mp bad
+  obtain ⟨hq,hbad⟩ := not_imp.mp hbad
+  obtain ⟨hqt,hmin⟩ := not_imp.mp hbad
+  have hQ := F.orderQuotients (hv.trans hu) (orbit_param hv hu (by omega) hz).1 hz
+  have hd0 := (show (q:ℤ) ∣ F.T by exact_mod_cast hqt).trans (GenLocal.order_dvd (by omega) hQ)
+  obtain ⟨hU,hV,ho,hq2⟩ := GenLocal.prim_data hq (by omega) hc hd0
+    hmin
+  have hdq := (hq.dvd_mul.mp (hqt.trans hd)).resolve_right (fun d => hq2 (dvd_mul_of_dvd_right d _))
+  have : Fact q.Prime := ⟨hq⟩
+  have hd' : n ∣ q-1 := by
+    apply ho
+    rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
+    push_cast
+    rw [ZMod.pow_card_sub_one_eq_one (mt (ZMod.natCast_eq_zero_iff U q).mp hU),
+      ZMod.pow_card_sub_one_eq_one (mt (ZMod.natCast_eq_zero_iff V q).mp hV),sub_self]
+  have hq' := hq.two_le
+  have he := Nat.le_of_dvd (by omega : 0 < q-1) hd'
+  exact ⟨n,q,hn,hq,hdq,hd',by omega,hU,hV,hd0,ho⟩
+
+#print axioms small_phi
+#print axioms length_bound
+#print axioms length_prime_test
+end BBP.Prime13
+end
+
+-- GenLarge.lean
+/-! # Archimedean cutoff for the numerator
+
+The bounds use only the support-period estimate and the lower bound
+for the norm. In particular they apply to split and nonsplit orbits
+without evaluating the conductor of the quadratic character.
+-/
+namespace BBP.Prime13
+set_option maxHeartbeats 1500000
+
+variable {U n T : ℕ}
+
+private theorem log_growth (a k : ℕ)
+    (h : a * (2*(k+3)+2) ≤ 2^k) (j : ℕ) (hj : k ≤ j) :
+    a * (2*(j+3)+2) ≤ 2^j := by
+  induction j,hj using Nat.le_induction with
+  | base => exact h
+  | succ j hj ih =>
+    rw [pow_succ]
+    exact le_trans (show a * (2*(j+1+3)+2) ≤ a * (2*(j+3)+2) * 2 by
+      rw [mul_assoc]
+      exact Nat.mul_le_mul_left _ (by omega)) (Nat.mul_le_mul_right _ ih)
+
+private theorem log_stop {a k : ℕ} (hu : U < a * (2*(Nat.log 2 U + 3)+2))
+    (ha : a * (2*(k+3)+2) ≤ 2^k) (hk : 0 < k) :
+    U < a * (2*(k-1+3)+2) := by
+  have hj : Nat.log 2 U < k := by
+    by_contra! h
+    have h0 : U ≠ 0 := by intro e;rw [e,Nat.log_zero_right] at h;omega
+    exact hu.not_ge ((log_growth a k ha _ h).trans (Nat.pow_log_le_self 2 h0))
+  exact hu.trans_le (Nat.mul_le_mul_left _ (by omega))
+
+theorem two_cutoff (hu : U < 16*(2*(Nat.log 2 U + 3)+2)) : U < 384 :=
+  log_stop (k := 9) hu (by decide) (by decide)
+
+/-- A root-free comparison for arbitrary positive C. -/
+theorem numerator_bound {C : ℕ} (hc : 0 < C) (hn : 3 ≤ n)
+    (hlow : U^n.totient ≤ 4^n.totient * T^2) (hhigh : T < 4*C*n^2) :
+    U < 576*C := by
+  obtain ⟨hf,hn'⟩ := small_phi hn
+  have hT : T^2 < (4*C*36)^n.totient := by
+    apply (Nat.pow_lt_pow_left hhigh (by decide : 2 ≠ 0)).trans_le
+    rw [mul_pow (4*C) (n^2),mul_pow (4*C) 36]
+    have h2 : (n^2)^2 ≤ 36^n.totient := by
+      have e := Nat.pow_le_pow_left hn' 2
+      rw [← pow_mul 6,Nat.mul_comm n.totient 2,pow_mul 6] at e
+      exact e
+    exact Nat.mul_le_mul (Nat.pow_le_pow_right (by positivity : 0 < 4*C) hf) h2
+  have h : U^n.totient < 4^n.totient * (4*C*36)^n.totient :=
+    hlow.trans_lt (Nat.mul_lt_mul_of_pos_left hT (by positivity))
+  rw [← mul_pow,show 4*(4*C*36) = 576*C by ring] at h
+  exact lt_of_not_ge (fun e => h.not_ge (Nat.pow_le_pow_left e _))
+
+theorem large_cutoff (hn : 3 ≤ n)
+    (hlow : U^n.totient ≤ 4^n.totient * T^2)
+    (hhigh : T < 4 * (2*(Nat.log 2 U + 3)+2) * n^2) :
+    U < 20736 :=
+  log_stop (k := 15) (numerator_bound (by positivity) hn hlow hhigh) (by decide) (by decide)
+
+#print axioms two_cutoff
+#print axioms numerator_bound
+#print axioms large_cutoff
+
+end BBP.Prime13
+
+-- GenAngle.lean
+/-! An explicit cutoff for the totient of any surviving maximal order.
+The integer comparison at 256 propagates by monotonicity. -/
+namespace BBP.Prime13
+set_option maxHeartbeats 2500000
+set_option maxRecDepth 8192
+
+variable {U n T : ℕ}
+
+theorem cost_le_36 (hu : 0 < U) (hb : U < 20736) :
+    2*(Nat.log 2 U + 3)+2 ≤ 36 := by
+  have hj : Nat.log 2 U < 15 := by
+    by_contra! h
+    have h1 := (Nat.pow_le_pow_right (by decide : 0 < 2) h).trans (Nat.pow_log_le_self 2 hu.ne')
+    have : 32768 ≤ U := h1
+    omega
+  omega
+
+private theorem totient_growth {f : ℕ} (hf : 256 ≤ f) :
+    4^f * (144*(2*f^2)^2)^2 ≤ 5^f := by
+  induction f,hf using Nat.le_induction with
+  | base => decide +kernel
+  | succ f hf ih =>
+    have h1 : 4*(f+1)^8 ≤ 5*f^8 := by
+      have hx : 40*(f+1) ≤ 41*f := by omega
+      have hy := Nat.pow_le_pow_left hx 8
+      rw [mul_pow,mul_pow] at hy
+      norm_num at hy
+      omega
+    have h2 : 4*(144*(2*(f+1)^2)^2)^2 ≤ (144*(2*f^2)^2)^2*5 := by
+      calc
+        _ = 331776 * (4*(f+1)^8) := by ring
+        _ ≤ 331776 * (5*f^8) := Nat.mul_le_mul_left _ h1
+        _ = _ := by ring
+    rw [pow_succ 4,pow_succ 5,mul_assoc]
+    exact (Nat.mul_le_mul_left _ h2).trans (by rw [← mul_assoc]; exact Nat.mul_le_mul_right _ ih)
+
+theorem angle_cutoff (h5 : 5 ≤ U) (hn : 3 ≤ n)
+    (hlow : U^n.totient ≤ 4^n.totient * T^2)
+    (hhigh : T < 4 * (2*(Nat.log 2 U + 3)+2) * n^2) :
+    n.totient < 256 ∧ n ≤ 130050 := by
+  have hC := cost_le_36 (by omega) (large_cutoff hn hlow hhigh)
+  have hN := order_le_twice_totient_sq (by omega : 0 < n)
+  have ht : T < 144*(2*n.totient^2)^2 :=
+    hhigh.trans_le (Nat.mul_le_mul (by omega) (Nat.pow_le_pow_left hN 2))
+  have hf : n.totient < 256 := by
+    by_contra! h
+    have h1 := hlow.trans_lt (Nat.mul_lt_mul_of_pos_left
+      (Nat.pow_lt_pow_left ht (by decide : 2 ≠ 0)) (by positivity))
+    exact h1.not_ge ((totient_growth h).trans (Nat.pow_le_pow_left h5 _))
+  exact ⟨hf,hN.trans (Nat.mul_le_mul_left 2 (Nat.pow_le_pow_left (by omega : n.totient ≤ 255) 2))⟩
+
+theorem big_phi_cutoff (hf : 4 ≤ n.totient) (hn : 3 ≤ n) (hu : 0 < U)
+    (hlow : U^n.totient ≤ 4^n.totient * T^2)
+    (hhigh : T < 4 * (2*(Nat.log 2 U + 3)+2) * n^2) :
+    U < 1728 := by
+  have hC := cost_le_36 hu (large_cutoff hn hlow hhigh)
+  have ht : T < 144*n^2 := hhigh.trans_le (Nat.mul_le_mul_right _ (by omega))
+  have hT : T^2 < (12*36)^n.totient := by
+    apply (Nat.pow_lt_pow_left ht (by decide : 2 ≠ 0)).trans_le
+    rw [mul_pow,mul_pow]
+    have h2 : (n^2)^2 ≤ 36^n.totient := by
+      have e := Nat.pow_le_pow_left (small_phi hn).2 2
+      rw [← pow_mul 6,Nat.mul_comm n.totient 2,pow_mul 6] at e
+      exact e
+    exact Nat.mul_le_mul (Nat.pow_le_pow_right (by decide : 0 < 12) hf) h2
+  have h := hlow.trans_lt (Nat.mul_lt_mul_of_pos_left hT (by positivity))
+  rw [← mul_pow] at h
+  exact lt_of_not_ge (fun e => h.not_ge (Nat.pow_le_pow_left e _))
+
+#print axioms cost_le_36
+#print axioms angle_cutoff
+#print axioms big_phi_cutoff
+
+end BBP.Prime13
+
+-- GenSharper.lean
+/-! The effect of even maximal orders. For order six the common
+divisor of T and the order is at most three, proved directly by
+reduction of the geometric quotient modulo two. -/
+noncomputable section
+namespace BBP.Prime13
+open BBP.Plane ActiveFibre GenLocal
+set_option maxHeartbeats 2300000
+set_option maxRecDepth 8192
+
+variable {U V h n T C : ℕ} {α : ℂ}
+
+theorem order_six_odd (hc : U.Coprime V) (hQ : OrderQuotients U V 6 T) :
+    ¬ 2 ∣ T := by
+  intro h
+  have hd := (show (2:ℤ) ∣ T by exact_mod_cast h).trans (hQ 2 3 (by decide) (by decide) rfl)
+  have hi : ((2:ℕ):ℤ) ∣ ∑ i ∈ Finset.range 3, ((U:ℤ)^2)^i * ((V:ℤ)^2)^(3-1-i) := by norm_num at hd ⊢; exact hd
+  rw [← ZMod.intCast_zmod_eq_zero_iff_dvd _ 2] at hi
+  push_cast at hi
+  have h2 : ∀ a b : ZMod 2, (∑ i ∈ Finset.range 3, (a^2)^i * (b^2)^(3-1-i)) = 0 →
+      a = 0 ∧ b = 0 := by decide +kernel
+  obtain ⟨hu,hv⟩ := h2 _ _ hi
+  have hg := Nat.dvd_gcd ((ZMod.natCast_eq_zero_iff U 2).mp hu)
+    ((ZMod.natCast_eq_zero_iff V 2).mp hv)
+  rw [hc.gcd_eq_one] at hg
+  exact Nat.prime_two.not_dvd_one hg
+
+theorem low_phi_order (hn : 3 ≤ n) (hf : n.totient < 4) :
+    n.totient = 2 ∧ (n = 3 ∨ n = 4 ∨ n = 6) := by
+  have hl := (small_phi hn).1
+  obtain ⟨k,hk⟩ := Nat.totient_even hn
+  have he : n.totient = 2 := by omega
+  have hh := order_le_twice_totient_sq (by omega : 0 < n)
+  rw [he] at hh
+  have hn8 : n ≤ 8 := hh
+  refine ⟨he,?_⟩
+  interval_cases n <;> first | decide | exact absurd he (by decide +kernel)
+
+theorem part_upper (hn : 3 ≤ n) (hP : primPart n T < 2*C*(if 2 ∣ n then 1 else 2)*n) :
+    T < 4*C*n^2 := by
+  have hg := Nat.gcd_dvd_right T n
+  have hle : T ≤ primPart n T * n := by
+    have hd := Nat.mul_div_cancel' (Nat.gcd_dvd_left T n)
+    rw [primPart,excess,ite_eq_right (by omega : n ≠ 2),mul_comm]
+    have h := Nat.mul_le_mul_right (T / Nat.gcd T n) (Nat.le_of_dvd (by omega : 0 < n) hg)
+    rwa [hd] at h
+  apply hle.trans_lt
+  have hb : 2*C*(if 2 ∣ n then 1 else 2) ≤ 4*C := by split <;> omega
+  rw [sq,← mul_assoc]
+  exact Nat.mul_lt_mul_of_pos_right (hP.trans_le (Nat.mul_le_mul_right n hb)) (by omega)
+
+theorem low_phi_bound (hn : 3 ≤ n) (hf : n.totient < 4) (hc : U.Coprime V)
+    (hQ : OrderQuotients U V n T)
+    (hP : primPart n T < 2*C*(if 2 ∣ n then 1 else 2)*n) :
+    T < 36*C := by
+  obtain ⟨_,hh⟩ := low_phi_order hn hf
+  have hg := Nat.gcd_dvd_right T n
+  have hd : Nat.gcd T n * primPart n T = T := by
+    rw [primPart,excess,ite_eq_right (by omega : n ≠ 2)]
+    exact Nat.mul_div_cancel' (Nat.gcd_dvd_left T n)
+  rcases hh with rfl|rfl|rfl
+  · have hlt := part_upper (by decide : 3 ≤ 3) hP
+    omega
+  · rw [ite_eq_left (by decide : 2 ∣ 4)] at hP
+    have he := Nat.mul_le_mul_right (primPart 4 T) (Nat.le_of_dvd (by decide : 0 < 4) hg)
+    rw [hd] at he
+    omega
+  · rw [ite_eq_left (by decide : 2 ∣ 6)] at hP
+    have ht : Nat.gcd T 6 ≤ 3 := by
+      have h6 := Nat.le_of_dvd (by decide : 0 < 6) hg
+      by_contra! h
+      have e : Nat.gcd T 6 = 6 := by
+        revert hg
+        generalize Nat.gcd T 6 = d at h6 h ⊢
+        interval_cases d <;> decide
+      exact order_six_odd hc hQ ((by decide : 2 ∣ 6).trans
+        (show 6 ∣ T by simpa only [e] using Nat.gcd_dvd_left T 6))
+    have he := Nat.mul_le_mul_right (primPart 6 T) ht
+    rw [hd] at he
+    omega
+
+theorem sharp_cutoff (hu : V < U) (hv : 0 < V) (hc : U.Coprime V)
+    (hn : 3 ≤ n) (hz : IsPrimitiveRoot (phase U V h α) n)
+    (F : OrbitFactor ((α^h)⁻¹))
+    (hP : primPart n F.T < 2 * (2*(Nat.log 2 U + 3)+2) * (if 2 ∣ n then 1 else 2) * n) :
+    U < 4608 := by
+  have hu0 := hv.trans hu
+  obtain ⟨he,hb⟩ := orbit_param (β := (α^h)⁻¹) hv hu (by omega : 0 < n) hz
+  have hlow : U^n.totient ≤ 4^n.totient * F.T^2 := by
+    rcases F.norm_alternatives hb he hz (by omega) hc hu0 hv with H|H
+    · exact (Nat.pow_le_pow_left (Nat.le_mul_of_pos_right _ hv) _).trans
+        (H.trans (Nat.le_mul_of_pos_left _ (by positivity)))
+    exact H.1
+  have hhigh := part_upper hn hP
+  by_cases hf : 4 ≤ n.totient
+  · have := big_phi_cutoff hf hn hu0 hlow hhigh
+    omega
+  have h2 := (low_phi_order hn (by omega)).1
+  rw [h2,← mul_pow] at hlow
+  have hle : U ≤ 4*F.T :=
+    le_of_not_gt (fun e => (Nat.pow_lt_pow_left e (by decide : 2 ≠ 0)).not_ge hlow)
+  have ht := low_phi_bound hn (by omega) hc (quotients hu0 hv hz F) hP
+  have hC := cost_le_36 hu0 (large_cutoff hn (by rw [h2,← mul_pow];exact hlow) hhigh)
+  have hj : Nat.log 2 U < 13 := by
+    by_contra! h
+    have h1 := (Nat.pow_le_pow_right (by decide : 0 < 2) h).trans (Nat.pow_log_le_self 2 hu0.ne')
+    have : 8192 ≤ U := h1
+    omega
+  omega
+
+#print axioms order_six_odd
+#print axioms low_phi_order
+#print axioms part_upper
+#print axioms low_phi_bound
+#print axioms sharp_cutoff
+
+end BBP.Prime13
+end
+
+-- FourierTailLog.lean
+/-! The explicit logarithmic majorant in §12.4. We keep the factor
+R = ρ^(2g) intact. The inequality 4g ≤ h gives x = ρ^h ≤ R², so
+the loss from dividing the logarithm by R is less than one half. -/
+noncomputable section
+namespace BBP.Prime13.FourierTail
+set_option maxHeartbeats 2000000
+
+private theorem log_two : Real.log 2 < 7/10 := by
+  rw [Real.log_lt_iff_lt_exp (by norm_num)]
+  calc
+    (2:ℝ) < (7/500+1:ℝ)^50 := by norm_num
+    _ ≤ (Real.exp (7/500))^50 := pow_le_pow_left₀ (by norm_num)
+      (Real.add_one_le_exp _) _
+    _ = _ := by rw [← Real.exp_natCast_mul];norm_num
+
+theorem log_series {x : ℝ} (hx : 0 < x) (hx1 : x < 1) :
+    HasSum (fun i : ℕ => x^(i+1) / ((i:ℝ)+1)) (-Real.log (1-x)) := by
+  have h : HasSum (fun i : ℕ => x^i / (i:ℝ)) (-Real.log (1-x)) := by
+    rw [← Complex.hasSum_ofReal,Complex.ofReal_neg,Complex.ofReal_log (by linarith),
+      Complex.ofReal_sub,Complex.ofReal_one]
+    simpa only [Complex.ofReal_div,Complex.ofReal_pow,Complex.ofReal_natCast] using
+      Complex.hasSum_taylorSeries_neg_log
+        (show ‖(x:ℂ)‖ < 1 by rw [Complex.norm_real,Real.norm_eq_abs,abs_of_pos hx];exact hx1)
+  simpa using (hasSum_nat_add_iff' 1).mpr h
+
+theorem loss {x R : ℝ} (hx : 0 < x) (hx1 : x < 1)
+    (hr : 0 < R) (hr1 : R < 1) (hxR : x ≤ R^2) :
+    (-Real.log (1-x)) / R < -Real.log (1-x) + 1/2 := by
+  have hp : 0 < 1-x := by linarith
+  have ha : -Real.log (1-x) ≤ x/(1-x) := by
+    have he := Real.log_le_sub_one_of_pos (inv_pos.mpr hp)
+    rw [Real.log_inv] at he
+    exact he.trans_eq (by field_simp;ring)
+  have hb : 0 < R⁻¹-1 := by
+    rw [sub_pos,one_lt_inv₀ hr]
+    exact hr1
+  have hc : (R⁻¹-1)*(x/(1-x)) < 1/2 := by
+    field_simp
+    nlinarith [mul_le_mul_of_nonneg_left hxR (by linarith : 0 ≤ 2-R),
+      mul_pos hr (sq_pos_of_pos (sub_pos.mpr hr1))]
+  have hd := (mul_le_mul_of_nonneg_left ha hb.le).trans_lt hc
+  rw [div_eq_mul_inv]
+  linarith
+
+theorem cost {k C : ℕ} {x R : ℝ} (hx : 0 < x) (hx1 : x < 1)
+    (hr : 0 < R) (hr1 : R < 1) (hxR : x ≤ R^2)
+    (hdy : 1 ≤ (2:ℝ)^k*(1-x)) (hc : 32*(7*k+5) ≤ 150*C) :
+    32/15 * (-Real.log (1-x) / R) < (C:ℝ) := by
+  have hp : 0 < 1-x := by linarith
+  have hb : (1-x)⁻¹ ≤ (2:ℝ)^k := by rw [← one_div,div_le_iff₀ hp];exact hdy
+  have hj := Real.log_le_log (inv_pos.mpr hp) hb
+  rw [Real.log_inv,Real.log_pow] at hj
+  have hc' : 32*(7*(k:ℝ)+5) ≤ 150*C := by exact_mod_cast hc
+  linarith [loss hx hx1 hr hr1 hxR,
+    mul_le_mul_of_nonneg_left log_two.le (by positivity : 0 ≤ (k:ℝ))]
+
+theorem dyadic_bound {U V k : ℕ} (hv : 0 < V) (hu : V < U)
+    (hk : 2*U ≤ (U-V)*2^k) {x : ℝ}
+    (he : x^2 = (V:ℝ)/U) : 1 ≤ (2:ℝ)^k * (1-x) := by
+  have hp : 0 < (U:ℝ) := by exact_mod_cast hv.trans hu
+  have hm : 2 ≤ ((U:ℝ)-V)*2^k/U := by
+    rw [le_div_iff₀ hp,← Nat.cast_sub hu.le]
+    exact_mod_cast hk
+  have hg : (1-x^2)*2^k = ((U:ℝ)-V)*2^k/U := by rw [he];field_simp
+  rw [← hg] at hm
+  have h' := mul_nonneg (show 0 ≤ (2:ℝ)^k by positivity) (sq_nonneg (1-x))
+  linarith
+
+#print axioms log_series
+#print axioms loss
+#print axioms cost
+#print axioms dyadic_bound
+end BBP.Prime13.FourierTail
+end
+
+-- FourierTail.lean
+/-!
+# Dominant coefficient in the real Fourier row
+
+Positive and negative terms in the residue g modulo h occur at distances
+hℓ + g and hℓ - g. The two weights need not agree. The bound uses only
+their common upper bound A. The logarithmic majorant is summed exactly.
+-/
+noncomputable section
+namespace BBP.Prime13.FourierTail
+set_option maxHeartbeats 2400000
+variable {ρ A a : ℝ} {k C g h : ℕ}
+
+private theorem reciprocal {d g : ℝ} (hg : 0 < g) (h : 4*g ≤ d) :
+    1/(g+d) + 1/(d-g) ≤ 32/15 / d := by
+  have hp : 0 < d := by linarith
+  have hd : 0 < d-g := by linarith
+  field_simp
+  nlinarith [mul_nonneg (show 0 ≤ d - 4*g by linarith) (show 0 ≤ d + 4*g by positivity)]
+
+theorem pair_bound (hρ : 0 < ρ) (hρ1 : ρ < 1) (hg : 0 < g) (hq : 4*g ≤ h)
+    {p m : ℝ} (hp : |p| ≤ A) (hm : |m| ≤ A) {l : ℕ} (hl : 0 < l) :
+    ‖p * ρ^(g+h*l) / ((g+h*l:ℕ):ℝ) + m * ρ^(h*l-g) / ((h*l-g:ℕ):ℝ)‖ ≤
+      (A/ρ^g * (32/15 / h)) * ((ρ^h)^l / (l:ℝ)) := by
+  have hh : 0 < h := by omega
+  have hA := (abs_nonneg _).trans hp
+  have he := hq.trans (Nat.le_mul_of_pos_right h hl)
+  have hd : g < h*l := by omega
+  have hd' : 0 < h*l-g := by omega
+  have hpow : ρ^(g+h*l) ≤ ρ^(h*l-g) := by
+    have e : g+h*l = h*l-g + 2*g := by omega
+    rw [e,pow_add]
+    exact mul_le_of_le_one_right (by positivity) (pow_le_one₀ hρ.le hρ1.le)
+  have he' : ρ^(h*l-g) = (ρ^h)^l / ρ^g := by
+    apply (eq_div_iff (by positivity)).mpr
+    rw [← pow_add,Nat.sub_add_cancel hd.le,pow_mul]
+  have hr := reciprocal (by exact_mod_cast hg : 0 < (g:ℝ))
+    (by exact_mod_cast he : 4*(g:ℝ) ≤ (h:ℝ)*l)
+  calc
+    _ ≤ |p * ρ^(g+h*l) / ((g+h*l:ℕ):ℝ)| + |m * ρ^(h*l-g) / ((h*l-g:ℕ):ℝ)| := by
+      rw [Real.norm_eq_abs]
+      exact abs_add_le _ _
+    _ ≤ A*ρ^(h*l-g)/((g+h*l:ℕ):ℝ) + A*ρ^(h*l-g)/((h*l-g:ℕ):ℝ) := by
+      rw [abs_div,abs_mul,abs_of_pos (by positivity : 0 < ρ^(g+h*l)),
+        abs_of_pos (by positivity : 0 < ((g+h*l:ℕ):ℝ)),abs_div,abs_mul,
+        abs_of_pos (by positivity : 0 < ρ^(h*l-g)),
+        abs_of_pos (by positivity : 0 < ((h*l-g:ℕ):ℝ))]
+      exact add_le_add (div_le_div_of_nonneg_right
+        (mul_le_mul hp hpow (by positivity) hA) (by positivity))
+        (div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right hm (by positivity)) (by positivity))
+    _ = A*ρ^(h*l-g)*(1/((g:ℝ)+h*l) + 1/((h:ℝ)*l-g)) := by
+      rw [Nat.cast_add,Nat.cast_sub hd.le,Nat.cast_mul]
+      ring
+    _ ≤ A*ρ^(h*l-g)*(32/15 / ((h:ℝ)*l)) :=
+      mul_le_mul_of_nonneg_left hr (by positivity)
+    _ = _ := by
+      rw [he']
+      field_simp
+
+def paired (ρ : ℝ) (g h : ℕ) (p m : ℕ → ℝ) (i : ℕ) : ℝ :=
+  p i * ρ^(g+h*(i+1)) / ((g+h*(i+1):ℕ):ℝ) +
+  m i * ρ^(h*(i+1)-g) / ((h*(i+1)-g:ℕ):ℝ)
+
+theorem row_bound (hρ : 0 < ρ) (hρ1 : ρ < 1) (hg : 0 < g) (hq : 4*g ≤ h)
+    (hA : 0 < A) (hdy : 1 ≤ (2:ℝ)^k*(1-ρ^h)) (hc : 32*(7*k+5) ≤ 150*C)
+    {p m : ℕ → ℝ} (hp : ∀ i, |p i| ≤ A) (hm : ∀ i, |m i| ≤ A)
+    (hrow : HasSum (paired ρ g h p m) (-(a*ρ^g/g))) :
+    |a| < A * ((C:ℝ)*g/h) := by
+  have hh : 0 < h := by omega
+  have hx : 0 < ρ^h := by positivity
+  have hx1 : ρ^h < 1 := pow_lt_one₀ hρ.le hρ1 hh.ne'
+  have hr : 0 < ρ^(2*g) := by positivity
+  have hr1 : ρ^(2*g) < 1 := pow_lt_one₀ hρ.le hρ1 (by positivity)
+  have hrx : ρ^h ≤ (ρ^(2*g))^2 := by
+    have e : h = 2*g*2 + (h-4*g) := by omega
+    conv_lhs => rw [e,pow_add,pow_mul]
+    exact mul_le_of_le_one_right (by positivity) (pow_le_one₀ hρ.le hρ1.le)
+  have hc' := cost hx hx1 hr hr1 hrx hdy hc
+  let f (i : ℕ) := A/ρ^g * (32/15 / h) * ((ρ^h)^(i+1)/((i:ℝ)+1))
+  have hf : HasSum f (A/ρ^g * (32/15 / h) * -Real.log (1-ρ^h)) :=
+    (log_series hx hx1).mul_left _
+  have hle (i : ℕ) : ‖paired ρ g h p m i‖ ≤ f i := by
+    simpa only [paired,f,Nat.cast_add,Nat.cast_one] using
+      pair_bound hρ hρ1 hg hq (hp i) (hm i) (by omega : 0 < i + 1)
+  have hzero : |a| * (ρ^g/g) < A * ((C:ℝ)*g/h) * (ρ^g/g) := by
+    calc
+      _ = ‖∑' i, paired ρ g h p m i‖ := by
+        rw [hrow.tsum_eq,Real.norm_eq_abs,abs_neg,abs_div,abs_mul,abs_of_pos (by positivity : 0 < ρ^g),
+          abs_of_pos (by positivity : 0 < (g:ℝ)),mul_div_assoc]
+      _ ≤ ∑' i, ‖paired ρ g h p m i‖ := norm_tsum_le_tsum_norm hrow.summable.norm
+      _ ≤ ∑' i, f i := hrow.summable.norm.tsum_le_tsum hle hf.summable
+      _ = A/ρ^g * (32/15 / h) * -Real.log (1-ρ^h) := hf.tsum_eq
+      _ < _ := by
+        have ht := mul_lt_mul_of_pos_left hc' (by positivity : 0 < A * ρ^g / h)
+        rw [show ρ^(2*g) = (ρ^g)^2 by rw [Nat.mul_comm,pow_mul]] at ht
+        convert ht using 1 <;> field_simp
+  by_contra! he
+  exact hzero.not_ge (mul_le_mul_of_nonneg_right he (by positivity))
+
+theorem max_bound (hρ : 0 < ρ) (hρ1 : ρ < 1) (hh : 0 < h) (hg : 0 < g)
+    (hA : 0 < A) (ha : |a| = A) (hdy : 1 ≤ (2:ℝ)^k*(1-ρ^h))
+    (h4 : 4 ≤ C) (hc : 32*(7*k+5) ≤ 150*C)
+    (hrow : 4*g ≤ h → ∃ p m : ℕ → ℝ, (∀ i, |p i| ≤ A) ∧ (∀ i, |m i| ≤ A) ∧
+      HasSum (paired ρ g h p m) (-(a*ρ^g/g))) :
+    h < C*g := by
+  by_cases hq : 4*g ≤ h
+  · obtain ⟨p,m,hp,hm,hs⟩ := hrow hq
+    have hlt := row_bound hρ hρ1 hg hq hA hdy hc hp hm hs
+    rw [ha] at hlt
+    have he : 1 < (C:ℝ)*g/h := by
+      by_contra! hle
+      exact hlt.not_ge (mul_le_of_le_one_right hA.le hle)
+    rw [lt_div_iff₀ (by positivity),one_mul] at he
+    exact_mod_cast he
+  have := Nat.mul_le_mul_right g h4
+  omega
+
+#print axioms pair_bound
+#print axioms row_bound
+#print axioms max_bound
+end BBP.Prime13.FourierTail
+end
+
+-- FourierTailRow.lean
+/-! Reindexing an actual Fourier row. A positive index belongs to
+the forward or the backward progression. Their series converge
+absolutely, so the first term of the former can be isolated. -/
+noncomputable section
+namespace BBP.Prime13.FourierTail
+set_option maxHeartbeats 2000000
+variable {ρ A : ℝ} {k C g h : ℕ} {b d : ℕ → ℝ}
+
+theorem pair_row (hρ : 0 < ρ) (hρ1 : ρ < 1) (hg : 0 < g) (hq : 4*g ≤ h)
+    (hb : ∀ i : ℕ, |b i| ≤ A) (hsup : ∀ i : ℕ, b i ≠ 0 → i%h = g%h)
+    (hsun : ∀ i : ℕ, d i ≠ 0 → (i+g)%h = 0)
+    (hrow : HasSum (fun i : ℕ => (b i + d i)*ρ^i / (i:ℝ)) 0) :
+    HasSum (paired ρ g h (fun i => b (g+h*(i+1))) (fun i => d (h*(i+1)-g)))
+      (-(b g*ρ^g/g)) := by
+  have hh : 0 < h := by omega
+  let F := fun i : ℕ => b i*ρ^i/(i:ℝ)
+  let G := fun i : ℕ => d i*ρ^i/(i:ℝ)
+  have hf : Summable F := by
+    refine Summable.of_norm_bounded ((summable_geometric_of_lt_one hρ.le hρ1).mul_left A) ?_
+    intro i
+    have ha := (abs_nonneg _).trans (hb i)
+    by_cases hi : i = 0
+    · simpa [F,hi] using ha
+    have hi' : (1:ℝ) ≤ i := by exact_mod_cast Nat.pos_of_ne_zero hi
+    rw [Real.norm_eq_abs]
+    unfold F
+    rw [abs_div,abs_mul,abs_of_pos (pow_pos hρ i),abs_of_pos (by positivity : 0 < (i:ℝ))]
+    exact (div_le_self (by positivity) hi').trans (mul_le_mul_of_nonneg_right (hb i) (by positivity))
+  obtain ⟨v,hv⟩ := hf
+  have hw : HasSum G (-v) := by
+    rw [← zero_sub v]
+    refine (hrow.sub hv).congr_fun ?_
+    intro i
+    simp only [F,G]
+    ring
+  let P (i : ℕ) := g+h*i
+  let Q (i : ℕ) := h*(i+1)-g
+  have hp : Function.Injective P := fun _ _ e =>
+    Nat.eq_of_mul_eq_mul_left hh (Nat.add_left_cancel e)
+  have hq' : Function.Injective Q := by
+    intro i j e
+    have h1 : h ≤ h*(i+1) := Nat.le_mul_of_pos_right h (by omega : 0 < i+1)
+    have h2 : h ≤ h*(j+1) := Nat.le_mul_of_pos_right h (by omega : 0 < j+1)
+    unfold Q at e
+    exact Nat.succ.inj (Nat.eq_of_mul_eq_mul_left hh (show h*(i+1)=h*(j+1) by omega))
+  have fp (i : ℕ) (hi : i ∉ Set.range P) : F i = 0 := by
+    by_cases hz : b i = 0
+    · simp [F,hz]
+    apply False.elim
+    apply hi
+    have e := hsup i hz
+    rw [Nat.mod_eq_of_lt (by omega : g < h)] at e
+    exact ⟨i/h,by unfold P;rw [← e];exact Nat.mod_add_div i h⟩
+  have gq (i : ℕ) (hi : i ∉ Set.range Q) : G i = 0 := by
+    by_cases hz : d i = 0
+    · simp [G,hz]
+    apply False.elim
+    apply hi
+    obtain ⟨j,hj⟩ := Nat.dvd_of_mod_eq_zero (hsun i hz)
+    cases j with
+    | zero => simp at hj;omega
+    | succ j => exact ⟨j,by unfold Q;rw [← hj,Nat.add_sub_cancel]⟩
+  have hpos := (hp.hasSum_iff fp).mpr hv
+  have hneg := (hq'.hasSum_iff gq).mpr hw
+  have ht := (hasSum_nat_add_iff' 1).mpr hpos
+  have total := ht.add hneg
+  rw [Finset.sum_range_one,show v - (F ∘ P) 0 + -v = - (b g*ρ^g/g) by
+    simp only [Function.comp_apply,F,P,mul_zero,add_zero];ring] at total
+  exact total
+
+theorem dominant (hρ : 0 < ρ) (hρ1 : ρ < 1) (hh : 0 < h) (hg : 0 < g)
+    (hA : 0 < A) (ha : |b g| = A) (hdy : 1 ≤ (2:ℝ)^k*(1-ρ^h))
+    (h4 : 4 ≤ C) (hc : 32*(7*k+5) ≤ 150*C)
+    (hb : ∀ i : ℕ, |b i| ≤ A) (hd : ∀ i : ℕ, |d i| ≤ A)
+    (hsup : ∀ i : ℕ, b i ≠ 0 → i%h = g%h) (hsun : ∀ i : ℕ, d i ≠ 0 → (i+g)%h = 0)
+    (hrow : HasSum (fun i : ℕ => (b i + d i)*ρ^i / (i:ℝ)) 0) : h < C*g := by
+  refine max_bound hρ hρ1 hh hg hA ha hdy h4 hc ?_
+  intro hq
+  exact ⟨fun i => b (g+h*(i+1)),fun i => d (h*(i+1)-g),fun _ => hb _,fun _ => hd _,
+    pair_row hρ hρ1 hg hq hb hsup hsun hrow⟩
+
+#print axioms pair_row
+#print axioms dominant
+end BBP.Prime13.FourierTail
+end
+
+-- FourierCost.lean
+/-! Computable constants for the sieve in §12.4. The integer quotient
+(2U-1)/(U-V) makes the ceiling exact even at a power of two. -/
+namespace BBP.Prime13.FourierTail
+set_option maxHeartbeats 1500000
+
+def K (U V : ℕ) := Nat.log 2 ((2*U-1)/(U-V)) + 1
+def C (U V : ℕ) := max 4 ((32*(7*K U V+5)+149)/150)
+
+variable {U V : ℕ}
+
+theorem K_spec (hv : 0 < V) (hu : V < U) (k : ℕ) :
+    K U V ≤ k ↔ 2*U ≤ (U-V)*2^k := by
+  let q := (2*U-1)/(U-V)
+  have hd : 0 < U-V := by omega
+  have hp : q ≠ 0 := by
+    intro e
+    have h := (Nat.div_lt_iff_lt_mul hd).mp (show (2*U-1)/(U-V) < 1 by change q < 1;omega)
+    omega
+  have eq : q < 2^k ↔ 2*U ≤ (U-V)*2^k := by
+    unfold q
+    rw [Nat.div_lt_iff_lt_mul hd,Nat.mul_comm (2^k)]
+    omega
+  rw [← eq]
+  change Nat.log 2 q + 1 ≤ k ↔ q < 2^k
+  constructor
+  · intro h
+    exact (Nat.lt_pow_succ_log_self (by decide : 1 < (2:ℕ)) q).trans_le
+      (Nat.pow_le_pow_right (by decide) h)
+  · intro h
+    by_contra! hlt
+    exact h.not_ge ((Nat.pow_le_pow_right (by decide : 0 < (2:ℕ)) (by omega : k ≤ Nat.log 2 q)).trans
+      (Nat.pow_log_le_self 2 hp))
+
+theorem K_le (hv : 0 < V) (hu : V < U) : K U V ≤ Nat.log 2 U + 2 := by
+  apply (K_spec hv hu _).mpr
+  have hd : 0 < U-V := by omega
+  refine le_trans ?_ (Nat.le_mul_of_pos_left _ hd)
+  rw [show Nat.log 2 U + 2 = (Nat.log 2 U + 1) + 1 by omega,pow_succ]
+  have := Nat.lt_pow_succ_log_self (by decide : 1 < (2:ℕ)) U
+  omega
+
+theorem C_iff {c : ℕ} : C U V ≤ c ↔ 4 ≤ c ∧ 32*(7*K U V+5) ≤ 150*c := by
+  unfold C
+  omega
+
+theorem C_bounds (hv : 0 < V) (hu : V < U) :
+    4 ≤ C U V ∧ C U V ≤ 2*(Nat.log 2 U+3)+2 := by
+  refine ⟨le_max_left _ _,C_iff.mpr ⟨by omega,?_⟩⟩
+  have := K_le hv hu
+  omega
+
+theorem C_mono {W : ℕ} (hv : 0 < V) (hvw : V ≤ W) (hw : W < U) : C U V ≤ C U W := by
+  have he := (K_spec (hv.trans_le hvw) hw (K U W)).mp le_rfl
+  have le := (K_spec hv (hvw.trans_lt hw) (K U W)).mpr
+    (he.trans (Nat.mul_le_mul_right _ (by omega : U-W ≤ U-V)))
+  unfold C
+  omega
+
+theorem C_finite (hv : 0 < V) (hu : V < U) (hU : U < 8192) : C U V ≤ 22 := by
+  have hk : K U V ≤ 14 := by
+    apply (K_spec hv hu _).mpr
+    norm_num
+    omega
+  apply C_iff.mpr
+  omega
+
+theorem dominant_exact {ρ A : ℝ} {g h : ℕ} {b d : ℕ → ℝ}
+    (hv : 0 < V) (hu : V < U) (hρ : 0 < ρ) (hρ1 : ρ < 1) (hh : 0 < h) (hg : 0 < g)
+    (hA : 0 < A) (ha : |b g| = A) (he : (ρ^h)^2 = (V:ℝ)/U)
+    (hb : ∀ i : ℕ, |b i| ≤ A) (hd : ∀ i : ℕ, |d i| ≤ A)
+    (hsup : ∀ i : ℕ, b i ≠ 0 → i%h = g%h) (hsun : ∀ i : ℕ, d i ≠ 0 → (i+g)%h = 0)
+    (hrow : HasSum (fun i : ℕ => (b i + d i)*ρ^i / (i:ℝ)) 0) : h < C U V*g := by
+  obtain ⟨h4,hc⟩ := (C_iff (U:=U) (V:=V) (c:=C U V)).mp le_rfl
+  have hdy := dyadic_bound hv hu ((K_spec hv hu (K U V)).mp le_rfl) he
+  exact dominant hρ hρ1 hh hg hA ha hdy h4 hc hb hd hsup hsun hrow
+
+#print axioms K_spec
+#print axioms K_le
+#print axioms C_iff
+#print axioms C_bounds
+#print axioms C_mono
+#print axioms C_finite
+#print axioms dominant_exact
+end BBP.Prime13.FourierTail
+
+-- GenTight.lean
+/-!
+# A smaller absolute cutoff via the quadratic conductor
+
+In a split orbit with totient two, every candidate imprimitive
+prime divides UV, except possibly 2 at order six. The order-six
+quotient is odd. Thus T equals its primitive part in these cases.
+For larger totients the inequality n⁴ ≤ 18^φ(n) suffices.
+-/
+noncomputable section
+namespace BBP.Prime13
+open BBP.Plane ActiveFibre GenLocal
+set_option maxHeartbeats 3600000
+set_option maxRecDepth 8192
+
+variable {U V h n T q : ℕ} {α : ℂ}
+
+private theorem power_growth {f : ℕ} (hf : 6 ≤ f) : (2*f^2)^4 ≤ 18^f := by
+  induction f,hf using Nat.le_induction with
+  | base => decide
+  | succ f hf ih =>
+    have h : 6*(f+1) ≤ 7*f := by omega
+    have h4 := Nat.pow_le_pow_left h 8
+    rw [mul_pow,mul_pow] at h4
+    norm_num at h4
+    have h8 : (f+1)^8 ≤ 18*f^8 := by omega
+    rw [pow_succ 18]
+    calc
+      _ = 16*(f+1)^8 := by ring
+      _ ≤ 16*(18*f^8) := Nat.mul_le_mul_left _ h8
+      _ = (2*f^2)^4 * 18 := by ring
+      _ ≤ _ := Nat.mul_le_mul_right _ ih
+
+theorem order_fourth_bound (hn : 3 ≤ n) (hf : 4 ≤ n.totient) :
+    n^4 ≤ 18^n.totient := by
+  have hh := order_le_twice_totient_sq (by omega : 0 < n)
+  by_cases hh' : 6 ≤ n.totient
+  · exact (Nat.pow_le_pow_left hh 4).trans (power_growth hh')
+  obtain ⟨k,hk⟩ := Nat.totient_even hn
+  have he : n.totient = 4 := by omega
+  rw [he] at hh ⊢
+  have hn32 : n ≤ 32 := hh
+  have hn18 : n ≤ 18 := by
+    by_contra! h
+    interval_cases n <;> exact absurd he (by decide +kernel)
+  exact Nat.pow_le_pow_left hn18 4
+
+private theorem unit_prime (hn : 3 ≤ n) (hc : U.Coprime V)
+    (hQ : OrderQuotients U V n T) (hq : q.Prime) (hd : q ∣ T) : ¬ q ∣ U*V := by
+  have : Fact q.Prime := ⟨hq⟩
+  have h := (show (q:ℤ) ∣ T by exact_mod_cast hd).trans (order_dvd (by omega) hQ)
+  rw [← ZMod.intCast_zmod_eq_zero_iff_dvd] at h
+  push_cast at h
+  have he := sub_eq_zero.mp h
+  have heq : (U:ZMod q) = 0 ↔ (V:ZMod q) = 0 := by
+    constructor
+    · intro e
+      rw [e,zero_pow (by omega)] at he
+      exact not_not.mp (fun h' => pow_ne_zero n h' he.symm)
+    · intro e
+      rw [e,zero_pow (by omega)] at he
+      exact not_not.mp (fun h' => pow_ne_zero n h' he)
+  rw [ZMod.natCast_eq_zero_iff,ZMod.natCast_eq_zero_iff] at heq
+  intro hd'
+  have hu := (hq.dvd_mul.mp hd').elim id heq.mpr
+  have hg := Nat.dvd_gcd hu (heq.mp hu)
+  rw [hc.gcd_eq_one] at hg
+  exact hq.not_dvd_one hg
+
+private theorem small_gcd (hc : U.Coprime V) (hn : 3 ≤ n) (hf : n.totient < 4)
+    (hQ : OrderQuotients U V n T) {d : ℕ} (hd : 2 ≤ d) (hdn : d ∣ n)
+    (hev : 2 ∣ d → 4 ∣ n) (huv : d ∣ U*V) : Nat.gcd T n = 1 := by
+  by_contra hbad
+  obtain ⟨q,hq,hg⟩ := Nat.exists_prime_and_dvd hbad
+  have hqt := hg.trans (Nat.gcd_dvd_left T n)
+  have hqn := hg.trans (Nat.gcd_dvd_right T n)
+  have hqd : ¬ q ∣ d := fun e => unit_prime hn hc hQ hq hqt (e.trans huv)
+  have hdn' := Nat.le_of_dvd (by omega : 0 < n) hdn
+  rcases (low_phi_order hn hf).2 with rfl|rfl|rfl
+  · have ed := ((Nat.dvd_prime (by decide : Nat.Prime 3)).mp hdn).resolve_left (by omega)
+    exact hqd (by rw [ed];exact hqn)
+  · have he : 2 ∣ d := by
+      interval_cases d <;> first | decide | exact absurd hdn (by decide)
+    have hq' : q ∣ 2 := hq.dvd_of_dvd_pow (by exact hqn : q ∣ 2^2)
+    exact hqd (hq'.trans he)
+  · have he : ¬ 2 ∣ d := fun e => (by decide : ¬ 4 ∣ 6) (hev e)
+    have e3 : d = 3 := by
+      interval_cases d <;> first | rfl | exact absurd he (by decide) | exact absurd hdn (by decide)
+    have hq' : q ∣ 3 := (hq.dvd_mul.mp (show q ∣ 2*3 from hqn)).resolve_left
+      (fun e => order_six_odd hc hQ (by rw [← ((Nat.dvd_prime Nat.prime_two).mp e).resolve_left hq.ne_one];exact hqt))
+    exact hqd (by rw [e3];exact hq')
+
+theorem low_totient_tight (hu : V < U) (hv : 0 < V) (hc : U.Coprime V)
+    (hp : PrimitiveRadix ((U:ℚ)/V)) (hn : 3 ≤ n) (hf : n.totient < 4)
+    (hz : IsPrimitiveRoot (phase U V h α) n)
+    (F : OrbitFactor ((α^h)⁻¹))
+    (hP : primPart n F.T < 2 * FourierTail.C U V * (if 2 ∣ n then 1 else 2) * n) :
+    U < 48 * FourierTail.C U V := by
+  have hu0 := hv.trans hu
+  obtain ⟨he,hb⟩ := orbit_param (β := (α^h)⁻¹) hv hu (by omega : 0 < n) hz
+  have hQ := quotients hu0 hv hz F
+  obtain ⟨h2,hord⟩ := low_phi_order hn hf
+  rcases F.norm_alternatives hb he hz (by omega) hc hu0 hv with H|⟨H,A,hA,hA'⟩
+  · rw [h2] at H
+    have he1 : U*V ≤ F.T := le_of_not_gt fun e =>
+      (Nat.pow_lt_pow_left e (by decide : 2 ≠ 0)).not_ge H
+    have hle := (Nat.le_mul_of_pos_right U hv).trans he1
+    have hlt := low_phi_bound hn hf hc hQ hP
+    omega
+  obtain ⟨d,g,hd,e,hdn⟩ := trace_conductor (by omega) hu0 hv (hp.nonsquare_product hv) A hA hA'
+  have hgt := small_gcd hc hn hf hQ hd hdn.1 hdn.2 (by rw [e];exact dvd_mul_right _ _)
+  rw [primPart,excess,ite_eq_right (by omega : n ≠ 2),hgt,Nat.div_one] at hP
+  rw [h2,← mul_pow] at H
+  have hle : U ≤ 4*F.T := le_of_not_gt fun e =>
+    (Nat.pow_lt_pow_left e (by decide : 2 ≠ 0)).not_ge H
+  rcases hord with rfl|rfl|rfl <;> norm_num at hP <;> omega
+
+theorem tight_cutoff (hu : V < U) (hv : 0 < V) (hc : U.Coprime V)
+    (hp : PrimitiveRadix ((U:ℚ)/V))
+    (hn : 3 ≤ n) (hz : IsPrimitiveRoot (phase U V h α) n)
+    (F : OrbitFactor ((α^h)⁻¹))
+    (hP : primPart n F.T < 2 * FourierTail.C U V * (if 2 ∣ n then 1 else 2) * n) :
+    U < 864 := by
+  have hwide := sharp_cutoff hu hv hc hn hz F (hP.trans_le (Nat.mul_le_mul_right n
+    (Nat.mul_le_mul_right _ (Nat.mul_le_mul_left 2 (FourierTail.C_bounds hv hu).2))))
+  have hC := FourierTail.C_finite hv hu (by omega)
+  by_cases hf : 4 ≤ n.totient
+  · obtain ⟨he,hb⟩ := orbit_param (β := (α^h)⁻¹) hv hu (by omega : 0 < n) hz
+    have hlow : U^n.totient ≤ 4^n.totient * F.T^2 := by
+      rcases F.norm_alternatives hb he hz (by omega) hc (hv.trans hu) hv with H|H
+      · exact (Nat.pow_le_pow_left (Nat.le_mul_of_pos_right _ hv) _).trans
+          (H.trans (Nat.le_mul_of_pos_left _ (by positivity)))
+      exact H.1
+    have ht : F.T < 88*n^2 := (part_upper hn hP).trans_le (Nat.mul_le_mul_right _ (by omega))
+    have hT : F.T^2 < (10*18)^n.totient := by
+      apply (Nat.pow_lt_pow_left ht (by decide : 2 ≠ 0)).trans_le
+      rw [mul_pow 88,mul_pow 10,← pow_mul n]
+      exact Nat.mul_le_mul (le_trans (by decide : 88^2 ≤ 10^4) (Nat.pow_le_pow_right (by decide) hf))
+        (order_fourth_bound hn hf)
+    have hlt := hlow.trans_lt (Nat.mul_lt_mul_of_pos_left hT (by positivity))
+    rw [← mul_pow] at hlt
+    have h720 : U < 720 := lt_of_not_ge (fun e => hlt.not_ge (Nat.pow_le_pow_left e _))
+    omega
+  have h48 := low_totient_tight hu hv hc hp hn (by omega) hz F hP
+  have hK : FourierTail.K U V ≤ 12 := by
+    apply (FourierTail.K_spec hv hu _).mpr
+    norm_num
+    omega
+  have h19 : FourierTail.C U V ≤ 19 := FourierTail.C_iff.mpr (by omega)
+  have hK' : FourierTail.K U V ≤ 11 := by
+    apply (FourierTail.K_spec hv hu _).mpr
+    norm_num
+    omega
+  have h18 : FourierTail.C U V ≤ 18 := FourierTail.C_iff.mpr (by omega)
+  omega
+
+#print axioms order_fourth_bound
+#print axioms low_totient_tight
+#print axioms tight_cutoff
+
+end BBP.Prime13
+end
+
+-- GenPell.lean
+/-! # A final small Pell-type inequality
+
+In the only case still able to exceed 676 the conductor is three,
+so U V = 3 g². Putting N = U+V and d = U−V gives N²−12g²=d².
+Using the unit 1351 + 390√12, the integer b = 390N − 1351g
+lies between 0 and 3. The two possible solutions in the prescribed
+range both violate the cost inequality or the lower bound on U.
+-/
+noncomputable section
+namespace BBP.Prime13
+open BBP.Plane ActiveFibre GenLocal
+set_option maxHeartbeats 3000000
+set_option maxRecDepth 8192
+
+variable {U V h n : ℕ} {α : ℂ}
+
+theorem pell_window (hu : V < U) (hv : 0 < V) (hwide : U < 864)
+    (h48 : U < 48 * FourierTail.C U V) {g : ℕ} (he : U*V = 3*g^2) : U ≤ 676 := by
+  by_contra! h677
+  have hstep (h : 6 ≤ U-V) : False := by
+    have hk : FourierTail.K U V ≤ 9 := (FourierTail.K_spec hv hu _).mpr (by norm_num;omega)
+    have hc : FourierTail.C U V ≤ 15 := FourierTail.C_iff.mpr (by omega)
+    have hk' : FourierTail.K U V ≤ 8 := (FourierTail.K_spec hv hu _).mpr (by norm_num;omega)
+    have hc' : FourierTail.C U V ≤ 14 := FourierTail.C_iff.mpr (by omega)
+    omega
+  let d := U-V
+  let N := U+V
+  have hd : 1 ≤ d := by unfold d;omega
+  have hd5 : d ≤ 5 := by
+    by_contra! h
+    exact hstep h
+  have hsum : N+d = 2*U := by unfold N d;omega
+  have hn : 1349 ≤ N := by omega
+  have hn' : N ≤ 1726 := by omega
+  have hV : V+d = U := by unfold d;omega
+  have hN : N^2 = 12*g^2 + d^2 := by
+    unfold N
+    rw [← hV] at he ⊢
+    nlinarith only [he]
+  have hg : 390 ≤ g := by
+    by_contra! h
+    nlinarith [Nat.pow_le_pow_left hn 2,Nat.pow_le_pow_left hd5 2,
+      Nat.pow_le_pow_left (show g ≤ 389 by omega) 2]
+  have hg' : g ≤ 499 := by
+    by_contra! h
+    nlinarith [Nat.pow_le_pow_left hn' 2,Nat.pow_le_pow_left (show 500 ≤ g by omega) 2]
+  have hb0 : 1351*g ≤ 390*N := by
+    by_contra! h
+    have hl : 390*N + 1 ≤ 1351*g := by omega
+    nlinarith [Nat.pow_le_pow_left hl 2, Nat.pow_le_pow_left hg' 2]
+  have hb3 : 390*N ≤ 1351*g + 3 := by
+    by_contra! h
+    have hl : 1351*g+4 ≤ 390*N := by omega
+    nlinarith [Nat.pow_le_pow_left hl 2,Nat.pow_le_pow_left hd5 2]
+  let b := 390*N-1351*g
+  have hb : 390*N = 1351*g + b := by unfold b;omega
+  have hb' : b ≤ 3 := by omega
+  let a := 1351*N-4680*g
+  have ha : 390*a = g+1351*b := by unfold a;omega
+  have halt : (b = 0 ∧ N = 1351 ∧ g = 390) ∨ (b = 2 ∧ N = 1448 ∧ g = 418) := by
+    have hcases : b = 0 ∨ b = 1 ∨ b = 2 ∨ b = 3 := by omega
+    rcases hcases with e|e|e|e <;> omega
+  rcases halt with ⟨_,hN',hg0⟩|⟨_,hN',hg0⟩
+  · have h2 : 2 ≤ d := by omega
+    rw [hN',hg0] at hN
+    nlinarith only [hN,Nat.pow_le_pow_left h2 2]
+  rw [hN',hg0] at hN
+  have hd3 : 3 ≤ d := by
+    by_contra! h
+    nlinarith only [hN,Nat.pow_le_pow_left (show d ≤ 2 by omega) 2]
+  have hd3' : 3 ≤ U-V := hd3
+  have hk : FourierTail.K U V ≤ 9 := (FourierTail.K_spec hv hu _).mpr (by norm_num;omega)
+  have hc : FourierTail.C U V ≤ 15 := FourierTail.C_iff.mpr (by omega)
+  omega
+
+private theorem fourth_coprime {T : ℕ} (hc : U.Coprime V)
+    (hQ : OrderQuotients U V 4 T) (he : 2 ∣ U*V) : Nat.gcd T 4 = 1 := by
+  have ht : ¬ 2 ∣ T := by
+    intro h
+    have hd := (show (2:ℤ) ∣ T by exact_mod_cast h).trans (hQ 2 2 (by decide) (by decide) rfl)
+    norm_num [Finset.sum_range_succ] at hd
+    have e : 2 ∣ V^2 + U^2 := by exact_mod_cast hd
+    apply Nat.prime_two.not_dvd_one
+    rw [← hc.gcd_eq_one]
+    rcases Nat.prime_two.dvd_mul.mp he with a|a
+    · exact Nat.dvd_gcd a (Nat.prime_two.dvd_of_dvd_pow
+        ((Nat.dvd_add_iff_left (dvd_pow a (by decide : 2 ≠ 0))).mpr e))
+    · exact Nat.dvd_gcd (Nat.prime_two.dvd_of_dvd_pow
+        ((Nat.dvd_add_iff_right (dvd_pow a (by decide : 2 ≠ 0))).mpr e)) a
+  exact (((Nat.prime_two.coprime_iff_not_dvd.mpr ht).symm).pow_right 2).gcd_eq_one
+
+theorem pell_cutoff (hu : V < U) (hv : 0 < V) (hc : U.Coprime V)
+    (hp : PrimitiveRadix ((U:ℚ)/V))
+    (hn : 3 ≤ n) (hz : IsPrimitiveRoot (phase U V h α) n)
+    (F : OrbitFactor ((α^h)⁻¹))
+    (hP : primPart n F.T < 2 * FourierTail.C U V * (if 2 ∣ n then 1 else 2) * n) :
+    U ≤ 676 := by
+  have hwide := tight_cutoff hu hv hc hp hn hz F hP
+  have hk : FourierTail.K U V ≤ 11 := (FourierTail.K_spec hv hu _).mpr (by norm_num;omega)
+  have hC : FourierTail.C U V ≤ 18 := FourierTail.C_iff.mpr (by omega)
+  have hu0 := hv.trans hu
+  obtain ⟨he,hb⟩ := orbit_param (β := (α^h)⁻¹) hv hu (by omega : 0 < n) hz
+  by_cases hf : 4 ≤ n.totient
+  · have hlow : U^n.totient ≤ 4^n.totient * F.T^2 := by
+      rcases F.norm_alternatives hb he hz (by omega) hc hu0 hv with H|H
+      · exact (Nat.pow_le_pow_left (Nat.le_mul_of_pos_right _ hv) _).trans
+          (H.trans (Nat.le_mul_of_pos_left _ (by positivity)))
+      exact H.1
+    have ht : F.T < 72*n^2 := (part_upper hn hP).trans_le (Nat.mul_le_mul_right _ (by omega))
+    have hT : F.T^2 < (9*18)^n.totient := by
+      apply (Nat.pow_lt_pow_left ht (by decide : 2 ≠ 0)).trans_le
+      rw [mul_pow 72,mul_pow 9,← pow_mul n]
+      exact Nat.mul_le_mul (le_trans (by decide : 72^2 ≤ 9^4) (Nat.pow_le_pow_right (by decide) hf))
+        (order_fourth_bound hn hf)
+    have hlt := hlow.trans_lt (Nat.mul_lt_mul_of_pos_left hT (by positivity))
+    rw [← mul_pow] at hlt
+    have h648 : U < 648 := lt_of_not_ge (fun e => hlt.not_ge (Nat.pow_le_pow_left e _))
+    omega
+  have hf' : n.totient < 4 := by omega
+  have h48 := low_totient_tight hu hv hc hp hn hf' hz F hP
+  have hQ := quotients hu0 hv hz F
+  obtain ⟨h2,hord⟩ := low_phi_order hn hf'
+  rcases F.norm_alternatives hb he hz (by omega) hc hu0 hv with H|⟨H,A,hA,hA'⟩
+  · rw [h2] at H
+    have he1 : U*V ≤ F.T := le_of_not_gt fun e =>
+      (Nat.pow_lt_pow_left e (by decide : 2 ≠ 0)).not_ge H
+    have hle := (Nat.le_mul_of_pos_right U hv).trans he1
+    have hlt := low_phi_bound hn hf' hc hQ hP
+    omega
+  obtain ⟨d,g,hd,e,hdn⟩ := trace_conductor (by omega) hu0 hv (hp.nonsquare_product hv) A hA hA'
+  have hd' := Nat.le_of_dvd (by omega : 0 < n) hdn.1
+  by_cases h4 : n = 4
+  · subst n
+    have hev : 2 ∣ d := by
+      interval_cases d <;> first | decide | exact absurd hdn.1 (by decide)
+    have hgt := fourth_coprime hc hQ (hev.trans (by rw [e];exact dvd_mul_right _ _))
+    rw [primPart,excess,ite_eq_right (by decide : (4:ℕ) ≠ 2),hgt,Nat.div_one] at hP
+    rw [h2,← mul_pow] at H
+    have hle : U ≤ 4*F.T := le_of_not_gt fun z =>
+      (Nat.pow_lt_pow_left z (by decide : 2 ≠ 0)).not_ge H
+    norm_num at hP
+    omega
+  have ed : d = 3 := by
+    rcases hord with rfl|rfl|rfl
+    · exact ((Nat.dvd_prime (by decide : Nat.Prime 3)).mp hdn.1).resolve_left (by omega)
+    · exact absurd rfl h4
+    have hev : ¬ 2 ∣ d := fun z => (by decide : ¬ 4 ∣ 6) (hdn.2 z)
+    interval_cases d <;> first | rfl | exact absurd hev (by decide) | exact absurd hdn.1 (by decide)
+  rw [ed] at e
+  exact pell_window hu hv hwide h48 e
+
+#print axioms pell_window
+#print axioms pell_cutoff
+
+end BBP.Prime13
+end
+
+-- GenLocalProduct.lean
+/-! # Coprimality and the product over maximal nonreal orbits
+
+A primitive prime determines its order. At that order it cannot
+divide two different orbit norms, because the common polynomial
+has nonvanishing derivative at 1 modulo that prime.
+-/
+noncomputable section
+namespace BBP.Prime13.GenLocal
+open BBP.Coordinates BBP.Transform BBP.Plane ActiveFibre Polynomial
+set_option maxHeartbeats 2600000
+set_option maxRecDepth 8192
+
+variable {n m h U V q : ℕ} {α γ : ℂ}
+
+theorem same_orbit (hu : V < U) (hv : 0 < V) (hc : U.Coprime V) (hn : 2 ≤ n)
+    (F : OrbitFactor ((α^h)⁻¹)) (G : OrbitFactor ((γ^h)⁻¹))
+    (hz : IsPrimitiveRoot (phase U V h α) n) (hw : IsPrimitiveRoot (phase U V h γ) n)
+    (hq : q.Prime) (hd : q ∣ primPart n F.T) (hd' : q ∣ G.T) :
+    ∃ σ : AutC, σ ((α^h)⁻¹) = (γ^h)⁻¹ := by
+  classical
+  by_contra hnc
+  have hU := hv.trans hu
+  have hQ := quotients hU hv hz F
+  have hdT := hd.trans (part_dvd _ _)
+  have hs := (show (q:ℤ) ∣ F.T by exact_mod_cast hdT).trans (order_dvd hn hQ)
+  obtain ⟨_,hV,_,ht⟩ := prim_data hq hn hc hs (no_small hu hc hn hQ hq hd)
+  have hb : IsAlgebraic ℚ ((α^h)⁻¹) := by
+    apply algebraic_endpoint hU hv (by omega : 0 < n)
+    convert hz using 2
+    unfold phase
+    field_simp
+  have hne : aeval ((γ^h)⁻¹) F.poly ≠ 0 := by
+    intro e
+    apply hnc
+    rw [← F.mem_points hb, OrbitFactor.points, Multiset.mem_toFinset, mem_aroots]
+    exact ⟨F.prim.ne_zero, e⟩
+  let Q : Polynomial ℤ := C ((V:ℤ)^n) * X^(2*n) - C ((U:ℤ)^n)
+  have root (x : ℂ) (hx : IsPrimitiveRoot (phase U V h x) n) : aeval ((x^h)⁻¹) Q = 0 := by
+    have hpow := BBP.Prime13.phase_pow hU hv (β := (x^h)⁻¹) hx.pow_eq_one
+    unfold Q
+    rw [_root_.map_sub,_root_.map_mul,_root_.map_pow (aeval ((x^h)⁻¹)) X,
+      aeval_X,aeval_C,aeval_C,hpow,div_pow]
+    push_cast
+    field_simp
+    ring
+  obtain ⟨R,hR⟩ := F.dvd_of_root (root α hz)
+  have hzR := root γ hw
+  rw [hR,_root_.map_mul] at hzR
+  obtain ⟨S,hS⟩ := G.dvd_of_root ((mul_eq_zero.mp hzR).resolve_left hne)
+  have hf : (q:ℤ) ∣ F.poly.eval 1 := by
+    rw [← dvd_abs, ← Int.natCast_natAbs]
+    exact_mod_cast hdT
+  have hg : (q:ℤ) ∣ G.poly.eval 1 := by
+    rw [← dvd_abs, ← Int.natCast_natAbs]
+    exact_mod_cast hd'
+  have hr : (q:ℤ) ∣ (derivative Q).eval 1 := by
+    rw [hR,hS,derivative_mul,eval_add,eval_mul,eval_mul,eval_mul]
+    exact dvd_add (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left hg _) _)
+      (dvd_mul_of_dvd_left hf _)
+  have he : (derivative Q).eval 1 = ((V^n*(2*n):ℕ):ℤ) := by
+    unfold Q
+    rw [_root_.map_sub,derivative_C,sub_zero,derivative_mul,derivative_C]
+    simp [derivative_X_pow]
+  rw [he,Int.natCast_dvd_natCast] at hr
+  exact ht ((hq.dvd_mul.mp hr).resolve_left (mt hq.dvd_of_dvd_pow hV))
+
+theorem part_coprime (hu : V < U) (hv : 0 < V) (hc : U.Coprime V)
+    (hn : 2 ≤ n) (hm : 2 ≤ m)
+    (F : OrbitFactor ((α^h)⁻¹)) (G : OrbitFactor ((γ^h)⁻¹))
+    (hz : IsPrimitiveRoot (phase U V h α) n) (hw : IsPrimitiveRoot (phase U V h γ) m)
+    (sep : n = m → ¬ ∃ σ : AutC, σ ((α^h)⁻¹) = (γ^h)⁻¹) :
+    Nat.Coprime (primPart n F.T) (primPart m G.T) := by
+  change Nat.gcd (primPart n F.T) (primPart m G.T) = 1
+  by_contra hneq
+  obtain ⟨p,hp,hd⟩ := Nat.exists_prime_and_dvd hneq
+  have hf := hd.trans (Nat.gcd_dvd_left _ _)
+  have hg := hd.trans (Nat.gcd_dvd_right _ _)
+  have hF := quotients (hv.trans hu) hv hz F
+  have hG := quotients (hv.trans hu) hv hw G
+  have hpf := hf.trans (part_dvd _ _)
+  have hpg := hg.trans (part_dvd _ _)
+  have h1 := (show (p:ℤ) ∣ F.T by exact_mod_cast hpf).trans (order_dvd hn hF)
+  have h2 := (show (p:ℤ) ∣ G.T by exact_mod_cast hpg).trans (order_dvd hm hG)
+  have he : n = m := by
+    rcases lt_trichotomy n m with h|h|h
+    · exact (no_small hu hc hm hG hp hg ⟨n,by omega,h,h1⟩).elim
+    · exact h
+    · exact (no_small hu hc hn hF hp hf ⟨m,by omega,h,h2⟩).elim
+  subst m
+  exact sep rfl (same_orbit hu hv hc hn F G hz hw hp hf hpg)
+
+private theorem product_dvd {ι : Type*} (s : Finset ι) (P : ι → ℕ)
+    (hd : ∀ i ∈ s, P i ∣ h)
+    (hc : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → Nat.Coprime (P i) (P j)) :
+    (∏ i ∈ s, P i) ∣ h := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | @insert i s hi ih =>
+    have hi' := Finset.mem_insert_self i s
+    have hs : ∀ j ∈ s, j ∈ insert i s := fun _ hj => Finset.mem_insert_of_mem hj
+    have hds := ih (fun j hj => hd j (hs j hj)) (fun j hj k hk => hc j (hs j hj) k (hs k hk))
+    have hcs : ∀ j ∈ s, Nat.Coprime (P i) (P j) :=
+      fun j hj => hc i hi' j (hs j hj) (by rintro rfl;exact hi hj)
+    have hp : Nat.Coprime (P i) (∏ j ∈ s, P j) := by
+      exact Finset.prod_induction _ (Nat.Coprime (P i)) (fun _ _ => Nat.Coprime.mul_right)
+        (by simp) hcs
+    rw [Finset.prod_insert hi]
+    exact hp.mul_dvd_of_dvd_of_dvd (hd i hi') hds
+
+theorem maximal_product {h r U V M : ℕ} {D : ℚ} {A : ℕ → ℚ} {y : ℝ}
+    (hh : 0 < h) (hcop : Nat.Coprime r h) (hv : 0 < V) (hu : V < U) (hc : U.Coprime V)
+    (hm : 0 < M) (hD : 1 < |D|) (he : D^2 = ((U:ℚ)/V)^M)
+    (hA : OnResidue h (M*h) r A) (hy : IsAlgebraic ℚ y)
+    (hs : HasSum (term 1 D (M*h) A) (y*Real.pi))
+    {ι : Type*} (s : Finset ι) (n : ι → ℕ) (α : ι → ℂ)
+    (F : ∀ i, OrbitFactor ((α i ^ h)⁻¹))
+    (ha : ∀ i ∈ s, hits D (M*h) A (α i)) (hn : ∀ i ∈ s, 2 ≤ n i)
+    (hz : ∀ i ∈ s, IsPrimitiveRoot (phase U V h (α i)) (n i))
+    (hmax : ∀ i ∈ s, ∀ ε m, hits D (M*h) A ε → 0 < m →
+      IsPrimitiveRoot (phase U V h ε) m → n i ∣ m → m = n i)
+    (sep : ∀ i ∈ s, ∀ j ∈ s, n i = n j →
+      (∃ σ : AutC, σ ((α i ^ h)⁻¹) = (α j ^ h)⁻¹) → i = j) :
+    (∏ i ∈ s, primPart (n i) (F i).T) ∣ h := by
+  apply product_dvd
+  · intro i hi
+    exact part_dvd_of_cap hu hc (hn i hi) hh (quotients (hv.trans hu) hv (hz i hi) (F i))
+      (maximal_bound hh hcop hv hu hc hm hD he hA hy hs (ha i hi) (hn i hi) (hz i hi)
+        (hmax i hi) (F i))
+  intro i hi j hj hij
+  exact part_coprime hu hv hc (hn i hi) (hn j hj) (F i) (F j) (hz i hi) (hz j hj)
+    (fun h e => hij (sep i hi j hj h e))
+
+#print axioms same_orbit
+#print axioms part_coprime
+#print axioms maximal_product
+
+end BBP.Prime13.GenLocal
+end
+
+-- GenLocalPeak.lean
+/-!
+# Minimal active period and maximal orders
+
+All active orders divide M. For the least common multiple E,
+orders one and two cost at most a factor of two, and the other
+maximal orders contribute at most their product.
+-/
+noncomputable section
+namespace BBP.Prime13.GenLocal
+open BBP.Coordinates BBP.Transform BBP.Plane ActiveFibre
+set_option maxHeartbeats 2600000
+set_option maxRecDepth 8192
+
+variable {h U V n M : ℕ} {D : ℚ} {A : ℕ → ℚ} {α : ℂ}
+
+def Present (U V h M : ℕ) (D : ℚ) (A : ℕ → ℚ) (n : ℕ) : Prop :=
+  0 < n ∧ ∃ x, hits D (M*h) A x ∧ IsPrimitiveRoot (phase U V h x) n
+
+def Peak (U V h M : ℕ) (D : ℚ) (A : ℕ → ℚ) (n : ℕ) : Prop :=
+  3 ≤ n ∧ Present U V h M D A n ∧ ∀ m, Present U V h M D A m → n ∣ m → m = n
+
+theorem present_dvd (hv : 0 < V) (hu : V < U) (he : D^2 = ((U:ℚ)/V)^M)
+    (ha : Present U V h M D A n) : n ∣ M := by
+  obtain ⟨_,x,hx,hz⟩ := ha
+  exact hz.dvd_of_pow_eq_one _ (ActiveFibre.phase_pow (hv.trans hu) hv he hx.1)
+
+/-- The active period is minimal in divisibility order. -/
+theorem least_period (hv : 0 < V) (hu : V < U) (hm : 0 < M)
+    (he : D^2 = ((U:ℚ)/V)^M) (A : ℕ → ℚ) (h : ℕ) :
+    ∃ E : ℕ, 0 < E ∧ E ∣ M ∧
+      (∀ x : ℂ, hits D (M*h) A x → (phase U V h x)^E = 1) ∧
+      (∀ k : ℕ, (∀ n, Present U V h M D A n → n ∣ k) → E ∣ k) := by
+  classical
+  let Q (k : ℕ) := ∀ n, Present U V h M D A n → n ∣ k
+  have hM : Q M := fun _ ha => present_dvd hv hu he ha
+  have h0 : ∃ k : ℕ, 0 < k ∧ Q k := ⟨M,hm,hM⟩
+  let E := Nat.find h0
+  have hE : 0 < E ∧ Q E := Nat.find_spec h0
+  have hmin (k : ℕ) (hk : Q k) : E ∣ k := by
+    apply Nat.dvd_iff_mod_eq_zero.mpr
+    by_contra hne
+    refine Nat.find_min h0 (Nat.mod_lt k hE.1) ⟨Nat.pos_of_ne_zero hne,?_⟩
+    intro n hn
+    rw [Nat.mod_eq_sub_mul_div]
+    exact Nat.dvd_sub (hk n hn) (dvd_mul_of_dvd_left (hE.2 n hn) _)
+  refine ⟨E,hE.1,hmin M hM,?_,hmin⟩
+  intro x hx
+  obtain ⟨n,hn,hz⟩ := order_data (hv.trans hu) hv hm he hx.1
+  obtain ⟨k,hk⟩ := hE.2 n ⟨hn,x,hx,hz⟩
+  rw [hk,pow_mul,hz.pow_eq_one,one_pow]
+
+theorem peaks_cover (hv : 0 < V) (hu : V < U) (hm : 0 < M)
+    (he : D^2 = ((U:ℚ)/V)^M) (A : ℕ → ℚ) (h : ℕ) :
+    ∃ s : Finset ℕ, (∀ n, n ∈ s ↔ Peak U V h M D A n) ∧
+      ∀ k, Present U V h M D A k → k ∣ 2 ∨ k ∣ ∏ n ∈ s, n := by
+  classical
+  let s := (Finset.Icc 3 M).filter (Peak U V h M D A)
+  have mem (n) : n ∈ s ↔ Peak U V h M D A n := by
+    rw [Finset.mem_filter]
+    exact ⟨And.right,fun hn => ⟨Finset.mem_Icc.mpr
+      ⟨hn.1,Nat.le_of_dvd hm (present_dvd hv hu he hn.2.1)⟩,hn⟩⟩
+  refine ⟨s,mem,?_⟩
+  intro k hk
+  have hk0 := hk.1
+  by_cases hk3 : 3 ≤ k
+  · let w := (Finset.Icc 3 M).filter (fun n => Present U V h M D A n ∧ k ∣ n)
+    have hw (n : ℕ) (hn : Present U V h M D A n) (hd : k ∣ n) : n ∈ w :=
+      Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr
+        ⟨hk3.trans (Nat.le_of_dvd hn.1 hd),Nat.le_of_dvd hm (present_dvd hv hu he hn)⟩,hn,hd⟩
+    obtain ⟨n,hn,hl⟩ := Finset.exists_max_image w id ⟨k,hw k hk (dvd_refl k)⟩
+    obtain ⟨hni,hp,hd⟩ := Finset.mem_filter.mp hn
+    have hpeak : n ∈ s := by
+      refine (mem n).mpr ⟨(Finset.mem_Icc.mp hni).1,hp,?_⟩
+      intro m ha hd'
+      exact le_antisymm (hl _ (hw m ha (hd.trans hd'))) (Nat.le_of_dvd ha.1 hd')
+    exact Or.inr (hd.trans (Finset.dvd_prod_of_mem (fun i => i) hpeak))
+  have hd : k ∣ 2 := by
+    have hk2 : k ≤ 2 := by omega
+    interval_cases k <;> decide
+  exact Or.inl hd
+
+theorem part_large (hv : 0 < V) (hu : V < U) (hc : U.Coprime V)
+    (hp : PrimitiveRadix ((U:ℚ)/V)) (h5 : 5 ≤ U) (hn : 3 ≤ n)
+    (hz : IsPrimitiveRoot (phase U V h α) n) (F : OrbitFactor ((α^h)⁻¹)) :
+    n < primPart n F.T := by
+  have hn' : 2 ≤ n := by omega
+  have hQ := quotients (hv.trans hu) hv hz F
+  apply part_gt hu hc hn' hQ
+  intro h1
+  have ht : F.T ∣ n := by
+    have hg := Nat.mul_div_cancel' (Nat.gcd_dvd_left F.T (excess n F.T))
+    rw [primPart] at h1
+    rw [h1,mul_one,excess,ite_eq_right (by omega : n ≠ 2)] at hg
+    exact hg ▸ Nat.gcd_dvd_right F.T n
+  apply earlier_impossible hv hu hc hp h5 hn hz F
+  intro q hq hd
+  by_contra hno
+  have hdiv := (show (q:ℤ) ∣ F.T by exact_mod_cast hd).trans (order_dvd hn' hQ)
+  exact (prim_data hq hn' hc hdiv hno).2.2.2 (dvd_mul_of_dvd_right (hd.trans ht) _)
+
+#print axioms present_dvd
+#print axioms least_period
+#print axioms peaks_cover
+#print axioms part_large
+
+end BBP.Prime13.GenLocal
+end
+
+-- FourierCutoff.lean
+/-!
+# A shorter cutoff for the orders in the rational-base sieve
+
+For primes at least five the factor p^6/(p-1)^7 is at most one.
+Separating the exceptional factors 2 and 3 gives a uniform totient
+bound without summing over divisors. Alternating the resulting
+bound with the norm estimate reduces the initial order interval.
+-/
+namespace BBP.Prime13
+set_option maxHeartbeats 3200000
+set_option maxRecDepth 8192
+
+namespace Angular
+
+private theorem prime_step {p : ℕ} (hp : 5 ≤ p) : p^6 ≤ (p-1)^7 := by
+  have hi := Nat.pow_le_pow_left (show 4*p ≤ 5*(p-1) by omega) 6
+  rw [mul_pow,mul_pow] at hi
+  have ht := Nat.mul_le_mul_right ((p-1)^6) (show 5^6 ≤ 4^6*(p-1) by omega)
+  rw [Nat.mul_assoc,← pow_succ'] at ht
+  norm_num at hi ht
+  omega
+
+private theorem away (n : ℕ) (hn : 0 < n) (h2 : ¬2 ∣ n) (h3 : ¬3 ∣ n) :
+    n^6 ≤ n.totient^7 := by
+  induction n using Nat.strong_induction_on with
+  | ind n ih =>
+    by_cases hone : n = 1
+    · subst n;simp
+    obtain ⟨q,hq,k,hk⟩ := Nat.exists_prime_and_dvd hone
+    have hq' := hq.two_le
+    have hk' : 0 < k := Nat.pos_of_ne_zero (by intro h;rw [h,mul_zero] at hk;omega)
+    have hlt : k < n := by rw [hk];nlinarith
+    rw [hk] at h2 h3 ⊢
+    have hb := ih k hlt hk' (fun d => h2 (dvd_mul_of_dvd_right d _))
+      (fun d => h3 (dvd_mul_of_dvd_right d _))
+    by_cases hd : q ∣ k
+    · rw [Nat.totient_mul_of_dvd hd,mul_pow,mul_pow]
+      exact Nat.mul_le_mul (Nat.pow_le_pow_right hq.pos (by decide)) hb
+    have h5 : 5 ≤ q := by
+      have q2 : q ≠ 2 := fun e => h2 (by rw [e];exact dvd_mul_right _ _)
+      have q3 : q ≠ 3 := fun e => h3 (by rw [e];exact dvd_mul_right _ _)
+      have q4 : q ≠ 4 := by rintro rfl;exact absurd hq (by decide)
+      omega
+    rw [Nat.totient_mul (hq.coprime_iff_not_dvd.mpr hd),Nat.totient_prime hq,mul_pow,mul_pow]
+    exact Nat.mul_le_mul (prime_step h5) hb
+
+private theorem odd_order (n : ℕ) (hn : 0 < n) (h2 : ¬2 ∣ n) :
+    128*n^6 ≤ 729*n.totient^7 := by
+  induction n using Nat.strong_induction_on with
+  | ind n ih =>
+    by_cases h3 : 3 ∣ n
+    · obtain ⟨m,hm⟩ := h3
+      have hp : 0 < m := by omega
+      rw [hm] at h2 ⊢
+      have ho : ¬ 2 ∣ m := fun d => h2 (dvd_mul_of_dvd_right d _)
+      by_cases hd : 3 ∣ m
+      · have hb := ih m (by omega) hp ho
+        rw [Nat.totient_mul_of_dvd hd,mul_pow,mul_pow]
+        norm_num
+        omega
+      have hb := away m hp ho hd
+      have p3 : Nat.Prime 3 := by decide
+      rw [Nat.totient_mul (p3.coprime_iff_not_dvd.mpr hd),Nat.totient_prime p3,mul_pow,mul_pow]
+      norm_num
+      omega
+    have := away n hn h2 h3
+    omega
+
+theorem order_totient (n : ℕ) (hn : 0 < n) : 2*n^6 ≤ 729*n.totient^7 := by
+  induction n using Nat.strong_induction_on with
+  | ind n ih =>
+    by_cases h2 : 2 ∣ n
+    · obtain ⟨m,hm⟩ := h2
+      have hp : 0 < m := by omega
+      rw [hm]
+      by_cases hd : 2 ∣ m
+      · have hb := ih m (by omega) hp
+        rw [Nat.totient_mul_of_dvd hd,mul_pow,mul_pow]
+        norm_num
+        omega
+      have hb := odd_order m hp hd
+      rw [Nat.totient_mul (Nat.prime_two.coprime_iff_not_dvd.mpr hd),
+        Nat.totient_prime Nat.prime_two,mul_pow,mul_pow]
+      norm_num
+      omega
+    have := odd_order n hn h2
+    omega
+
+variable {n f L H : ℕ}
+
+private theorem update_order (hr : 2*n^6 ≤ 729*f^7) (hf : f < H)
+    (h : 729*(H-1)^7 < 2*(L+1)^6) : n ≤ L := by
+  by_contra! hn
+  have ht := Nat.pow_le_pow_left (show f ≤ H-1 by omega) 7
+  have hs := Nat.pow_le_pow_left (show L+1 ≤ n by omega) 6
+  omega
+
+private theorem update_phi (he : 5^f < 4^f * (144*n^2)^2) (hn : n ≤ L)
+    (h : 4^H * (144*L^2)^2 ≤ 5^H) : f < H := by
+  by_contra! hh
+  obtain ⟨d,hd⟩ := Nat.exists_eq_add_of_le hh
+  have hi : (144*n^2)^2 ≤ (144*L^2)^2 :=
+    Nat.pow_le_pow_left (Nat.mul_le_mul_left _ (Nat.pow_le_pow_left hn _)) _
+  apply he.not_ge
+  rw [hd,pow_add,pow_add,mul_right_comm]
+  exact Nat.mul_le_mul ((Nat.mul_le_mul_left _ hi).trans h)
+    (Nat.pow_le_pow_left (by decide) _)
+
+theorem cutoff {U T : ℕ} (h5 : 5 ≤ U) (hn : 3 ≤ n)
+    (hlow : U^n.totient ≤ 4^n.totient * T^2)
+    (hhigh : T < 4 * (2*(Nat.log 2 U + 3)+2) * n^2) :
+    n.totient < 170 ∧ n ≤ 1062 := by
+  have hf := (angle_cutoff h5 hn hlow hhigh).1
+  have hr := order_totient n (by omega)
+  have hc := cost_le_36 (by omega) (large_cutoff hn hlow hhigh)
+  have ht : T < 144*n^2 := hhigh.trans_le (Nat.mul_le_mul_right _ (by omega))
+  have he := ((Nat.pow_le_pow_left h5 _).trans hlow).trans_lt
+    (Nat.mul_lt_mul_of_pos_left (Nat.pow_lt_pow_left ht (by decide : 2 ≠ 0)) (by positivity))
+  have h1 := update_order (L:=1716) hr hf (by decide +kernel)
+  have h2 := update_phi (H:=179) he h1 (by decide +kernel)
+  have h3 := update_order (L:=1128) hr h2 (by decide +kernel)
+  have h4 := update_phi (H:=171) he h3 (by decide +kernel)
+  have h6 := update_order (L:=1069) hr h4 (by decide +kernel)
+  have h7 := update_phi (H:=170) he h6 (by decide +kernel)
+  exact ⟨h7,update_order hr h7 (by decide +kernel)⟩
+
+#print axioms order_totient
+#print axioms cutoff
+end Angular
+end BBP.Prime13
+
+-- FourierSharp.lean
+/-! A primorial estimate. Each distinct prime affects n/φ(n)
+only once. At most four distinct prime factors can occur in the
+interval under consideration. If 3 or 5 is missing the ratio is
+smaller and the possible last two orders can be checked exactly. -/
+namespace BBP.Prime13.Angular
+set_option maxHeartbeats 2400000
+set_option maxRecDepth 8192
+
+private def Ratio (a L D X Y : ℕ) : Prop :=
+  X ≤ Y ∧ ∀ n : ℕ, 0 < n → n < L → ¬ D ∣ n →
+    (∀ p : ℕ, p.Prime → p ∣ n → a ≤ p) → X*n ≤ Y*n.totient
+
+private theorem start (a D : ℕ) : Ratio a a D 1 1 := by
+  refine ⟨le_rfl,?_⟩
+  intro n hn hl _ hp
+  by_cases he : n = 1
+  · subst n;simp
+  obtain ⟨p,hp',hd⟩ := Nat.exists_prime_and_dvd he
+  exact ((hp p hp' hd).trans_lt ((Nat.le_of_dvd hn hd).trans_lt hl)).false.elim
+
+private theorem step {a b L D X Y : ℕ} (h : Ratio b L D X Y) (ha : 2 ≤ a)
+    (hb13 : b ≤ 13) (hnxt : ∀ p : Fin 13, p.val.Prime → a < p.val → p.val ≠ D → b ≤ p.val) :
+    Ratio a (a*L) D ((a-1)*X) (a*Y) := by
+  have hxy := Nat.mul_le_mul (show a-1 ≤ a by omega) h.1
+  refine ⟨hxy,?_⟩
+  intro n hn hl hd hp
+  induction n using Nat.strong_induction_on with
+  | ind n ih =>
+    by_cases he : n = 1
+    · simpa [he] using hxy
+    let q := n.minFac
+    have hq : q.Prime := Nat.minFac_prime he
+    have hdn : q ∣ n := Nat.minFac_dvd n
+    have haq := hp q hq hdn
+    obtain ⟨k,hk⟩ := hdn
+    have hk0 : 0 < k := Nat.pos_of_ne_zero (by intro h0;rw [h0,mul_zero] at hk;omega)
+    have hks : k < n := by rw [hk];nlinarith
+    have hkd : k ∣ n := by rw [hk];exact dvd_mul_left _ _
+    have hnd : ¬ D ∣ k := fun d => hd (d.trans hkd)
+    by_cases hdiv : q ∣ k
+    · have hb := ih k hks hk0 (hks.trans hl) hnd
+        (fun p hpp hpk => hp p hpp (hpk.trans hkd))
+      have ht := Nat.mul_le_mul_left q hb
+      rw [hk,Nat.totient_mul_of_dvd hdiv]
+      convert ht using 1 <;> ring
+    have hkl : k < L := by
+      by_contra! h'
+      exact hl.not_ge ((Nat.mul_le_mul haq h').trans_eq hk.symm)
+    have hb := h.2 k hk0 hkl hnd (by
+      intro p hpp hpk
+      have hqp : q ≤ p := Nat.minFac_le_of_dvd hpp.two_le (hpk.trans hkd)
+      have hne : q ≠ p := by rintro rfl;exact hdiv hpk
+      by_cases h13 : p < 13
+      · exact hnxt ⟨p,h13⟩ hpp (show a < p by omega) (show p ≠ D by rintro rfl;exact hnd hpk)
+      omega)
+    have hratio : (a-1)*q ≤ a*(q-1) := by
+      rw [Nat.sub_mul, Nat.mul_sub,one_mul,mul_one]
+      omega
+    rw [hk,Nat.totient_mul (hq.coprime_iff_not_dvd.mpr hdiv),Nat.totient_prime hq]
+    convert Nat.mul_le_mul hratio hb using 1 <;> ring
+
+private theorem ratio0 {n : ℕ} (hn : 0 < n) (hl : n ≤ 1062) :
+    8*n ≤ 35*n.totient := by
+  have hd : ¬0 ∣ n := by omega
+  have h0 := start 11 0
+  have h1 := step (a:=7) h0 (by decide) (by decide) (by decide +kernel)
+  have h2 := step (a:=5) h1 (by decide) (by decide) (by decide +kernel)
+  have h3 := step (a:=3) h2 (by decide) (by decide) (by decide +kernel)
+  have h4 := step (a:=2) h3 (by decide) (by decide) (by decide +kernel)
+  have hr := h4.2 n hn (by omega) hd (by
+    intro p hp hp'
+    have := hp.two_le
+    omega)
+  norm_num at hr
+  omega
+
+private theorem ratio2 {n : ℕ} (hn : 0 < n) (hl : n ≤ 1062) (hd : ¬2 ∣ n) :
+    2*n ≤ 5*n.totient := by
+  have h0 := start 13 2
+  have h1 := step (a:=11) h0 (by decide) (by decide) (by decide +kernel)
+  have h2 := step (a:=7) h1 (by decide) (by decide) (by decide +kernel)
+  have h3 := step (a:=5) h2 (by decide) (by decide) (by decide +kernel)
+  have h4 := step (a:=3) h3 (by decide) (by decide) (by decide +kernel)
+  have hr := h4.2 n hn (by omega) hd (by
+    intro p hp hp'
+    have := hp.two_le
+    have : p ≠ 2 := by rintro rfl; exact hd hp'
+    omega)
+  norm_num at hr
+  omega
+
+private theorem ratio3 {n : ℕ} (hn : 0 < n) (hl : n ≤ 1062) (hd : ¬3 ∣ n) :
+    3*n ≤ 10*n.totient := by
+  have h0 := start 13 3
+  have h1 := step (a:=11) h0 (by decide) (by decide) (by decide +kernel)
+  have h2 := step (a:=7) h1 (by decide) (by decide) (by decide +kernel)
+  have h3 := step (a:=5) h2 (by decide) (by decide) (by decide +kernel)
+  have h4 := step (a:=2) h3 (by decide) (by decide) (by decide +kernel)
+  have hr := h4.2 n hn (by omega) hd (by
+    intro p hp hp'
+    have := hp.two_le
+    omega)
+  norm_num at hr
+  omega
+
+private theorem ratio5 {n : ℕ} (hn : 0 < n) (hl : n ≤ 1062) (hd : ¬5 ∣ n) :
+    20*n ≤ 77*n.totient := by
+  have h0 := start 13 5
+  have h1 := step (a:=11) h0 (by decide) (by decide) (by decide +kernel)
+  have h2 := step (a:=7) h1 (by decide) (by decide) (by decide +kernel)
+  have h3 := step (a:=3) h2 (by decide) (by decide) (by decide +kernel)
+  have h4 := step (a:=2) h3 (by decide) (by decide) (by decide +kernel)
+  have hr := h4.2 n hn (by omega) hd (by
+    intro p hp hp'
+    have := hp.two_le
+    omega)
+  norm_num at hr
+  omega
+
+private theorem val660 : Nat.totient 660 = 160 := by
+  rw [show 660 = 4*(3*(5*11)) by decide,
+    Nat.totient_mul (by decide : Nat.Coprime 4 (3*(5*11))),
+    Nat.totient_mul (by decide : Nat.Coprime 3 (5*11)),
+    Nat.totient_mul (by decide : Nat.Coprime 5 11)]
+  decide +kernel
+
+private theorem val690 : Nat.totient 690 = 176 := by
+  rw [show 690 = 2*(3*(5*23)) by decide,
+    Nat.totient_mul (by decide : Nat.Coprime 2 (3*(5*23))),
+    Nat.totient_mul (by decide : Nat.Coprime 3 (5*23)),
+    Nat.totient_mul (by decide : Nat.Coprime 5 23)]
+  decide +kernel
+
+theorem sharp {U V n T : ℕ} (h5 : 5 ≤ U) (hv : 0 < V) (hu : V < U) (hn : 3 ≤ n)
+    (hlow : U^n.totient ≤ 4^n.totient * T^2)
+    (hhigh : T < 4 * FourierTail.C U V * n^2) :
+    n.totient < 160 ∧ n ≤ 630 := by
+  have hwide := hhigh.trans_le (Nat.mul_le_mul_right _ (Nat.mul_le_mul_left 4
+    (FourierTail.C_bounds hv hu).2))
+  obtain ⟨hf,hl⟩ := cutoff h5 hn hlow hwide
+  have h0 : 0 < n := by omega
+  have hr := ratio0 h0 hl
+  have hU := large_cutoff hn hlow hwide
+  have hk : FourierTail.K U V ≤ 16 := by
+    apply (FourierTail.K_spec hv hu _).mpr
+    norm_num
+    omega
+  have hc : FourierTail.C U V ≤ 25 := FourierTail.C_iff.mpr (by omega)
+  have ht : T < 100*740^2 := hhigh.trans_le
+    (Nat.mul_le_mul (by omega) (Nat.pow_le_pow_left (by omega : n ≤ 740) _))
+  have hf' : n.totient < 160 := by
+    by_contra! hh
+    obtain ⟨d,hd⟩ := Nat.exists_eq_add_of_le hh
+    have he := ((Nat.pow_le_pow_left h5 _).trans hlow).trans_lt
+      (Nat.mul_lt_mul_of_pos_left (Nat.pow_lt_pow_left ht (by decide : 2 ≠ 0)) (by positivity))
+    apply he.not_ge
+    rw [hd,pow_add,pow_add,mul_right_comm]
+    exact Nat.mul_le_mul (by decide +kernel) (Nat.pow_le_pow_left (by decide) _)
+  refine ⟨hf',?_⟩
+  by_contra! hgt
+  have h2 : 2 ∣ n := by by_contra h;have := ratio2 h0 hl h;omega
+  have h3 : 3 ∣ n := by by_contra h;have := ratio3 h0 hl h;omega
+  have h5' : 5 ∣ n := by by_contra h;have := ratio5 h0 hl h;omega
+  have he : n = 660 ∨ n = 690 := by omega
+  rcases he with rfl | rfl
+  · rw [val660] at hf';omega
+  · rw [val690] at hf';omega
+
+#print axioms sharp
+end BBP.Prime13.Angular
+
+-- GenCandidate.lean
+/-! # Arithmetic sieve at a maximal active order
+
+The test has no field-valued parameters. In particular a loop over
+all integers up to the norm bound can be replaced by a loop over
+P = 1 + n k and divisors of n. The exceptional range U ≥ 512
+has only two possible quadratic classes.
+-/
+namespace BBP.Prime13
+open BBP.Plane ActiveFibre GenLocal
+set_option maxHeartbeats 3900000
+set_option maxRecDepth 8192
+
+variable {U V n h T P : ℕ} {α : ℂ}
+
+def NormTest (U V n T : ℕ) : Prop :=
+  (U*V)^n.totient ≤ T^2 ∨
+  ∃ d g : ℕ, 2 ≤ d ∧ U*V = d*g^2 ∧ (d ∣ n ∧ (2 ∣ d → 4 ∣ n)) ∧
+    U^n.totient ≤ 4^n.totient * T^2
+
+structure PeakTest (U V n T : ℕ) : Prop where
+  size : U ≤ 676
+  order : 3 ≤ n
+  upper : n ≤ 630
+  phi : n.totient < 160
+  quotients : OrderQuotients U V n T
+  norm : NormTest U V n T
+  lower : U^n.totient ≤ 4^n.totient * T^2
+  scale : T ≤ n * primPart n T
+  large : n < primPart n T
+  cost : primPart n T < 2 * FourierTail.C U V * (if 2 ∣ n then 1 else 2) * n
+  primes : ∀ q : ℕ, q.Prime → q ∣ primPart n T → n ∣ q-1
+  index : ∃ k : ℕ, 1 ≤ k ∧ k < 2 * FourierTail.C U V * (if 2 ∣ n then 1 else 2) ∧
+    primPart n T = 1 + n*k
+  tail : 512 ≤ U → ∃ g : ℕ, (n = 4 ∧ U*V = 2*g^2) ∨
+    ((n = 3 ∨ n = 6) ∧ U*V = 3*g^2)
+
+private theorem prime_index (hu : V < U) (hc : U.Coprime V) (hn : 2 ≤ n)
+    (hQ : OrderQuotients U V n T) (q : ℕ) (hq : q.Prime) (hd : q ∣ primPart n T) :
+    n ∣ q-1 := by
+  have hdT := hd.trans (part_dvd n T)
+  have hs := (show (q:ℤ) ∣ T by exact_mod_cast hdT).trans (order_dvd hn hQ)
+  obtain ⟨hU,hV,ho,_⟩ := prim_data hq hn hc hs (no_small hu hc hn hQ hq hd)
+  have : Fact q.Prime := ⟨hq⟩
+  apply ho
+  rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
+  push_cast
+  rw [ZMod.pow_card_sub_one_eq_one (mt (ZMod.natCast_eq_zero_iff U q).mp hU),
+    ZMod.pow_card_sub_one_eq_one (mt (ZMod.natCast_eq_zero_iff V q).mp hV),sub_self]
+
+theorem product_index (hp : 0 < P) (hr : ∀ q : ℕ, q.Prime → q ∣ P → n ∣ q-1) :
+    n ∣ P-1 := by
+  induction P using Nat.strong_induction_on with
+  | ind P ih =>
+    by_cases h1 : P = 1
+    · simp [h1]
+    obtain ⟨q,hq,hd⟩ := Nat.exists_prime_and_dvd h1
+    have hq' := hr q hq hd
+    obtain ⟨m,hm⟩ := hd
+    have hm0 : 0 < m := by by_contra! hz;rw [Nat.eq_zero_of_le_zero hz,mul_zero] at hm;omega
+    have hlt : m < P := by rw [hm];nlinarith [hq.two_le]
+    have hi := ih m hlt hm0 (fun p hpp hpm => hr p hpp
+      (hpm.trans (by rw [hm];exact dvd_mul_left _ _)))
+    have he : P-1 = (q-1)*m+(m-1) := by
+      rw [hm,Nat.sub_mul,one_mul]
+      have hm' := Nat.le_mul_of_pos_left m hq.pos
+      omega
+    rw [he]
+    exact dvd_add (dvd_mul_of_dvd_left hq' _) hi
+
+private theorem large_phi (h512 : 512 ≤ U) (hn : 3 ≤ n)
+    (hlow : U^n.totient ≤ 4^n.totient * T^2)
+    (ht : T < 72*n^2) : n.totient < 4 := by
+  by_contra! hf
+  by_cases hf6 : 6 ≤ n.totient
+  · have hT : T^2 < (5*18)^n.totient := by
+      apply (Nat.pow_lt_pow_left ht (by decide : 2 ≠ 0)).trans_le
+      rw [mul_pow 72,mul_pow 5,← pow_mul n]
+      exact Nat.mul_le_mul (le_trans (by decide : 72^2 ≤ 5^6) (Nat.pow_le_pow_right (by decide) hf6))
+        (order_fourth_bound hn hf)
+    have hlt := hlow.trans_lt (Nat.mul_lt_mul_of_pos_left hT (by positivity))
+    rw [← mul_pow] at hlt
+    exact hlt.not_ge (Nat.pow_le_pow_left (by omega) _)
+  obtain ⟨k,hk⟩ := Nat.totient_even hn
+  have he : n.totient = 4 := by omega
+  have hh := order_le_twice_totient_sq (by omega : 0 < n)
+  rw [he] at hh hlow
+  have hn32 : n ≤ 32 := hh
+  have h12 : n ≤ 12 := by
+    by_contra! h
+    interval_cases n <;> exact absurd he (by decide +kernel)
+  have hT := ht.trans_le (Nat.mul_le_mul_left _ (Nat.pow_le_pow_left h12 2))
+  have hlt := hlow.trans_lt (Nat.mul_lt_mul_of_pos_left
+    (Nat.pow_lt_pow_left hT (by decide : 2 ≠ 0)) (by positivity))
+  exact hlt.not_ge (le_trans (by decide : 4^4*(72*12^2)^2 ≤ 512^4)
+    (Nat.pow_le_pow_left h512 4))
+
+private theorem top_classes (hu : V < U) (hv : 0 < V) (hc : U.Coprime V)
+    (hs : ∀ a : ℕ, U*V ≠ a^2) (hn : 3 ≤ n) (hu' : U ≤ 676)
+    (hQ : OrderQuotients U V n T) (hnorm : NormTest U V n T)
+    (hlow : U^n.totient ≤ 4^n.totient * T^2)
+    (hP : primPart n T < 2 * FourierTail.C U V * (if 2 ∣ n then 1 else 2) * n)
+    (h512 : 512 ≤ U) :
+    ∃ g : ℕ, (n = 4 ∧ U*V = 2*g^2) ∨ ((n = 3 ∨ n = 6) ∧ U*V = 3*g^2) := by
+  have hk : FourierTail.K U V ≤ 11 := (FourierTail.K_spec hv hu _).mpr (by norm_num;omega)
+  have hC : FourierTail.C U V ≤ 18 := FourierTail.C_iff.mpr (by omega)
+  have ht : T < 72*n^2 := (part_upper hn hP).trans_le (Nat.mul_le_mul_right _ (by omega))
+  have hf := large_phi h512 hn hlow ht
+  obtain ⟨h2,hord⟩ := low_phi_order hn hf
+  rcases hnorm with H|⟨d,g,hd,e,hdn,_⟩
+  · rw [h2] at H
+    have he1 : U*V ≤ T := le_of_not_gt fun z =>
+      (Nat.pow_lt_pow_left z (by decide : 2 ≠ 0)).not_ge H
+    have hle := (Nat.le_mul_of_pos_right U hv).trans he1
+    have hlt := low_phi_bound hn hf hc hQ hP
+    have hv1 : V = 1 := by
+      by_contra h
+      have := Nat.mul_le_mul h512 (show 2 ≤ V by omega)
+      omega
+    have hk2 : FourierTail.K U V ≤ 2 := (FourierTail.K_spec hv hu _).mpr (by norm_num;omega)
+    have hc5 : FourierTail.C U V ≤ 5 := FourierTail.C_iff.mpr (by omega)
+    omega
+  have hd' := Nat.le_of_dvd (by omega : 0 < n) hdn.1
+  refine ⟨g,?_⟩
+  rcases hord with rfl|rfl|rfl
+  · have ed := ((Nat.dvd_prime (by decide : Nat.Prime 3)).mp hdn.1).resolve_left (by omega)
+    exact Or.inr ⟨Or.inl rfl,by rw [ed] at e;exact e⟩
+  · have h4 : d ≠ 4 := by
+      intro h
+      apply hs (2*g)
+      rw [e,h]
+      ring
+    have ed : d = 2 := by
+      interval_cases d <;> first | rfl | omega
+    exact Or.inl ⟨rfl,by rw [ed] at e;exact e⟩
+  have hev : ¬ 2 ∣ d := fun z => (by decide : ¬ 4 ∣ 6) (hdn.2 z)
+  have ed : d = 3 := by
+    interval_cases d <;> first | rfl | exact absurd hev (by decide) | exact absurd hdn.1 (by decide)
+  exact Or.inr ⟨Or.inr rfl,by rw [ed] at e;exact e⟩
+
+theorem peak_test (hu : V < U) (hv : 0 < V) (hc : U.Coprime V)
+    (hp : PrimitiveRadix ((U:ℚ)/V)) (h5 : 5 ≤ U)
+    (hn : 3 ≤ n) (hz : IsPrimitiveRoot (phase U V h α) n)
+    (F : OrbitFactor ((α^h)⁻¹))
+    (hP : primPart n F.T < 2 * FourierTail.C U V * (if 2 ∣ n then 1 else 2) * n) :
+    PeakTest U V n F.T := by
+  have hU := pell_cutoff hu hv hc hp hn hz F hP
+  have hu0 := hv.trans hu
+  obtain ⟨he,hb⟩ := orbit_param (β := (α^h)⁻¹) hv hu (by omega : 0 < n) hz
+  have hQ := quotients hu0 hv hz F
+  have hnorm : NormTest U V n F.T := by
+    rcases F.norm_alternatives hb he hz (by omega) hc hu0 hv with H|⟨H,A,hA,hA'⟩
+    · exact Or.inl H
+    obtain ⟨d,g,hd,e,hdn⟩ := trace_conductor (by omega) hu0 hv (hp.nonsquare_product hv) A hA hA'
+    exact Or.inr ⟨d,g,hd,e,hdn,H⟩
+  have hlow : U^n.totient ≤ 4^n.totient * F.T^2 := by
+    rcases hnorm with H|⟨_,_,_,_,_,H⟩
+    · exact (Nat.pow_le_pow_left (Nat.le_mul_of_pos_right _ hv) _).trans
+        (H.trans (Nat.le_mul_of_pos_left _ (by positivity)))
+    exact H
+  obtain ⟨hφ,h630⟩ := Angular.sharp h5 hv hu hn hlow (part_upper hn hP)
+  have hl := part_large hv hu hc hp h5 hn hz F
+  have hr := prime_index hu hc (by omega : 2 ≤ n) hQ
+  refine ⟨hU,hn,h630,hφ,hQ,hnorm,hlow,?_,hl,hP,hr,?_,
+    top_classes hu hv hc (hp.nonsquare_product hv) hn hU hQ hnorm hlow hP⟩
+  · have hd := Nat.mul_div_cancel' (Nat.gcd_dvd_left F.T n)
+    rw [primPart,excess,ite_eq_right (by omega : n ≠ 2)]
+    have hgt := Nat.mul_le_mul_right (F.T / Nat.gcd F.T n)
+      (Nat.le_of_dvd (by omega : 0 < n) (Nat.gcd_dvd_right F.T n))
+    rwa [hd] at hgt
+  obtain ⟨k,hk⟩ := product_index (by omega : 0 < primPart n F.T) hr
+  refine ⟨k,?_,?_,by omega⟩
+  · by_contra! h
+    rw [show k = 0 by omega,mul_zero] at hk
+    omega
+  by_contra! h
+  have he' := Nat.mul_le_mul_left n h
+  rw [mul_comm n] at he'
+  omega
+
+
+/-- For a fixed index k it is enough to test T = P and T = q P
+where q is the largest prime divisor of n. -/
+theorem PeakTest.factor (ht : PeakTest U V n T) (hc : U.Coprime V) :
+    T = primPart n T ∨ ∃ q : ℕ, q.Prime ∧ q ∣ n ∧ ¬ q ∣ U*V ∧
+      (∀ p : ℕ, p.Prime → p ∣ n → p ≤ q) ∧ T = q*primPart n T := by
+  have hn := ht.order
+  have hd := Nat.gcd_dvd_left T n
+  have hQ : OrderQuotients U V n (Nat.gcd T n) :=
+    fun m r hm hr e => (show ((Nat.gcd T n):ℤ) ∣ T by exact_mod_cast hd).trans
+      (ht.quotients m r hm hr e)
+  have hh := earlier_prime_bound hn hc hQ (by
+    intro p hp hpt
+    by_contra he
+    have hn2 : 2 ≤ n := by omega
+    have hdiv := (show (p:ℤ) ∣ T by exact_mod_cast hpt.trans hd).trans
+      (order_dvd hn2 ht.quotients)
+    exact (prim_data hp hn2 hc hdiv he).2.2.2
+      (dvd_mul_of_dvd_right (hpt.trans (Nat.gcd_dvd_right T n)) _))
+  have he : Nat.gcd T n * primPart n T = T := by
+    rw [primPart,excess,ite_eq_right (by omega : n ≠ 2)]
+    exact Nat.mul_div_cancel' hd
+  rcases hh with h1|⟨hp,hpn,hu,hl⟩
+  · rw [h1,one_mul] at he
+    exact Or.inl he.symm
+  exact Or.inr ⟨_,hp,hpn,hu,hl,he.symm⟩
+
+#print axioms PeakTest.factor
+#print axioms product_index
+#print axioms peak_test
+end BBP.Prime13
+

@@ -1,0 +1,3 @@
+'BBP.Second.Cert.rational' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Second.Cert.smul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Second.Cert.add' depends on axioms: [propext, Classical.choice, Quot.sound]

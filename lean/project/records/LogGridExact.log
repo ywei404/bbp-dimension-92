@@ -1,0 +1,2 @@
+'BBP.LogGrid.compact_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.LogGrid.twenty_two' depends on axioms: [propext, Classical.choice, Quot.sound]

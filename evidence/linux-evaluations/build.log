@@ -1,0 +1,953 @@
+[1/4] Checking prerequisites
+git version 2.53.0
+gh version 2.46.0 (2025-12-13 Ubuntu 2.46.0-4)
+v24.24.0
+[2/4] GitHub login and fresh checkout
+Verified 90cfba2bba00a3b9c080a103e45328807777a972 / tree 494870dcb35626249479ff90a44f404038502bfd
+[3/4] Installing the pinned Lean toolchain
+Lean (version 4.37.1, x86_64-unknown-linux-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+[4/4] Rebuilding. Progress counts confirmed Lean modules.
+/usr/bin/python3 -B -u -X utf8 reproduce.py --full --threads 4
+PASS  Release digests, manuscript and 51 supplement files, including two documented text edits.
+PASS  Historical digests for 272 modules and three kernel replays.
+PASS  Windows source and transcript hashes for 282 modules and four kernel replays.
+
+>> lean | /usr/bin/python3 -B -X utf8 compact.py
+Compact inputs checked (871 files).
+Regenerating 525 grids and the additional height-1429 minor...
+  2/1  50/322
+  2/1  100/322
+  2/1  150/322
+  2/1  200/322
+  2/1  250/322
+  2/1  300/322
+  2/1  322/322 complete
+  3/1  50/65
+  3/1  65/65 complete
+  3/2  50/85
+  3/2  85/85 complete
+  4/3  50/53
+  4/3  53/53 complete
+PASS  six rational coordinates and three imaginary cancellations per sum
+G upper bound (rounded for display) 8.31693034e-08
+T/pi^2 at 28 error bound (rounded for display) 2.1672359e-10
+T/pi^2 at -14 error bound (rounded for display) 2.16843241e-10
+PASS  Section 18.3, M = 180
+PASS  104 degree-one and 10 degree-two arrays, 46594 positions and 34 weighted pairs.
+PASS  843 SHA-256 digests, 272 Lean modules, 2894 axiom reports (52 for the interval extension).
+Recorded reports use at most propext, Classical.choice and Quot.sound.
+Lean project ready in ~/BBP-Runs/20261230-232359-ac55seg1/repo/lean/build
+
+>> project | /usr/bin/python3 -B -X utf8 LogGridReproduce.py
+h2a  120 coefficients, 7 orbit congruences, scale 17293822569102704640
+h2b  120 coefficients, 7 orbit congruences, scale 4323455642275676160
+h3a  120 coefficients, 7 orbit congruences, scale 34587645138205409280
+h3b  120 coefficients, 7 orbit congruences, scale 8646911284551352320
+h5a  120 coefficients, 7 orbit congruences, scale 34587645138205409280
+All 12 rational enclosures verified.
+
+>> bbp_programs_daj74_hy | /usr/bin/python3 -B -X utf8 verify.py
+Running check_print.py
+Reading appendix source from BBP_Dimension_92.tex
+PASS: all 104 row IDs, cross-links, groups, bases, lengths, multipliers, normalizations, support counts and both weighted sine lists.
+PASS: 4284 signed sparse entries and 46140 full positions, including 41856 zeros.
+Running check_origin.py
+PASS: both signed bases, 8 odd coefficients, all 24 merged entries, R93 = R17 + R18.
+Running check_search.py
+Fifth-root search: 10000 choices, [((1, -1, 1, 1), (2, 2, 1, 5), Fraction(4, 5))]
+c = 2 degree = 10 dimension = 14 D = ['32', '64', '80', '80', '72', '56', '36', '20', '10', '4', '1']
+c = 3 degree = 14 dimension = 10 D = ['2187', '2187', '1458', '729', '243', '0', '-81', '-81', '-27', '0', '9', '9', '6', '3', '1']
+c = 3/2 degree = 16 dimension = 8 D = ['6561/256', '6561/128', '6561/128', '2187/64', '2187/64', '729/16', '729/16', '243/8', '81/4', '81/4', '81/4', '27/2', '27/4', '9/2', '9/2', '3', '1']
+Running check_middle.py
+PASS: 220 triples and both eighth-angle vectors.
+PASS: two fourth-root vectors and all four signed L,K assignments.
+PASS: two length-60 products, conjugation, separate intervals and both vectors.
+PASS: 125 Gaussian candidates and three phase enclosures.
+Running certify.py
+R1 verified coordinate/lift pairs [(0, 1), (2, -1)]
+R2 verified coordinate/lift pairs [(2, -1)]
+R3 verified coordinate/lift pairs [(1, 1), (3, -1), (5, -1)]
+R4 verified coordinate/lift pairs [(0, 2), (2, -4)]
+R5 verified coordinate/lift pairs [(0, 2), (2, -4)]
+R6 verified coordinate/lift pairs [(1, 1), (3, -1), (5, -1)]
+R7 verified coordinate/lift pairs [(1, -1), (3, 1), (5, -1), (7, -1)]
+R8 verified coordinate/lift pairs [(1, 0), (3, -2)]
+R9 verified coordinate/lift pairs [(1, 0), (3, -2)]
+R10 verified coordinate/lift pairs [(6, -1), (10, 1), (14, -1)]
+R11 verified coordinate/lift pairs [(0, 3), (4, -3), (8, 4), (12, -2)]
+R12 verified coordinate/lift pairs [(0, -1), (4, 1), (8, -2), (12, 0)]
+R13 verified coordinate/lift pairs [(0, 8), (4, -16), (8, 14), (12, -2)]
+R14 verified coordinate/lift pairs [(0, 6), (4, -12), (8, -2), (12, -14)]
+R15 verified coordinate/lift pairs [(0, 6), (4, -12), (8, -2), (12, -14)]
+R16 verified coordinate/lift pairs [(0, 8), (4, -16), (8, 14), (12, -2)]
+R17 verified coordinate/lift pairs [(3, -1), (5, 1), (13, -1)]
+R18 verified coordinate/lift pairs [(9, -1), (15, -1)]
+R19 verified coordinate/lift pairs [(0, 0), (6, -2)]
+R20 verified coordinate/lift pairs [(0, 0), (6, -2)]
+R21 verified coordinate/lift pairs [(10, 0), (30, -2)]
+R22 verified coordinate/lift pairs [(10, 0), (30, -2)]
+R23 verified coordinate/lift pairs [(2, 2), (6, 0), (18, -2), (22, -2), (30, -2)]
+R24 verified coordinate/lift pairs [(2, -2), (6, 0), (18, 2), (22, 2), (30, -4)]
+R25 verified coordinate/lift pairs [(2, -2), (6, 0), (18, 2), (22, 2), (30, -4)]
+R26 verified coordinate/lift pairs [(2, 2), (6, 0), (18, -2), (22, -2), (30, -2)]
+R27 verified coordinate/lift pairs [(0, -2), (4, 2), (6, 2), (12, -4), (14, -2)]
+R28 verified coordinate/lift pairs [(0, 0), (4, 2), (6, -2), (12, 0), (14, -2)]
+R29 verified coordinate/lift pairs [(0, 0), (4, 2), (6, -2), (12, 0), (14, -2)]
+R30 verified coordinate/lift pairs [(0, -2), (4, 2), (6, 2), (12, -4), (14, -2)]
+R31 verified coordinate/lift pairs [(0, 0), (4, -2), (8, 2), (12, 0), (16, 0), (20, -2)]
+R32 verified coordinate/lift pairs [(0, 0), (4, 2), (8, -2), (12, 0), (16, -2), (20, 0)]
+R33 verified coordinate/lift pairs [(0, 0), (4, -2), (8, 2), (12, 0), (16, 0), (20, -2)]
+R34 verified coordinate/lift pairs [(0, 0), (4, 2), (8, -2), (12, 0), (16, -2), (20, 0)]
+R35 verified coordinate/lift pairs [(0, -2), (8, 0), (12, 4), (24, -4), (28, 0)]
+R36 verified coordinate/lift pairs [(0, -2), (8, 4), (12, 0), (24, -4), (28, -4)]
+R37 verified coordinate/lift pairs [(0, -2), (8, 4), (12, 0), (24, -4), (28, -4)]
+R38 verified coordinate/lift pairs [(0, -2), (8, 0), (12, 4), (24, -4), (28, 0)]
+R39 verified coordinate/lift pairs [(0, 0), (8, 2), (12, -2), (24, 0), (28, -2)]
+R40 verified coordinate/lift pairs [(0, -2), (8, 2), (12, 2), (24, -4), (28, -2)]
+R41 verified coordinate/lift pairs [(0, -2), (8, 2), (12, 2), (24, -4), (28, -2)]
+R42 verified coordinate/lift pairs [(0, 0), (8, 2), (12, -2), (24, 0), (28, -2)]
+R93 verified coordinate/lift pairs [(9, -1), (15, -1)]
+R94 verified coordinate/lift pairs [(3, -1), (5, 1), (13, -1)]
+R95 verified coordinate/lift pairs [(3, 1), (5, -1), (11, -1), (19, 1), (27, -1)]
+R96 verified coordinate/lift pairs [(15, -1), (25, -1)]
+R97 verified coordinate/lift pairs [(15, -1), (25, -1)]
+R98 verified coordinate/lift pairs [(3, 1), (5, -1), (11, -1), (19, 1), (27, -1)]
+PASS: 72 assignments, 2 auxiliary products and 8 merged vectors.
+R55 verified trace weights and all 240 offsets
+R56 verified trace weights and all 240 offsets
+R57 verified trace weights and all 240 offsets
+R58 verified trace weights and all 240 offsets
+PASS: 48 logarithmic rows, 184 exact products and branch tests, 4 trace rows.
+Running check_late.py
+Product and branches verified for d = 7 and M = 24 {'E': 1, 'G': 1, 'A': -1, 'B': -1}
+Product and branches verified for d = 7 and M = 24 {'D': 2, 'G': 1, 'A': -4, 'F': -7}
+Product and branches verified for d = 7 and M = 40 {'A': 1, 'C': 1, 'D': 1, 'H': -1}
+Product and branches verified for d = 9 and M = 40 {'H': 1, 'A': -2, 'B': -3, 'C': -1, 'D': -1}
+Product and branches verified for d = 11 and M = 120 {'B': 4, 'I': 11, 'T': 1, 'A': -3, 'C': -4, 'D': -1, 'E': -4, 'K': -4}
+Product and branches verified for d = 13 and M = 120 {'A': 4, 'B': 2, 'T': 4, 'C': -6, 'D': -4, 'E': -2, 'G': -13, 'K': -9}
+46 sparse vectors, including their normalizations, match the catalogue.
+Running check_star840.py
+R99 a = 1 r = 2 h = 7/2^59 proper lift candidates excluded: 251
+R100 a = 2 r = 4 h = 7/2^60 proper lift candidates excluded: 251
+R101 a = 3 r = 6 h = 7/2^60 proper lift candidates excluded: 251
+R102 a = 4 r = 1 h = 7/2^59 proper lift candidates excluded: 251
+R103 a = 5 r = 3 h = 7/2^59 proper lift candidates excluded: 251
+R104 a = 6 r = 5 h = 7/2^59 proper lift candidates excluded: 251
+PASS: six exact target cancellations, 5040 entries, 720 supported offsets and all single-lift tests.
+Running check_stars.py
+Two independent kernel vectors at (120,-2^30), determinant -4.
+Four within-length identities, two cross-length differences and six lifted half-sums verified.
+Formal irreducibility verified for all twelve stars. Tested 120 signed regroupings after the gcd test.
+Running check_bound.py
+Order, sign, odd norm, primitive prime divisors
+1 0 1 []
+2 0 3 [3]
+3 0 7 [7]
+4 -1 1 []
+4 1 5 [5]
+5 0 31 [31]
+6 0 3 []
+8 0 17 [17]
+10 0 11 [11]
+12 -1 1 []
+12 1 13 [13]
+20 -1 5 []
+20 1 41 [41]
+28 -1 113 [113]
+28 1 29 [29]
+36 -1 37 [37]
+36 1 109 [109]
+Seven surviving factor labels before the sign change [(1, 0), (4, -1), (12, -1), (2, 0), (6, 0), (4, 1), (20, -1)]
+Prime, a modulo p^2, 7 by 7 determinant modulo p
+17 162 7
+19 104 18
+23 35 18
+29 217 7
+31 915 12
+37 351 1
+41 185 28
+43 1655 35
+47 588 27
+PASS: all 441 entries and all nine residue statements match PrimeMinors.lean.
+PASS: exceptional odd norms, seven factor labels and nine nonzero minors.
+Running audit.py --minors
+PASS: 104 normalized sparse vectors, 46140 positions, 4284 nonzeros including 3484 in the main table.
+PASS: 104 series-target enclosures contain zero after subtraction.
+Largest absolute residual upper bound: 1.4667327758829875902489773E-120 at R14
+Sector 0,0 rows R1,R2,R3,R10,R11,R12 conductor 120 columns 0,2,5,6,8,10 det 16/5
+Sector 1/3,0 rows R4,R21,R31,R32 conductor 36 columns 0,1,3,7 det -1/2
+Sector 1/6,0 rows R5,R22,R33,R34 conductor 36 columns 0,1,3,7 det -1/2
+Sector 0,1/4 rows R6,R7 conductor 24 columns 1,5 det 2
+Sector 0,1/6 rows R8 conductor 4 columns 0 det 1
+Sector 0,1/3 rows R9 conductor 4 columns 0 det 1
+Sector 1/5,0 rows R13,R23,R27 conductor 20 columns 0,1,3 det 8
+Sector 2/5,0 rows R14,R24,R28 conductor 20 columns 0,1,3 det -4
+Sector 1/10,0 rows R15,R25,R29 conductor 20 columns 0,1,3 det -4
+Sector 3/10,0 rows R16,R26,R30 conductor 20 columns 0,1,3 det 8
+Sector 1/4,0 rows R17,R18,R19,R20 conductor 16 columns 0,1,2,3 det 1/4
+Sector 0,1/5 rows R35 conductor 20 columns 1 det 2
+Sector 0,2/5 rows R36 conductor 20 columns 1 det 2
+Sector 0,1/10 rows R37 conductor 20 columns 1 det 2
+Sector 0,3/10 rows R38 conductor 20 columns 1 det 2
+Sector 3/10,1/5 rows R39 conductor 20 columns 3 det 1/2
+Sector 1/10,2/5 rows R40 conductor 20 columns 1 det 1
+Sector 2/5,1/10 rows R41 conductor 20 columns 1 det 1
+Sector 1/5,3/10 rows R42 conductor 20 columns 3 det 1/2
+Sector 1/7,0 rows R43,R44,R59 conductor 28 columns 1,3,5 det 48/7
+Sector 2/7,0 rows R45,R46,R60 conductor 28 columns 1,3,5 det 48/7
+Sector 3/7,0 rows R47,R48,R61 conductor 28 columns 1,3,5 det -48/7
+Sector 1/14,0 rows R49,R50,R62 conductor 28 columns 1,3,5 det -48/7
+Sector 3/14,0 rows R51,R52,R63 conductor 28 columns 1,3,5 det 48/7
+Sector 5/14,0 rows R53,R54,R64 conductor 28 columns 1,3,5 det 48/7
+Sector 1/8,0 rows R55,R56 conductor 32 columns 1,7 det -1/4
+Sector 3/8,0 rows R57,R58 conductor 32 columns 3,5 det -1/4
+Sector 1/9,0 rows R65 conductor 36 columns 7 det 1/2
+Sector 2/9,0 rows R66 conductor 36 columns 1 det 1/2
+Sector 4/9,0 rows R67 conductor 36 columns 1 det 1/2
+Sector 1/18,0 rows R68 conductor 36 columns 1 det 1/2
+Sector 5/18,0 rows R69 conductor 36 columns 1 det 1/2
+Sector 7/18,0 rows R70 conductor 36 columns 7 det 1/2
+Sector 1/11,0 rows R71 conductor 44 columns 1 det 80
+Sector 2/11,0 rows R72 conductor 44 columns 1 det 62
+Sector 3/11,0 rows R73 conductor 44 columns 1 det 34
+Sector 4/11,0 rows R74 conductor 44 columns 1 det 20
+Sector 5/11,0 rows R75 conductor 44 columns 1 det 16
+Sector 1/22,0 rows R76 conductor 44 columns 1 det -16
+Sector 3/22,0 rows R77 conductor 44 columns 1 det -20
+Sector 5/22,0 rows R78 conductor 44 columns 1 det -34
+Sector 7/22,0 rows R79 conductor 44 columns 1 det -62
+Sector 9/22,0 rows R80 conductor 44 columns 1 det -80
+Sector 1/13,0 rows R81 conductor 52 columns 1 det -34
+Sector 2/13,0 rows R82 conductor 52 columns 1 det 74
+Sector 3/13,0 rows R83 conductor 52 columns 1 det -72
+Sector 4/13,0 rows R84 conductor 52 columns 1 det 24
+Sector 5/13,0 rows R85 conductor 52 columns 1 det -38
+Sector 6/13,0 rows R86 conductor 52 columns 1 det -62
+Sector 1/26,0 rows R87 conductor 52 columns 1 det 62
+Sector 3/26,0 rows R88 conductor 52 columns 1 det 38
+Sector 5/26,0 rows R89 conductor 52 columns 1 det -24
+Sector 7/26,0 rows R90 conductor 52 columns 1 det 72
+Sector 9/26,0 rows R91 conductor 52 columns 1 det -74
+Sector 11/26,0 rows R92 conductor 52 columns 1 det 34
+PASS: 55 radical sectors. Counts by rank {1: 38, 2: 3, 3: 10, 4: 3, 6: 1}
+Exact sum of within-sector ranks: 92
+Running check_dimension.py
+Catalogue split 79 + 9 + 4. Shared basis entries R1 and R2.
+All 12 printed dyadic zero vectors agree with the product input.
+Orbit labels, first sieve, second sieve 34 322 159
+Zero tests passed 58 176
+h E D nullity zeros valueBound phi contribution
+1 60 24 13 7 6 1 6
+2 60 24 6 2 4 1 4
+3 60 24 6 2 4 2 8
+4 60 24 2 0 2 2 4
+5 60 24 4 1 3 4 12
+7 60 28 3 0 3 6 18
+9 60 24 1 0 1 6 6
+11 60 32 1 0 1 10 10
+13 60 28 1 0 1 12 12
+Full rank 150 Upper bound 80
+Orbit labels, first sieve, second sieve 16 65 35
+h E D nullity zeros valueBound phi contribution
+1 12 6 3 2 1 1 1
+2 12 6 2 0 2 1 2
+3 12 6 1 0 1 2 2
+5 12 10 1 0 1 4 4
+Full rank 31 Upper bound 9
+c, orbit labels, first sieve, second sieve 3/2 12 85 55
+h E D nullity zeros valueBound phi contribution
+1 12 6 3 2 1 1 1
+5 12 8 1 0 1 4 4
+Full rank 53 Upper bound 5
+c, orbit labels, first sieve, second sieve 4/3 13 64 43
+h E D nullity zeros valueBound phi contribution
+1 6 4 2 1 1 1 1
+Full rank 42 Upper bound 1
+Total upper bound for the two fractional slopes 6
+Initial angular orders 282 maximum 630
+Pairs with admissible orders >=3 216 maximum U 972 maximum n 30
+Largest order 2, count, maximum U, maximum h 249 95 47
+Larger orders, count, maximum U, maximum h 237 676 527
+All rank certificates pass, except for the two analytic cases
+Analytic case U V h l k 5 1 3 2 1
+Analytic case U V h l k 7 5 3 1 2
+Other primitive rational radices verified.
+All finite checks for Section 12 passed. See the text for the analytic arguments.
+Running check_pairs.py
+Radix 2 allowed indices [0, 3, 5, 10, 15, 21, 27, 30, 35, 45, 50, 51, 60, 69, 70, 75, 85, 90, 93, 99, 105, 110, 115, 117] images {2: [0, 20, 30, 60, 90, 100], 3: [15, 30, 90, 105], 4: [0, 60], 5: [15, 105], 6: [60], 8: [0]}
+Radix 3 allowed indices [0, 1, 3, 6, 9, 11] images {2: [0, 6], 4: [0]}
+Radix 3/2 allowed indices [0, 1, 5, 12, 19, 23] images {2: [0]}
+Radix 4/3 allowed indices [0, 1, 6, 11] images {2: [0]}
+Dyadic frequency supports and signed shifts passed.
+Factors, types, targets and 113 integer entries in the twelve printed rows agree.
+L1 blocks 212 residual interval contains 0 and has width < 10^-100
+L2 blocks 112 residual interval contains 0 and has width < 10^-100
+L3 blocks 168 residual interval contains 0 and has width < 10^-100
+L4 blocks 271 residual interval contains 0 and has width < 10^-100
+L5 blocks 56 residual interval contains 0 and has width < 10^-100
+L6 blocks 96 residual interval contains 0 and has width < 10^-100
+D1 blocks 57 residual interval contains 0 and has width < 10^-100
+D2 blocks 85 residual interval contains 0 and has width < 10^-100
+D3 blocks 36 residual interval contains 0 and has width < 10^-100
+D4 blocks 137 residual interval contains 0 and has width < 10^-100
+D5 blocks 49 residual interval contains 0 and has width < 10^-100
+D6 blocks 57 residual interval contains 0 and has width < 10^-100
+Running cubic_verify.py
+Certificate rows after symmetries: {(-3, 0, 0, -4, 0, 0, 1): -8, (-1, 0, 0, -1, 0, 0, 1): 32, (0, 0, 1, 0, 0, -1, 2): -288, (-1, -1, -1, 0, 0, 0, 1): 234, (0, -1, 0, 0, 0, 0, 1): 486, (-2, 0, 0, 0, 0, 0, 1): -54, (-3, -1, 8, -4, 7, -6, 25): -72, (0, -1, 0, 0, 0, 0, 2): -126, (-4, 0, 0, 0, 0, 0, 1): -14}
+Cubic Gaussian 34 Abel pentagons verified over Q exactly
+Two exact logarithmic products verified.
+Re(9H-C)/pi^2 in 28 +/- 1/1000
+Re(9H-C)/pi^2 in -14 +/- 1/1000
+Archimedean estimates verified using rational bounds, M = 180
+D7 signed period and entries checked.
+s = 1 ; nonzero entries of 65536 C in offset order:
+7340032,-7602176,-16777216,-524288,1835008,262144,-2686976,131072,458752,-65536,-1048576,-237568,114688,16384,-65536,8192,28672,-4096,-65536,-2048,7168,7424,-4096,512,1792,-256,-2496,-128,448,64,-256,232,112,-16,-256,-8,28,4,-16,2
+s = 2 ; nonzero entries of 65536 C in offset order:
+2097152,-8388608,1048576,3670016,-524288,-8388608,-262144,917504,950272,-524288,65536,229376,-32768,-319488,-16384,57344,8192,-32768,29696,14336,-2048,-32768,-1024,3584,512,-2048,256,896,-928,-2048,-64,224,32,-328,16,56,-8,-128,-29,14
+s = 0 residual contains 0, interval width below 10^-100
+s = 1 residual contains 0, interval width below 10^-100
+s = 2 residual contains 0, interval width below 10^-100
+All checks passed.
+Running check_lifts.py
+s = 1 ; B (60): [(5, '-116'), (8, '16'), (11, '-8'), (17, '4'), (20, '-29'), (23, '2'), (29, '-1'), (32, '1'), (35, '-29/8'), (41, '1/4'), (44, '-1/4'), (47, '1/8'), (53, '-1/16'), (56, '1/16'), (59, '-1/32')]
+s = 1 ; D (12): [(1, '28'), (4, '-68'), (7, '7'), (10, '-3')]
+All signed periods, angular derivatives and coefficient identities passed.
+s = 2 ; B (60): [(1, '32'), (4, '-32'), (7, '16'), (13, '-8'), (16, '8'), (19, '-4'), (25, '29/2'), (28, '-2'), (31, '1'), (37, '-1/2'), (40, '29/8'), (43, '-1/4'), (49, '1/8'), (52, '-1/8'), (55, '29/64')]
+s = 2 ; D (12): [(2, '-24'), (5, '14'), (8, '-34'), (11, '7/2')]
+All signed periods, angular derivatives and coefficient identities passed.
+Direct reuse test: 104 rows passed, including 92 main rows. Limit = 10000000000000000000000000000000000000000
+1 1
+[-4,4]/10^23 approx. -4e-23
+[-8,8]/10^23 approx. -8e-23
+[-6,6]/10^23 approx. -6e-23
+[268622948308387019001490,268622948308387079671626]/10^23 approx. 2.68622948308387
+[122128745890295857570654,122128745890295879777330]/10^23 approx. 1.2212874589029585
+[-12,12]/10^23 approx. -1.2e-22
+[-146554495068355109028862,-146554495068354975788628]/10^23 approx. -1.4655449506835512
+1 7
+[-4,4]/10^23 approx. -4e-23
+[-8,8]/10^23 approx. -8e-23
+[-6,6]/10^23 approx. -6e-23
+[24365456527795281653536,24365456527795342323616]/10^23 approx. 0.24365456527795282
+[-122128745890295879777330,-122128745890295857570654]/10^23 approx. -1.2212874589029588
+[-12,12]/10^23 approx. -1.2e-22
+[146554495068354975788628,146554495068355109028862]/10^23 approx. 1.4655449506835498
+2 1
+[-92038454784516908682288,-92038454784516840690794]/10^23 approx. -0.9203845478451691
+[-1256955762340642036078352,-1256955762340641107538590]/10^23 approx. -12.569557623406421
+2 11
+[222200485800643436193930,222200485800643600337240]/10^23 approx. 2.2220048580064344
+[520648124064506382005204,520648124064506766627126]/10^23 approx. 5.206481240645064
+3 1
+[-141352687806532979390266,-141352687806532897782100]/10^23 approx. -1.4135268780653298
+[1583150103433168612926204,1583150103433169211403368]/10^23 approx. 15.831501034331685
+5 1
+[-358520861462359645053654,-358520861462359185794124]/10^23 approx. -3.5852086146235966
+h=2 determinant
+[2313765321966539141349648,2313765321966543975774818]/10^23 approx. 23.137653219665392
+Running check_seven.py
+D7 and Bellard: both printed vectors agree with exact Gaussian expansions.
+Printed 34 Abel relations and length-120 and signed length-60 tables matched.
+Dyadic real kernel: dimension 4. Only the contraction by 2 survives, on the doubled D1 line.
+Other real lines, D7 sign and absence of proper lifts between the seven rows checked.
+Running check_primitivity.py
+No proper literal lift gives either printed vector.
+Gaussian products and all three zero series checked at a common length of 120.
+T8(BBP) = 240, T20(Bellard)/sqrt(2) = (10,-10), determinant = -25.
+Contractions at phase pi/4 and order 20 match the proof.
+Length 8 orders [1, 2, 4] kernel dimension 1
+Length 20 orders [4, 20] kernel dimension 2
+Running check_additions.py
+Order seven: degrees 28 and 92, Cq=763, 2^(-60)=967, determinant = 976 mod 1009
+All 18 lifts, residues, exact Q-divisions, modular equations and six value determinants passed.
+Exact coefficient checks passed for D2, D7, Catalan and the Bellard difference.
+Complex identity: both components passed independent rational interval checks (radius < 10^-35).
+Running check_degree_two.py
+Degree two: 10 exact normalized rows, 454 positions and 186 nonzero entries.
+All ten series and targets have overlapping rational enclosures, each union of width below 10^-90.
+Running check_catalogue_two.py
+Appendix C source: ten rows, all metadata, cross-references and 186 nonzero pairs verified.
+Running odd_bounds.py
+1 1
+[-4,4]/10^23 approx. -4e-23
+[-8,8]/10^23 approx. -8e-23
+[-6,6]/10^23 approx. -6e-23
+[268622948308387019001490,268622948308387079671626]/10^23 approx. 2.68622948308387
+[122128745890295857570654,122128745890295879777330]/10^23 approx. 1.2212874589029585
+[-12,12]/10^23 approx. -1.2e-22
+[-146554495068355109028862,-146554495068354975788628]/10^23 approx. -1.4655449506835512
+1 7
+[-4,4]/10^23 approx. -4e-23
+[-8,8]/10^23 approx. -8e-23
+[-6,6]/10^23 approx. -6e-23
+[24365456527795281653536,24365456527795342323616]/10^23 approx. 0.24365456527795282
+[-122128745890295879777330,-122128745890295857570654]/10^23 approx. -1.2212874589029588
+[-12,12]/10^23 approx. -1.2e-22
+[146554495068354975788628,146554495068355109028862]/10^23 approx. 1.4655449506835498
+2 1
+[-92038454784516908682288,-92038454784516840690794]/10^23 approx. -0.9203845478451691
+[-1256955762340642036078352,-1256955762340641107538590]/10^23 approx. -12.569557623406421
+2 11
+[222200485800643436193930,222200485800643600337240]/10^23 approx. 2.2220048580064344
+[520648124064506382005204,520648124064506766627126]/10^23 approx. 5.206481240645064
+3 1
+[-141352687806532979390266,-141352687806532897782100]/10^23 approx. -1.4135268780653298
+[1583150103433168612926204,1583150103433169211403368]/10^23 approx. 15.831501034331685
+5 1
+[-358520861462359645053654,-358520861462359185794124]/10^23 approx. -3.5852086146235966
+h=2 determinant
+[2313765321966539141349648,2313765321966543975774818]/10^23 approx. 23.137653219665392
+Running h1_check.py
+G, sqrt(3) C 0.9159655941772191 1.7579304290170943
+1 even/pi^2 0.0625 odd 0.0
+2 even/pi^2 0.0138888889 odd 0.0
+3 even/pi^2 0.0555555556 odd 0.0
+4 even/pi^2 -0.0277777778 odd -2.6862294831
+5 even/pi^2 0.1111111111 odd -1.2212874589
+6 even/pi^2 0.1125 odd 0.0
+7 even/pi^2 0.2 odd 1.4655449507
+8 even/pi^2 -0.0555555556 odd 0.0
+9 even/pi^2 0.0 odd 0.5859768097
+10 even/pi^2 0.125 odd 0.0
+11 even/pi^2 0.0 odd -0.7324710121
+12 even/pi^2 0.1111111111 odd 0.0
+All twelve numerical tests passed.
+All selected checks passed.
+
+>> build | lake exe cache get
+info: mathlib: materializing new dependency
+info: mathlib: fetching revision '58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf' from https://github.com/leanprover-community/mathlib4.git
+info: mathlib: checking out revision '58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf'
+info: plausible: materializing new dependency
+info: plausible: fetching revision 'a8bf4891aaf66ddc65658bd750547a9bf92d24e9' from https://github.com/leanprover-community/plausible
+info: plausible: checking out revision 'a8bf4891aaf66ddc65658bd750547a9bf92d24e9'
+info: LeanSearchClient: materializing new dependency
+info: LeanSearchClient: fetching revision 'bb1df0f7eae8bd95584b37b5f6bd33c6440d2e3c' from https://github.com/leanprover-community/LeanSearchClient
+info: LeanSearchClient: checking out revision 'bb1df0f7eae8bd95584b37b5f6bd33c6440d2e3c'
+info: importGraph: materializing new dependency
+info: importGraph: fetching revision 'f0ec96a5dd1e6b3bc30b24b8d4a8654f44400fb4' from https://github.com/leanprover-community/import-graph
+info: importGraph: checking out revision 'f0ec96a5dd1e6b3bc30b24b8d4a8654f44400fb4'
+info: proofwidgets: materializing new dependency
+info: proofwidgets: fetching revision 'b73b2425e20b658d63cd5ae2ed30be6348834470' from https://github.com/leanprover-community/ProofWidgets4
+info: proofwidgets: checking out revision 'b73b2425e20b658d63cd5ae2ed30be6348834470'
+info: aesop: materializing new dependency
+info: aesop: fetching revision 'ca855b22e68cfea2e5c1c10cc7df40ed293e1cc2' from https://github.com/leanprover-community/aesop
+info: aesop: checking out revision 'ca855b22e68cfea2e5c1c10cc7df40ed293e1cc2'
+info: Qq: materializing new dependency
+info: Qq: fetching revision '18f91fdfbd847b5caa9f53cab0431d61a070bb7e' from https://github.com/leanprover-community/quote4
+info: Qq: checking out revision '18f91fdfbd847b5caa9f53cab0431d61a070bb7e'
+info: batteries: materializing new dependency
+info: batteries: fetching revision '18769424d1fbdc9c879be31a1c59d2f3aa5622b1' from https://github.com/leanprover-community/batteries
+info: batteries: checking out revision '18769424d1fbdc9c879be31a1c59d2f3aa5622b1'
+info: Cli: materializing new dependency
+info: Cli: fetching revision '34f029c3662d55f9d83b8231c636030769aaa555' from https://github.com/leanprover/lean4-cli
+info: Cli: checking out revision '34f029c3662d55f9d83b8231c636030769aaa555'
+✔ [3/10] Built Cache.Cli (154ms)
+✔ [5/10] Built Cache.Lean (172ms)
+✔ [11/67] Built Cache.Env (162ms)
+✔ [13/67] Built Cache.Cli:c.o (294ms)
+✔ [14/67] Built Cache.Lean:c.o (310ms)
+✔ [15/67] Built Cache.Env:c.o (134ms)
+✔ [16/67] Built Batteries.Tactic.OpenPrivate (500ms)
+✔ [18/67] Built Cache.Infra (157ms)
+✔ [20/67] Built Cache.Infra:c.o (110ms)
+✔ [21/67] Built Cache.Location (213ms)
+✔ [23/67] Built Cache.Location:c.o (149ms)
+✔ [24/67] Built Cache.IO (702ms)
+✔ [26/67] Built Batteries.Tactic.OpenPrivate:c.o (670ms)
+✔ [27/67] Built Cache.Hashing (302ms)
+✔ [29/67] Built Cache.Hashing:c.o (386ms)
+✔ [30/67] Built Cache.IO:c.o (1.0s)
+✔ [31/67] Built Cache.Requests (963ms)
+✔ [33/67] Built Cache.Marker (172ms)
+✔ [35/67] Built Cache.Marker:c.o (91ms)
+✔ [36/67] Built Cache.Upload.Curl (199ms)
+✔ [38/67] Built Cache.Upload.Rclone (222ms)
+✔ [40/67] Built Cache.Query (255ms)
+✔ [42/67] Built Cache.Upload.Curl:c.o (129ms)
+✔ [43/67] Built Cache.Upload.Azure (186ms)
+✔ [45/67] Built Cache.Upload.Rclone:c.o (165ms)
+✔ [46/67] Built Cache.Upload.S3 (248ms)
+✔ [48/67] Built Cache.Query:c.o (189ms)
+✔ [49/67] Built Cache.Upload.Azure:c.o (84ms)
+✔ [50/67] Built Cache.Warning (256ms)
+✔ [52/67] Built Cache.Upload.S3:c.o (198ms)
+✔ [53/67] Built Cache.Upload.Defs (201ms)
+✔ [55/67] Built Cache.Upload.Defs:c.o (107ms)
+✔ [56/67] Built Cache.Warning:c.o (202ms)
+✔ [57/67] Built Cache.Upload (163ms)
+✔ [59/67] Built Cache.Upload:c.o (72ms)
+✔ [60/67] Built Cache.Lake (564ms)
+✔ [62/67] Built Cache.Requests:c.o (1.9s)
+✔ [63/67] Built Cache.Main (471ms)
+✔ [65/67] Built Cache.Lake:c.o (908ms)
+✔ [66/67] Built Cache.Main:c.o (623ms)
+✔ [67/67] Built cache:exe (2.4s)
+Note: curl 8.18 runs parallel downloads without retries.
+Current branch: HEAD
+Using cache from origin: (some leanprover-community/mathlib4)
+Decompressing 9210 already-cached file(s) (1 already decompressed)
+No files to download
+Decompressed 9210 already-cached file(s)
+Completed successfully in 37594 ms!
+
+>> build | lake env /usr/bin/python3 -B -X utf8 ~/BBP-Runs/20261230-232359-ac55seg1/repo/bridges/review/proof_check.py --source ~/BBP-Runs/20261230-232359-ac55seg1/repo/lean/build --threads 4
+PASS  six rational coordinates and three imaginary cancellations per sum
+G upper bound (rounded for display) 8.31693034e-08
+T/pi^2 at 28 error bound (rounded for display) 2.1672359e-10
+T/pi^2 at -14 error bound (rounded for display) 2.16843241e-10
+PASS  Section 18.3, M = 180
+PASS  104 degree-one and 10 degree-two arrays, 46594 positions and 34 weighted pairs.
+PASS  843 SHA-256 digests, 272 Lean modules, 2894 axiom reports (52 for the interval extension).
+Recorded reports use at most propext, Classical.choice and Quot.sound.
+Lean (version 4.37.1, x86_64-unknown-linux-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+[1/282] SharpBasis
+[2/282] AdmitDefs
+[3/282] AdmitPhase
+[4/282] Admit
+[5/282] AdmitTrace
+[6/282] MixRows
+[7/282] MixPeriod
+[8/282] AdmitTable
+[9/282] AdmitRows
+[10/282] AdmitBridge
+[11/282] MixSingle
+[12/282] MixDet
+[13/282] MixDyadic
+[14/282] MixMain
+[15/282] Section14
+[16/282] ShortRows
+[17/282] ShortLog
+[18/282] ShortCert
+[19/282] ShortBranch
+[20/282] ShortSums
+[21/282] PrincipalData
+[22/282] Germ
+[23/282] Regroup
+[24/282] Catalogue
+[25/282] Evaluation
+[26/282] Witness
+[27/282] Rank94
+[28/282] Dimension94
+[29/282] Radices94
+[30/282] StarIrred
+[31/282] Padding
+[32/282] LiftExact
+[33/282] Presentation
+[34/282] ClassicalRows
+[35/282] KernelArray
+[36/282] KernelBasis
+[37/282] KernelTests
+[38/282] KernelValues
+[39/282] SharpData
+[40/282] SharpThree
+[41/282] GroupedRanks21
+[42/282] GroupedDyadic
+[43/282] GroupedProjection21A
+[44/282] GroupedProjection21B
+[45/282] GroupedProjection21C
+[46/282] GroupedProjection21D
+[47/282] GroupedProjection21E
+[48/282] GroupedProjection21F
+[49/282] GroupedProjection21G
+[50/282] ProjectionFamily21
+[51/282] SharpConclusion
+[52/282] KernelModel
+[53/282] KernelBound
+[54/282] KernelSpan
+[55/282] KernelRestrict
+[56/282] Kernel
+[57/282] GridProjection
+[58/282] GridReduce
+[59/282] GridInputs
+[60/282] GridPeriods
+[61/282] GridDual
+[62/282] GridChecks
+[63/282] GridSeparate
+[64/282] Primitive15
+[65/282] Section15
+[66/282] AdmitDilog
+[67/282] AdmitAnalytic
+[68/282] AdmitSums
+[69/282] BBP1415
+[70/282] SevenTypes
+[71/282] SevenPeriod
+[72/282] CubicBasis
+[73/282] CubicProjections
+[74/282] CubicArc
+[75/282] CubicSeven
+[76/282] CubicTen
+[77/282] CubicAttain
+[78/282] CubicTable
+[79/282] CubicParallel
+[80/282] SevenCubic
+[81/282] CubicAngle
+[82/282] Coord
+[83/282] CubicAtoms
+[84/282] CubicMoments
+[85/282] CubicKernel
+[86/282] CubicResidues
+[87/282] CubicUnpacked
+[88/282] CubicCertificate
+[89/282] ZeroFibre
+[90/282] ZeroBound
+[91/282] ZeroLarge
+[92/282] ZeroOrders
+[93/282] ZeroExclude
+[94/282] SpectrumCoord
+[95/282] LogGridTable
+[96/282] LogGridMaps
+[97/282] LogGridBound
+[98/282] ZeroRefine
+[99/282] Normalize
+[100/282] CoordProject
+[101/282] ZeroPad
+[102/282] CoordPad
+[103/282] Split
+[104/282] OddCert
+[105/282] SevenDual
+[106/282] SevenDyadic
+[107/282] LogGridRows
+[108/282] SevenOther
+[109/282] LogGridSums
+[110/282] LogGridSpan
+[111/282] SevenCover
+[112/282] SevenCarried
+[113/282] RationalProjection
+[114/282] CubicReference
+[115/282] LogGridCRT
+[116/282] LogGridBridge
+[117/282] LogGridAtoms
+[118/282] LogGridHigh
+[119/282] LogGridOdd
+[120/282] LogGridTest
+[121/282] LogGridLinear
+[122/282] LogGridIntervals
+[123/282] LogGridEliminate
+[124/282] LogGridSigma
+[125/282] LogGridAction
+[126/282] LogGridFourier
+[127/282] LogGridLink
+[128/282] SevenZero
+[129/282] SevenPowers
+[130/282] SevenCert
+[131/282] SevenEven
+[132/282] SevenDyadicSpan
+[133/282] SevenDyadicRat
+[134/282] SevenLift
+[135/282] UnitRat
+[136/282] High
+[137/282] SevenTheorem
+[138/282] FullReduction
+[139/282] Classified
+[140/282] SevenProfile
+[141/282] SevenWeights
+[142/282] SevenMove
+[143/282] SevenTransport
+[144/282] Three
+[145/282] FieldThree
+[146/282] CoordinatesQ
+[147/282] UnitSpan
+[148/282] LogGridTen
+[149/282] LogGridResidue
+[150/282] LogGridTransfer
+[151/282] LogGridExact
+[152/282] CubicDisc
+[153/282] CubicBloch
+[154/282] CubicRoots
+[155/282] CubicCancel
+[156/282] CubicOddRows
+[157/282] CubicPhases
+[158/282] CubicLanden
+[159/282] CubicGaussian
+[160/282] CubicFive
+[161/282] CubicOddSpan
+[162/282] Thirteen
+[163/282] BlockEvaluation
+[164/282] PaperTest
+[165/282] BBPSecond
+[166/282] OrbitBase
+[167/282] PeriodCoordinates
+[168/282] OrbitCoordinates
+[169/282] PeriodMatrix
+[170/282] PeriodBridge
+[171/282] PeriodFilter
+[172/282] PeriodTests
+[173/282] PeriodNumberField
+[174/282] PeriodSigned
+[175/282] PeriodClassification
+[176/282] OrbitFull
+[177/282] PeriodPreprint
+[178/282] PeriodSpan
+[179/282] SummandExact
+[180/282] SummandDiagram
+[181/282] GeoSmooth
+[182/282] GeoData
+[183/282] SummandTheory
+[184/282] SummandStalk
+[185/282] SummandTransfer
+[186/282] GeoProducts
+[187/282] GeoDiscs
+[188/282] GeoFinal
+[189/282] SummandComparison
+[190/282] SummandFiltration
+[191/282] GeoPoints
+[192/282] GeoRelative
+[193/282] OrbitReduction
+[194/282] OrbitDirect
+[195/282] OrbitUntwist
+[196/282] OrbitAmbient
+[197/282] PeriodGeometry
+[198/282] PeriodTwoInputs
+[199/282] SummandRelative
+[200/282] SummandProduct
+[201/282] PeriodConcrete
+[202/282] BBPPeriod
+[203/282] AbelDefs
+[204/282] AbelOk
+[205/282] AbelPeriod
+[206/282] AbelTrace
+[207/282] CatalogueAudit
+[208/282] DegreeAudit
+[209/282] ForcePlace
+[210/282] LogLiftField
+[211/282] LogLiftGroup
+[212/282] OrderSines
+[213/282] OrderUpperBase
+[214/282] PentField
+[215/282] PentSym
+[216/282] PlaneFinish
+[217/282] Section13
+[218/282] AbelCircle
+[219/282] AbelDiff
+[220/282] AbelFirst
+[221/282] AbelMoments
+[222/282] AbelP
+[223/282] ForceGrid
+[224/282] LogLift
+[225/282] OrderPositive
+[226/282] PentRows
+[227/282] PentTable
+[228/282] PentWord
+[229/282] AbelBranch
+[230/282] AbelCorrection
+[231/282] AbelEuler
+[232/282] AbelLiftMoment
+[233/282] AbelSlope
+[234/282] AbelStationary
+[235/282] AbelWeights
+[236/282] ForceFactor
+[237/282] ForceSeries
+[238/282] OrderIff
+[239/282] PentBalance
+[240/282] PentLift
+[241/282] PentSeven
+[242/282] AbelFinal
+[243/282] ForceCandidates
+[244/282] ForceOrbit
+[245/282] ForceResidue
+[246/282] ForceTernary
+[247/282] ForceTwist
+[248/282] PentApply
+[249/282] PentConclusion
+[250/282] PentMembers
+[251/282] AbelLattice
+[252/282] ForceDyadic
+[253/282] ForceFraction
+[254/282] ForceProjection
+[255/282] ForceExamples
+[256/282] ForceComplete
+[257/282] BBPFinal
+[258/282] I180Defs
+[259/282] I180Calc
+[260/282] I180EmbedDefs
+[261/282] I180Embed
+[262/282] I180Mach
+[263/282] I180Numbers
+[264/282] I180Pair
+[265/282] I180Product
+[266/282] I180Tail
+[267/282] I180Transfer
+[268/282] I180Select
+[269/282] I180Evaluation
+[270/282] I180Bounds
+[271/282] I180Final
+[272/282] I180All
+PASS  104 degree-one and 10 degree-two arrays, 46594 positions and 34 weighted pairs.
+PASS AbelDefs 37
+PASS AbelOk 1
+PASS AbelPeriod 14
+PASS AbelTrace 23
+PASS CatalogueAudit 0
+PASS DegreeAudit 0
+PASS ForcePlace 5
+PASS LogLiftField 23
+PASS LogLiftGroup 22
+PASS OrderSines 23
+PASS OrderUpperBase 441
+PASS PentField 61
+PASS PentSym 73
+PASS PlaneFinish 1144
+PASS Section13 16
+PASS AbelCircle 10
+PASS AbelDiff 11
+PASS AbelFirst 14
+PASS AbelMoments 8
+PASS AbelP 10
+PASS ForceGrid 9
+PASS LogLift 16
+PASS OrderPositive 10
+PASS PentRows 62
+PASS PentTable 110
+PASS PentWord 43
+PASS AbelBranch 15
+PASS AbelCorrection 3
+PASS AbelEuler 10
+PASS AbelLiftMoment 19
+PASS AbelSlope 1
+PASS AbelStationary 25
+PASS AbelWeights 19
+PASS ForceFactor 5
+PASS ForceSeries 17
+PASS OrderIff 4
+PASS PentBalance 4
+PASS PentLift 38
+PASS PentSeven 13
+PASS AbelFinal 11
+PASS ForceCandidates 9
+PASS ForceOrbit 11
+PASS ForceResidue 11
+PASS ForceTernary 39
+PASS ForceTwist 6
+PASS PentApply 16
+PASS PentConclusion 2
+PASS PentMembers 4
+PASS AbelLattice 19
+PASS ForceDyadic 38
+PASS ForceFraction 48
+PASS ForceProjection 13
+PASS ForceExamples 12
+PASS ForceComplete 9
+PASS BBPFinal 0
+Kernel replay passed for 55 modules and 2607 constant entries.
+PASS OrbitBase 1
+PASS PeriodCoordinates 26
+PASS OrbitCoordinates 36
+PASS PeriodMatrix 40
+PASS PeriodBridge 6
+PASS PeriodFilter 13
+PASS PeriodTests 42
+PASS PeriodNumberField 9
+PASS PeriodSigned 16
+PASS PeriodClassification 29
+PASS OrbitFull 35
+PASS PeriodPreprint 25
+PASS PeriodSpan 10
+PASS SummandExact 34
+PASS SummandDiagram 92
+PASS GeoSmooth 20
+PASS GeoData 28
+PASS SummandTheory 77
+PASS SummandStalk 105
+PASS SummandTransfer 41
+PASS GeoProducts 38
+PASS GeoDiscs 29
+PASS GeoFinal 8
+PASS SummandComparison 64
+PASS SummandFiltration 38
+PASS GeoPoints 28
+PASS GeoRelative 43
+PASS OrbitReduction 25
+PASS OrbitDirect 37
+PASS OrbitUntwist 9
+PASS OrbitAmbient 43
+PASS PeriodGeometry 27
+PASS PeriodTwoInputs 27
+PASS SummandRelative 72
+PASS SummandProduct 39
+PASS PeriodConcrete 45
+PASS BBPPeriod 0
+Kernel replay passed for 37 modules and 1257 constant entries.
+PASS I180Defs 7
+PASS I180Calc 32
+PASS I180EmbedDefs 5
+PASS I180Embed 15
+PASS I180Mach 22
+PASS I180Numbers 18
+PASS I180Pair 22
+PASS I180Product 5
+PASS I180Tail 15
+PASS I180Transfer 14
+PASS I180Select 16
+PASS I180Evaluation 8
+PASS I180Bounds 5
+PASS I180Final 6
+PASS I180All 0
+Kernel replay passed for 15 modules and 190 constant entries.
+USES BBP.I180.selected_values
+USES BBP.I180.select180
+USES BBP.I180.lattice180
+USES BBP.Pent.certificate34
+USES BBP.I180.productG
+USES BBP.I180.G_interval
+USES BBP.I180.T_intervals
+USES BBP.I180.tailG
+USES BBP.I180.tailT
+USES BBP.I180.evalG180
+USES BBP.I180.evalT180
+USES BBP.I180.finiteChecks
+USES BBP.I180.pair_eval
+USES BBP.I180.pi_bounds
+USES BBP.I180.machin
+USES BBP.I180.real_bound
+USES BBP.I180.pair_bound
+EXCLUDES BBP.Abel.exact_values
+EXCLUDES BBP.Abel.printed_enclosures
+EXCLUDES BBP.Abel.first_moment
+EXCLUDES BBP.Abel.third_moment
+EXCLUDES BBP.Abel.real_moment
+EXCLUDES BBP.Abel.exp_moment
+EXCLUDES BBP.Abel.select_integer
+EXCLUDES BBP.Abel.lattice
+EXCLUDES BBP.Evaluations.Nine.both9
+EXCLUDES BBP.Evaluations.d9_sum
+EXCLUDES BBP.Evaluations.d10_sum
+EXCLUDES sorryAx
+EXCLUDES Lean.ofReduceBool
+EXCLUDES Lean.ofReduceNat
+PASS independent interval proof
+[273/282] LocalChain
+PASS  LocalChain with 3 reports
+[274/282] GridEstimate
+PASS  GridEstimate with 8 reports
+[275/282] Frobenius
+PASS  Frobenius with 6 reports
+[276/282] LocalTable
+PASS  LocalTable with 74 reports
+[277/282] LogIntegrals
+PASS  LogIntegrals with 6 reports
+[278/282] PeriodLinks
+PASS  PeriodLinks with 4 reports
+[279/282] OrbitWitnesses
+PASS  OrbitWitnesses with 6 reports
+[280/282] CharacterLift
+PASS  CharacterLift with 4 reports
+[281/282] PaperBridges
+PASS  PaperBridges with 0 reports
+[282/282] CanonicalGridCheck
+PASS  CanonicalGridCheck with 2 reports
+PASS LocalChain 23
+PASS GridEstimate 37
+PASS Frobenius 30
+PASS LocalTable 299
+PASS LogIntegrals 85
+PASS PeriodLinks 6
+PASS OrbitWitnesses 18
+PASS CharacterLift 18
+PASS PaperBridges 0
+PASS CanonicalGridCheck 14
+Kernel replay passed for 10 modules and 530 constant entries.
+PASS recovered 113 theorems
+PASS  282 clean Lean modules, 3007 axiom reports and four kernel replays.
+Result: PASS  |  9226 s
+Log: ~/BBP-Runs/20261230-232359-ac55seg1/build.log

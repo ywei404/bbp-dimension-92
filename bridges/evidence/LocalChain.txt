@@ -1,0 +1,3 @@
+'BBP.Prime13.GenLocal.local_chain_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Prime13.GenLocal.paper_maximal_product' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Prime13.GenLocal.paper_local_test' depends on axioms: [propext, Classical.choice, Quot.sound]

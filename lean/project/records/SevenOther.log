@@ -1,0 +1,3 @@
+'BBP.Seven.three_case' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Seven.halves_case' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Seven.thirds_case' depends on axioms: [propext, Classical.choice, Quot.sound]

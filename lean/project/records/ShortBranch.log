@@ -1,0 +1,5 @@
+'BBP.SmallKernel.gauss_log' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.SmallKernel.bell_log' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.SmallKernel.sixth_log' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.SmallKernel.sixth_arg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.SmallKernel.twelfth_log' depends on axioms: [propext, Classical.choice, Quot.sound]

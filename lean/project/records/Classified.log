@@ -1,0 +1,2 @@
+'BBP.Second.reassemble' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Second.classification' depends on axioms: [propext, Classical.choice, Quot.sound]

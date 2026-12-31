@@ -1,0 +1,2 @@
+'BBP.Seven.smallest' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Seven.inherited' depends on axioms: [propext, Classical.choice, Quot.sound]

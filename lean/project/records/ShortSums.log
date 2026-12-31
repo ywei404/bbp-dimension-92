@@ -1,0 +1,8 @@
+'BBP.SmallKernel.z8_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.SmallKernel.zr_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.SmallKernel.zi_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.SmallKernel.root3_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.SmallKernel.extra1_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.SmallKernel.extra2_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.SmallKernel.extra3_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.SmallKernel.extra4_sum' depends on axioms: [propext, Classical.choice, Quot.sound]

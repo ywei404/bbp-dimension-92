@@ -1,0 +1,7 @@
+'BBP.Upper.Sheets.sharpUpper21' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Dimension.dimension21' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Dimension.four_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Dimension.global_dimension_92' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Upper.QReduction.Projections.dimensions' depends on axioms: [propext, Classical.choice, Quot.sound]
+"4.37.1"
+True.intro : True

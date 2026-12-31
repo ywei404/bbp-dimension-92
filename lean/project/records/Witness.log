@@ -1,0 +1,6 @@
+'BBP.Formal94.main_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Formal94.main_independent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Formal94.zero_relations' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Formal94.witness_entries' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Formal94.numerator_det' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Formal94.zero_independent' depends on axioms: [propext, Classical.choice, Quot.sound]

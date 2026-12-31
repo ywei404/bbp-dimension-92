@@ -1,0 +1,3 @@
+'BBP.Angle.trig' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Angle.weighted' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Angle.coefficient_table' depends on axioms: [propext, Classical.choice, Quot.sound]

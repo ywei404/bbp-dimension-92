@@ -1,0 +1,2 @@
+'BBP.Forced.forced_factors' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Forced.products_of_coordinates' depends on axioms: [propext, Classical.choice, Quot.sound]

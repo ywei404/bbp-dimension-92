@@ -1,0 +1,4 @@
+'BBP.SmallKernel.restrict8' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.SmallKernel.restrict20' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.SmallKernel.short8_rank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.SmallKernel.short20_rank' depends on axioms: [propext, Classical.choice, Quot.sound]

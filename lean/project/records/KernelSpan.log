@@ -1,0 +1,6 @@
+'BBP.SmallKernel.independent_all' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.SmallKernel.span_all' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.SmallKernel.finrank_admissible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.SmallKernel.common_kernel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.SmallKernel.finrank_common_kernel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.SmallKernel.zero_representation' depends on axioms: [propext, Classical.choice, Quot.sound]

@@ -1,0 +1,3 @@
+'BBP.Angle.K_powers' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Angle.atom_dilog' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Angle.atom_log' depends on axioms: [propext, Classical.choice, Quot.sound]

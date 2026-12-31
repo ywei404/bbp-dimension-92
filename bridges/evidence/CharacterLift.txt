@@ -1,0 +1,4 @@
+'BBP.Upper.QReduction.radicand_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Upper.QReduction.character_lift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Upper.QReduction.prescribed_action' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Upper.QReduction.kronecker_nullity' depends on axioms: [propext, Classical.choice, Quot.sound]

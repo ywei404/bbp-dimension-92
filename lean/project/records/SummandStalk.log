@@ -1,0 +1,4 @@
+'BBP.Summand.stalk_bijective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Summand.relative_restriction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Summand.fixed_boundary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Summand.Betti.smooth_split' depends on axioms: [propext, Classical.choice, Quot.sound]

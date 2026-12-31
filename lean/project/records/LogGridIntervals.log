@@ -1,0 +1,6 @@
+'BBP.LogGrid.odd_h2a_1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.LogGrid.odd_h2a_11' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.LogGrid.odd_h2b_1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.LogGrid.odd_h2b_11' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.LogGrid.odd_h3a_1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.LogGrid.odd_h5a_1' depends on axioms: [propext, Classical.choice, Quot.sound]

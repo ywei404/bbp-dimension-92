@@ -1,0 +1,6 @@
+h2a  120 coefficients, 7 orbit congruences, scale 17293822569102704640
+h2b  120 coefficients, 7 orbit congruences, scale 4323455642275676160
+h3a  120 coefficients, 7 orbit congruences, scale 34587645138205409280
+h3b  120 coefficients, 7 orbit congruences, scale 8646911284551352320
+h5a  120 coefficients, 7 orbit congruences, scale 34587645138205409280
+All 12 rational enclosures verified.

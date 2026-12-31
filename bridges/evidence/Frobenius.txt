@@ -1,0 +1,6 @@
+'BBP.Upper.QReduction.positive_apply' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Upper.QReduction.monic_local' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Upper.QReduction.paper_nullity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Upper.QReduction.fermat_quotient' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Upper.QReduction.logarithm_coefficients' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Upper.QReduction.action_exists' depends on axioms: [propext, Classical.choice, Quot.sound]

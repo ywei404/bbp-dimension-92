@@ -1,0 +1,7 @@
+# Hashes cover exact input and log bytes, including historical line endings.
+* -text
+*.lean.in linguist-language=Lean
+*.pdf binary
+*.zip binary
+lean/project/records/** linguist-generated=true
+evidence/** linguist-generated=true

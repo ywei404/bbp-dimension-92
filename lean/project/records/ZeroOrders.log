@@ -1,0 +1,11 @@
+'BBP.Prime13.Three.zero_grid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Prime13.zero_case_three' depends on axioms: [propext, Classical.choice, Quot.sound]
+ZeroOrders.lean:187:2: warning: Try this: intro r A w hcop hA hw hs hw0
+
+Note: This linter can be disabled with `set_option linter.tacticAnalysis.introMerge false`
+'BBP.Prime13.zero_case_five' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Prime13.zero_order_two_all' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Prime13.Three.zero_general_grid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Prime13.zero_order_two_nonsplit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Prime13.ZeroSlice.survivor_data' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Prime13.ZeroSlice.higher_witness' depends on axioms: [propext, Classical.choice, Quot.sound]

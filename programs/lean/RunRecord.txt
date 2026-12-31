@@ -1,0 +1,89 @@
+Lean 4 verification record — 20 December 2026
+The four files were each checked in Lean Web, Stable Release v4.37.1.
+This is a normalized transcription of the visible #print axioms results,
+with locally computed file digests. It is not a command-line transcript.
+Each final run displayed only informational messages, with no errors or warnings.
+The project configuration allows a separate local replay. The local replay
+was not performed on the preparation machine, which lacked an installed Lean.
+
+
+Arithmetic.lean
+9451d8d674341d798da0b277974cb4deee373d0d2315a6765a9831d8f0dc60d8  SHA-256
+37 informational messages
+120  BBP.Finite.eleventaps                   []
+121  BBP.Finite.fact2                        []
+122  BBP.Finite.fact3                        []
+123  BBP.Finite.fact32                       []
+124  BBP.Finite.evaluations                  []
+125  BBP.Finite.candidateCounts              []
+126  BBP.Finite.cubic                        []
+127  BBP.Finite.seventh168                   []
+128  BBP.Finite.seventh280                   []
+129  BBP.Finite.r239Convolution              []
+130  BBP.Finite.minor4                       []
+131  BBP.Finite.minor6                       []
+209  BBP.Finite.quotient240                  []
+210  BBP.Finite.quotient230                  []
+211  BBP.Finite.quotient229                  []
+212  BBP.Finite.quotient311                  []
+213  BBP.Finite.quotient310                  []
+214  BBP.Finite.quotient309                  []
+215  BBP.Finite.quotient312                  []
+216  BBP.Finite.quotient266                  []
+217  BBP.Finite.quotient267                  []
+218  BBP.Finite.quotient265                  []
+219  BBP.Finite.quotient268                  []
+220  BBP.Finite.nullPolynomial               []
+221  BBP.Finite.restrictedProjection         []
+327  BBP.Fifth.size                          []
+328  BBP.Fifth.denominatorPositive           []
+329  BBP.Fifth.numeratorValue                []
+330  BBP.Fifth.denominatorValue              []
+331  BBP.Fifth.ratio                         []
+332  BBP.Fifth.uniqueHit                     [propext, Classical.choice, Quot.sound]
+430  BBP.R157.sizes                          []
+431  BBP.R157.product10                      []
+432  BBP.R157.product30                      []
+433  BBP.R157.slot10                         []
+434  BBP.R157.slot30                         []
+435  BBP.R157.firstOffset                    []
+
+BBPAnalytic.lean
+243f7f136c7a8840fa55180c4d78fa1594c68237091d422eedab77a4f86f2510  SHA-256
+11 informational messages
+127  BBP.Analytic.selectBranch               [propext, Classical.choice, Quot.sound]
+128  BBP.Analytic.reduceExponent             [propext, Classical.choice, Quot.sound]
+129  BBP.Analytic.orthogonality              [propext, Classical.choice, Quot.sound]
+130  BBP.Analytic.weightedLog                [propext, Classical.choice, Quot.sound]
+131  BBP.Analytic.residueFilter              [propext, Classical.choice, Quot.sound]
+132  BBP.Analytic.geometricBlock             [propext, Classical.choice, Quot.sound]
+133  BBP.Analytic.madhava                    [propext, Classical.choice, Quot.sound]
+194  BBP.Analytic.column                     [propext, Classical.choice, Quot.sound]
+195  BBP.Analytic.bbpSeries                  [propext, Classical.choice, Quot.sound]
+251  BBP.Analytic.liftProduct                [propext, Classical.choice, Quot.sound]
+252  BBP.Analytic.certifiedSum               [propext, Classical.choice, Quot.sound]
+
+BBPEuler.lean
+30f8aa1f2dfd5b33f8a172ae9bd56864c06e28dadf2b6321e0ec057cf4870b31  SHA-256
+2 informational messages
+184  BBP.Euler.euler                         [propext, Classical.choice, Quot.sound]
+185  BBP.Euler.originalBBP                   [propext, Classical.choice, Quot.sound]
+
+PrimeMinors.lean
+c52240bac21cc101f7ac9faa8a79e4ec0e51fce3ba6baa6cc24984033157ce00  SHA-256
+9 informational messages
+125  BBP.PrimeMinors.minor17                 [propext, Classical.choice]
+126  BBP.PrimeMinors.minor19                 [propext, Classical.choice]
+127  BBP.PrimeMinors.minor23                 [propext, Classical.choice]
+128  BBP.PrimeMinors.minor29                 [propext, Classical.choice]
+129  BBP.PrimeMinors.minor31                 [propext, Classical.choice]
+130  BBP.PrimeMinors.minor37                 [propext, Classical.choice]
+131  BBP.PrimeMinors.minor41                 [propext, Classical.choice]
+132  BBP.PrimeMinors.minor43                 [propext, Classical.choice]
+133  BBP.PrimeMinors.minor47                 [propext, Classical.choice]
+
+59 inspected principal declarations. 36 show no axioms.
+Nine show propext and Classical.choice. The remaining 14 also show Quot.sound.
+No declaration in these reports depends on sorryAx.
+See README.md for the difference between the general certificate theorem
+and the three explicit end-to-end summation proofs.

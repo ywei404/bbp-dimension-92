@@ -1,0 +1,4 @@
+'BBP.Period.signed_descent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Period.local_bridge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Period.actual_of_certified' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Period.numerical_iff' depends on axioms: [propext, Classical.choice, Quot.sound]

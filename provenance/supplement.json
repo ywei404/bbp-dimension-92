@@ -1,0 +1,12 @@
+{
+  "README.md": {
+    "original": "03580d3612079bb7946b1a1d0ca611b60d328b3ff61c0a2d849d082650d69761",
+    "current": "7fc073dd2dbfe0075a63ed81043441a64abaee4cd09f031e0f0ddb87008be84f",
+    "change": "Remove the repeated byline."
+  },
+  "lean/BBPEuler.lean": {
+    "original": "30f8aa1f2dfd5b33f8a172ae9bd56864c06e28dadf2b6321e0ec057cf4870b31",
+    "current": "6a7f5edce7f54f2109a741db15696b6f21b406fa2f5c878e2202a7a19f94f223",
+    "change": "Use the standard abbreviation in one comment."
+  }
+}

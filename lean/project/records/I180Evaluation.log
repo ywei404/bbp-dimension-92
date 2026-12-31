@@ -1,0 +1,2 @@
+'BBP.I180.evalG180' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.I180.evalT180' depends on axioms: [propext, Classical.choice, Quot.sound]

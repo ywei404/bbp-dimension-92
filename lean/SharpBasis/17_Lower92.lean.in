@@ -1,0 +1,1120 @@
+-- LowerImports.lean
+
+
+-- Alg92.lean
+/-!
+The algebraicity part of membership in the BBP space.
+
+The positive radical in each sector has rational 360360th power. The
+remaining factor is built from square roots, trigonometric values at
+rational multiples of π and integer weighted sums of such values.
+-/
+noncomputable section
+namespace BBP.Full
+open Real BBP.Stage
+
+namespace AlgCert
+
+private theorem algRat (q : ℚ) : IsAlgebraic ℚ (q:ℝ) :=
+  ⟨Polynomial.X - Polynomial.C q, (Polynomial.monic_X_sub_C q).ne_zero, by simp⟩
+
+theorem radicalAlg {d : ℕ} (hd : 0 < d) (r : Radical d) : IsAlgebraic ℚ r.x := by
+  apply IsAlgebraic.of_pow hd
+  let q := ((2 : ℚ)^r.a * 3^r.b) / 2^r.c
+  have h : r.x^d = (q : ℝ) := by
+    unfold q
+    push_cast
+    exact (eq_div_iff (by positivity)).mpr r.eq
+  rw [h]
+  exact algRat q
+
+/-- The complex exponential of the angle is a root of unity. -/
+theorem sine (a b : ℕ) (hb : 0 < b) :
+    IsAlgebraic ℚ (sin (π*a/b)) := by
+  let t : ℂ := ((π*a/b : ℝ):ℂ)
+  let z := Complex.exp (t * Complex.I)
+  have he : (b:ℂ) * (t * Complex.I) = (a:ℂ) * ((π:ℂ) * Complex.I) := by
+    have hb' : (b:ℂ) ≠ 0 := by exact_mod_cast hb.ne'
+    unfold t
+    push_cast
+    field_simp
+  have hz : z ^ (b * 2) = 1 := by
+    unfold z
+    rw [pow_mul, ← Complex.exp_natCast_mul, he, Complex.exp_natCast_mul,
+      Complex.exp_pi_mul_I, ← pow_mul, Nat.mul_comm a 2, pow_mul]
+    norm_num
+  have hi : Complex.I ^ 4 = 1 := by
+    rw [show (4:ℕ) = 2*2 by decide, pow_mul, Complex.I_sq]
+    norm_num
+  have hm : (sin (π*a/b) : ℂ) = (z - z⁻¹) / (2*Complex.I) := by
+    rw [Complex.ofReal_sin]
+    change Complex.sin t = (z - z⁻¹) / (2*Complex.I)
+    apply (eq_div_iff (mul_ne_zero (by norm_num : (2:ℂ) ≠ 0) Complex.I_ne_zero)).mpr
+    unfold z
+    rw [← Complex.exp_neg, ← neg_mul, Complex.exp_mul_I, Complex.exp_mul_I,
+      Complex.cos_neg, Complex.sin_neg]
+    ring
+  have az : IsAlgebraic ℚ z := by
+    apply IsAlgebraic.of_pow (Nat.mul_pos hb (by decide : 0 < 2))
+    rw [hz]
+    exact isAlgebraic_one
+  have ai : IsAlgebraic ℚ Complex.I := by
+    apply IsAlgebraic.of_pow (by decide : 0 < 4)
+    rw [hi]
+    exact isAlgebraic_one
+  have atwo : IsAlgebraic ℚ (2:ℂ) := by
+    rw [show (2:ℂ) = 1 + 1 by norm_num]
+    exact isAlgebraic_one.add isAlgebraic_one
+  have hc : IsAlgebraic ℚ ((sin (π*a/b):ℝ):ℂ) := by
+    rw [hm, div_eq_mul_inv]
+    exact (az.sub az.inv).mul (atwo.mul ai).inv
+  let f : ℝ →ₐ[ℚ] ℂ := IsScalarTower.toAlgHom ℚ ℝ ℂ
+  obtain ⟨p,hp,h⟩ := hc
+  refine ⟨p,hp,?_⟩
+  apply f.injective
+  rw [map_zero]
+  exact (Polynomial.aeval_algHom_apply f (sin (π*a/b)) p).symm.trans h
+
+theorem cosine (a b : ℕ) (hb : 0 < b) :
+    IsAlgebraic ℚ (cos (π*a/b)) := by
+  have he : π * ((2*a+b:ℕ):ℝ) / ((2*b:ℕ):ℝ) = π*a/b + π/2 := by
+    have hb' : (b:ℝ) ≠ 0 := by exact_mod_cast hb.ne'
+    push_cast
+    field_simp
+  have h := sine (2*a+b) (2*b) (by positivity)
+  rw [he, Real.sin_add, Real.cos_pi_div_two, Real.sin_pi_div_two, mul_zero,
+      mul_one, zero_add] at h
+  exact h
+
+theorem tangent (a b : ℕ) (hb : 0 < b) :
+    IsAlgebraic ℚ (tan (π*a/b)) := by
+  rw [Real.tan_eq_sin_div_cos, div_eq_mul_inv]
+  exact (sine a b hb).mul (cosine a b hb).inv
+
+/-- Algebraicity of any finite weighted sine sum used by the final sectors. -/
+theorem weighted (p : ℕ) (hp : 0 < p) (w : ℕ → ℤ) (r : ℕ) :
+    IsAlgebraic ℚ (W p w r) := by
+  unfold W
+  classical
+  suffices ∀ s : Finset ℕ, IsAlgebraic ℚ
+      (∑ j ∈ s, (w j : ℝ) * sin (2*π*r*j/p)) from this _
+  intro s
+  induction s using Finset.induction_on with
+  | empty =>
+    rw [Finset.sum_empty]
+    exact isAlgebraic_zero
+  | @insert j s hj ih =>
+    have h : 2*π*r*j/p = π*((2*r*j:ℕ):ℝ)/p := by push_cast; ring
+    have hw : IsAlgebraic ℚ (w j : ℝ) := by simpa using algRat (w j)
+    rw [Finset.sum_insert hj, h]
+    exact (hw.mul (sine (2*r*j) p hp)).add ih
+
+theorem grid (i : Fin 28) : IsAlgebraic ℚ (coefficient i) := by
+  unfold coefficient
+  split
+  · simpa using sine (angle i) 9 (by decide)
+  · split
+    · exact weighted 11 (by decide) _ _
+    · exact weighted 13 (by decide) _ _
+
+private theorem squareRoot (n : ℕ) : IsAlgebraic ℚ (√(n:ℝ)) := by
+  apply IsAlgebraic.of_pow (by decide : 0 < 2)
+  rw [Real.sq_sqrt (by positivity)]
+  simpa using algRat n
+
+private theorem c2 : IsAlgebraic ℚ (2:ℝ) := by simpa using algRat 2
+private theorem c3 : IsAlgebraic ℚ (3:ℝ) := by simpa using algRat 3
+private theorem c4 : IsAlgebraic ℚ (4:ℝ) := by simpa using algRat 4
+private theorem sq2 : IsAlgebraic ℚ (√2) := by simpa using squareRoot 2
+private theorem sq3 : IsAlgebraic ℚ (√3) := by simpa using squareRoot 3
+private theorem sq5 : IsAlgebraic ℚ (√5) := by simpa using squareRoot 5
+private theorem sq6 : IsAlgebraic ℚ (√6) := by simpa using squareRoot 6
+private theorem sq7 : IsAlgebraic ℚ (√7) := by simpa using squareRoot 7
+private theorem s1_5 : IsAlgebraic ℚ (sin (π * 1 / 5)) := by
+  simpa using sine 1 5 (by decide)
+private theorem s2_5 : IsAlgebraic ℚ (sin (π * 2 / 5)) := by
+  simpa using sine 2 5 (by decide)
+private theorem s1_7 : IsAlgebraic ℚ (sin (π * 1 / 7)) := by
+  simpa using sine 1 7 (by decide)
+private theorem s2_7 : IsAlgebraic ℚ (sin (π * 2 / 7)) := by
+  simpa using sine 2 7 (by decide)
+private theorem s3_7 : IsAlgebraic ℚ (sin (π * 3 / 7)) := by
+  simpa using sine 3 7 (by decide)
+private theorem s1_8 : IsAlgebraic ℚ (sin (π * 1 / 8)) := by
+  simpa using sine 1 8 (by decide)
+private theorem s1_9 : IsAlgebraic ℚ (sin (π * 1 / 9)) := by
+  simpa using sine 1 9 (by decide)
+private theorem s2_9 : IsAlgebraic ℚ (sin (π * 2 / 9)) := by
+  simpa using sine 2 9 (by decide)
+private theorem s1_16 : IsAlgebraic ℚ (sin (π * 1 / 16)) := by
+  simpa using sine 1 16 (by decide)
+private theorem s3_16 : IsAlgebraic ℚ (sin (π * 3 / 16)) := by
+  simpa using sine 3 16 (by decide)
+private theorem u1_8 : IsAlgebraic ℚ (cos (π * 1 / 8)) := by
+  simpa using cosine 1 8 (by decide)
+private theorem u1_16 : IsAlgebraic ℚ (cos (π * 1 / 16)) := by
+  simpa using cosine 1 16 (by decide)
+private theorem u3_16 : IsAlgebraic ℚ (cos (π * 3 / 16)) := by
+  simpa using cosine 3 16 (by decide)
+private theorem t1_5 : IsAlgebraic ℚ (tan (π * 1 / 5)) := by
+  simpa using tangent 1 5 (by decide)
+private theorem t2_5 : IsAlgebraic ℚ (tan (π * 2 / 5)) := by
+  simpa using tangent 2 5 (by decide)
+private theorem t1_10 : IsAlgebraic ℚ (tan (π * 1 / 10)) := by
+  simpa using tangent 1 10 (by decide)
+
+private theorem vec2 {x0 x1 : ℝ}
+    (hx0 : IsAlgebraic ℚ x0) (hx1 : IsAlgebraic ℚ x1) :
+    ∀ i : Fin 2, IsAlgebraic ℚ ((![x0,x1] : Fin 2 → ℝ) i) := by
+  intro i
+  fin_cases i <;> assumption
+
+private theorem vec3 {x0 x1 x2 : ℝ}
+    (hx0 : IsAlgebraic ℚ x0) (hx1 : IsAlgebraic ℚ x1) (hx2 : IsAlgebraic ℚ x2) :
+    ∀ i : Fin 3, IsAlgebraic ℚ ((![x0,x1,x2] : Fin 3 → ℝ) i) := by
+  intro i
+  fin_cases i <;> assumption
+
+private theorem vec4 {x0 x1 x2 x3 : ℝ}
+    (hx0 : IsAlgebraic ℚ x0) (hx1 : IsAlgebraic ℚ x1) (hx2 : IsAlgebraic ℚ x2) (hx3 : IsAlgebraic ℚ x3) :
+    ∀ i : Fin 4, IsAlgebraic ℚ ((![x0,x1,x2,x3] : Fin 4 → ℝ) i) := by
+  intro i
+  fin_cases i <;> assumption
+
+private theorem vec6 {x0 x1 x2 x3 x4 x5 : ℝ}
+    (hx0 : IsAlgebraic ℚ x0) (hx1 : IsAlgebraic ℚ x1) (hx2 : IsAlgebraic ℚ x2) (hx3 : IsAlgebraic ℚ x3) (hx4 : IsAlgebraic ℚ x4) (hx5 : IsAlgebraic ℚ x5) :
+    ∀ i : Fin 6, IsAlgebraic ℚ ((![x0,x1,x2,x3,x4,x5] : Fin 6 → ℝ) i) := by
+  intro i
+  fin_cases i <;> assumption
+
+set_option maxHeartbeats 3000000 in
+/-- The first 27 sectors account for the first 64 multipliers. -/
+theorem initial (j : Fin 27) :
+    ∀ i, IsAlgebraic ℚ ((firstFamily j).coeff i) := by
+  fin_cases j
+  · exact vec6 sq3 isAlgebraic_one sq2 sq5 t1_10 t1_5
+  · exact vec4 sq3 isAlgebraic_one s1_9 s2_9
+  · exact vec4 sq3 isAlgebraic_one s1_9 s2_9
+  · exact vec2 sq2 sq6
+  · exact fun _ => isAlgebraic_one
+  · exact fun _ => isAlgebraic_one
+  · exact vec3 ((c4.mul s1_5).sub (c3.mul s2_5)) (c3.add sq5) s2_5
+  · exact vec3 ((c3.mul s1_5).add (c4.mul s2_5)) (c3.sub sq5) s1_5
+  · exact vec3 ((c3.mul s1_5).add (c4.mul s2_5)) (c3.sub sq5) s1_5
+  · exact vec3 ((c4.mul s1_5).sub (c3.mul s2_5)) (c3.add sq5) s2_5
+  · exact vec4 s1_8 u1_8 isAlgebraic_one sq2
+  · exact fun _ => t1_5
+  · exact fun _ => t2_5
+  · exact fun _ => t2_5
+  · exact fun _ => t1_5
+  · exact fun _ => s1_5
+  · exact fun _ => s2_5
+  · exact fun _ => s2_5
+  · exact fun _ => s1_5
+  · exact vec3 s3_7.inv ((c2.mul sq7).sub s1_7.inv) s1_7.inv
+  · exact vec3 s1_7.inv ((c2.mul sq7).add s2_7.inv) s2_7.inv
+  · exact vec3 s2_7.inv ((c2.mul sq7).add s3_7.inv) s3_7.inv
+  · exact vec3 s2_7.inv ((c2.mul sq7).add s3_7.inv) s3_7.inv
+  · exact vec3 s1_7.inv ((c2.mul sq7).add s2_7.inv) s2_7.inv
+  · exact vec3 s3_7.inv ((c2.mul sq7).sub s1_7.inv) s1_7.inv
+  · exact vec2 s1_16 u1_16
+  · exact vec2 s3_16 u3_16
+
+theorem coeffAlg (j : GroupIndex) :
+    ∀ i, IsAlgebraic ℚ ((family j).coeff i) := by
+  cases j with
+  | inl j => exact initial j
+  | inr j => exact fun _ => grid j
+
+end AlgCert
+
+/-- Every multiplier from the independence theorem is real algebraic. -/
+theorem algebraic92 (i : Fin 92) : IsAlgebraic ℚ (rows i) :=
+  (AlgCert.radicalAlg (by decide : 0 < common) (radical (position i).1)).mul
+    (AlgCert.coeffAlg (position i).1 (position i).2)
+
+#print axioms AlgCert.radicalAlg
+#print axioms AlgCert.sine
+#print axioms AlgCert.weighted
+#print axioms AlgCert.initial
+#print axioms algebraic92
+
+end BBP.Full
+end
+
+-- MatchEarly.lean
+/-! Match R1–R42 in the independent family to the evaluated multipliers.
+The radical data use natural numerator and denominator indices, and the
+trigonometric arguments in the family use π as their first factor.
+R5 uses the square of the real cube root, as in its membership proof.
+R20 uses the change of factor already proved in the catalogue. -/
+
+noncomputable section
+namespace BBP.Full
+open Real
+
+set_option maxRecDepth 16000
+set_option maxHeartbeats 1500000
+
+theorem value1 : rows 0 = √3 := by
+  change (2 : ℝ) ^ (((0 : ℕ) : ℝ) / ((1 : ℕ) : ℝ)) * √3 = _
+  norm_num [Real.rpow_zero]
+
+theorem value2 : rows 1 = (1 : ℝ) := by
+  change (2 : ℝ) ^ (((0 : ℕ) : ℝ) / ((1 : ℕ) : ℝ)) * (1 : ℝ) = _
+  norm_num [Real.rpow_zero]
+
+theorem value3 : rows 2 = √2 := by
+  change (2 : ℝ) ^ (((0 : ℕ) : ℝ) / ((1 : ℕ) : ℝ)) * √2 = _
+  norm_num [Real.rpow_zero]
+
+theorem value4 : rows 3 = (2:ℝ)^(1/3:ℝ) * √3 := by
+  change (2 : ℝ) ^ (((1 : ℕ) : ℝ) / ((3 : ℕ) : ℝ)) * √3 = _
+  norm_num
+
+theorem value5 : rows 4 = ((2:ℝ)^(1/3:ℝ))^2 * √3 := by
+  change (2 : ℝ) ^ (((2 : ℕ) : ℝ) / ((3 : ℕ) : ℝ)) * √3 = _
+  rw [← Real.rpow_mul_natCast (by norm_num : (0:ℝ) ≤ 2)]
+  norm_num
+
+theorem value6 : rows 5 = (3:ℝ)^(1/4:ℝ)*√2 := by
+  change (3 : ℝ) ^ (((1 : ℕ) : ℝ) / ((4 : ℕ) : ℝ)) * √2 = _
+  norm_num
+
+theorem value7 : rows 6 = (3:ℝ)^(1/4:ℝ)*√6 := by
+  change (3 : ℝ) ^ (((1 : ℕ) : ℝ) / ((4 : ℕ) : ℝ)) * √6 = _
+  norm_num
+
+theorem value8 : rows 7 = (3:ℝ)^(1/6:ℝ) := by
+  change (3 : ℝ) ^ (((1 : ℕ) : ℝ) / ((6 : ℕ) : ℝ)) * 1 = _
+  norm_num
+
+theorem value9 : rows 8 = (3:ℝ)^(5/6:ℝ) := by
+  change (3 : ℝ) ^ (((5 : ℕ) : ℝ) / ((6 : ℕ) : ℝ)) * 1 = _
+  norm_num
+
+theorem value10 : rows 9 = Real.sqrt 5 := by
+  change (2 : ℝ) ^ (((0 : ℕ) : ℝ) / ((1 : ℕ) : ℝ)) * Real.sqrt 5 = _
+  norm_num [Real.rpow_zero]
+
+theorem value11 : rows 10 = Real.tan (π/10) := by
+  change (2 : ℝ) ^ (((0 : ℕ) : ℝ) / ((1 : ℕ) : ℝ)) * Real.tan (π * 1 / 10) = _
+  norm_num [Real.rpow_zero]
+
+theorem value12 : rows 11 = Real.tan (π/5) := by
+  change (2 : ℝ) ^ (((0 : ℕ) : ℝ) / ((1 : ℕ) : ℝ)) * Real.tan (π * 1 / 5) = _
+  norm_num [Real.rpow_zero]
+
+theorem value13 : rows 12 = (2:ℝ)^(1/5:ℝ) * (4*sin (π/5) - 3*sin (2*π/5)) := by
+  change (2 : ℝ) ^ (((1 : ℕ) : ℝ) / ((5 : ℕ) : ℝ)) * (4*sin (π * 1 / 5)-3*sin (π * 2/5)) = _
+  norm_num [mul_comm π (2:ℝ)]
+
+theorem value14 : rows 13 = (2:ℝ)^(2/5:ℝ) * (3*sin (π/5) + 4*sin (2*π/5)) := by
+  change (2 : ℝ) ^ (((2 : ℕ) : ℝ) / ((5 : ℕ) : ℝ)) * (3*sin (π * 1 / 5)+4*sin (π * 2/5)) = _
+  norm_num [mul_comm π (2:ℝ)]
+
+theorem value15 : rows 14 = (2:ℝ)^(3/5:ℝ) * (3*sin (π/5) + 4*sin (2*π/5)) := by
+  change (2 : ℝ) ^ (((3 : ℕ) : ℝ) / ((5 : ℕ) : ℝ)) * (3*sin (π * 1 / 5)+4*sin (π * 2/5)) = _
+  norm_num [mul_comm π (2:ℝ)]
+
+theorem value16 : rows 15 = (2:ℝ)^(4/5:ℝ) * (4*sin (π/5) - 3*sin (2*π/5)) := by
+  change (2 : ℝ) ^ (((4 : ℕ) : ℝ) / ((5 : ℕ) : ℝ)) * (4*sin (π * 1 / 5)-3*sin (π * 2/5)) = _
+  norm_num [mul_comm π (2:ℝ)]
+
+theorem value17 : rows 16 = (2:ℝ)^(1/4:ℝ) * sin (π/8) := by
+  change (2 : ℝ) ^ (((1 : ℕ) : ℝ) / ((4 : ℕ) : ℝ)) * sin (π * 1 / 8) = _
+  norm_num
+
+theorem value18 : rows 17 = (2:ℝ)^(1/4:ℝ) * cos (π/8) := by
+  change (2 : ℝ) ^ (((1 : ℕ) : ℝ) / ((4 : ℕ) : ℝ)) * cos (π * 1 / 8) = _
+  norm_num
+
+theorem value19 : rows 18 = (2:ℝ)^(1/4:ℝ) := by
+  change (2 : ℝ) ^ (((1 : ℕ) : ℝ) / ((4 : ℕ) : ℝ)) * 1 = _
+  norm_num
+
+theorem value20 : rows 19 = (2:ℝ)^(3/4:ℝ) := by
+  change (2 : ℝ) ^ (((1 : ℕ) : ℝ) / ((4 : ℕ) : ℝ)) * √2 = _
+  norm_num
+  exact r20_factor
+
+theorem value21 : rows 20 = (2:ℝ)^(1/3:ℝ) := by
+  change (2 : ℝ) ^ (((1 : ℕ) : ℝ) / ((3 : ℕ) : ℝ)) * 1 = _
+  norm_num
+
+theorem value22 : rows 21 = (2:ℝ)^(2/3:ℝ) := by
+  change (2 : ℝ) ^ (((2 : ℕ) : ℝ) / ((3 : ℕ) : ℝ)) * 1 = _
+  norm_num
+
+theorem value23 : rows 22 = (2:ℝ)^(1/5:ℝ) * (3+Real.sqrt 5) := by
+  change (2 : ℝ) ^ (((1 : ℕ) : ℝ) / ((5 : ℕ) : ℝ)) * (3+Real.sqrt 5) = _
+  norm_num
+
+theorem value24 : rows 23 = (2:ℝ)^(2/5:ℝ) * (3-Real.sqrt 5) := by
+  change (2 : ℝ) ^ (((2 : ℕ) : ℝ) / ((5 : ℕ) : ℝ)) * (3-Real.sqrt 5) = _
+  norm_num
+
+theorem value25 : rows 24 = (2:ℝ)^(3/5:ℝ) * (3-Real.sqrt 5) := by
+  change (2 : ℝ) ^ (((3 : ℕ) : ℝ) / ((5 : ℕ) : ℝ)) * (3-Real.sqrt 5) = _
+  norm_num
+
+theorem value26 : rows 25 = (2:ℝ)^(4/5:ℝ) * (3+Real.sqrt 5) := by
+  change (2 : ℝ) ^ (((4 : ℕ) : ℝ) / ((5 : ℕ) : ℝ)) * (3+Real.sqrt 5) = _
+  norm_num
+
+theorem value27 : rows 26 = (2:ℝ)^(1/5:ℝ) * sin (2*π/5) := by
+  change (2 : ℝ) ^ (((1 : ℕ) : ℝ) / ((5 : ℕ) : ℝ)) * sin (π * 2/5) = _
+  norm_num [mul_comm π (2:ℝ)]
+
+theorem value28 : rows 27 = (2:ℝ)^(2/5:ℝ) * sin (π/5) := by
+  change (2 : ℝ) ^ (((2 : ℕ) : ℝ) / ((5 : ℕ) : ℝ)) * sin (π * 1 / 5) = _
+  norm_num
+
+theorem value29 : rows 28 = (2:ℝ)^(3/5:ℝ) * sin (π/5) := by
+  change (2 : ℝ) ^ (((3 : ℕ) : ℝ) / ((5 : ℕ) : ℝ)) * sin (π * 1 / 5) = _
+  norm_num
+
+theorem value30 : rows 29 = (2:ℝ)^(4/5:ℝ) * sin (2*π/5) := by
+  change (2 : ℝ) ^ (((4 : ℕ) : ℝ) / ((5 : ℕ) : ℝ)) * sin (π * 2/5) = _
+  norm_num [mul_comm π (2:ℝ)]
+
+theorem value31 : rows 30 = (2 : ℝ) ^ (1 / 3 : ℝ) * sin (π/9) := by
+  change (2 : ℝ) ^ (((1 : ℕ) : ℝ) / ((3 : ℕ) : ℝ)) * sin (π * 1 / 9) = _
+  norm_num
+
+theorem value32 : rows 31 = (2 : ℝ) ^ (1 / 3 : ℝ) * sin (2*π/9) := by
+  change (2 : ℝ) ^ (((1 : ℕ) : ℝ) / ((3 : ℕ) : ℝ)) * sin (π * 2/9) = _
+  norm_num [mul_comm π (2:ℝ)]
+
+theorem value33 : rows 32 = (2 : ℝ) ^ (2 / 3 : ℝ) * sin (π/9) := by
+  change (2 : ℝ) ^ (((2 : ℕ) : ℝ) / ((3 : ℕ) : ℝ)) * sin (π * 1 / 9) = _
+  norm_num
+
+theorem value34 : rows 33 = (2 : ℝ) ^ (2 / 3 : ℝ) * sin (2*π/9) := by
+  change (2 : ℝ) ^ (((2 : ℕ) : ℝ) / ((3 : ℕ) : ℝ)) * sin (π * 2/9) = _
+  norm_num [mul_comm π (2:ℝ)]
+
+theorem value35 : rows 34 = (3 : ℝ) ^ (1 / 5 : ℝ) * tan (π/5) := by
+  change (3 : ℝ) ^ (((1 : ℕ) : ℝ) / ((5 : ℕ) : ℝ)) * tan (π * 1 / 5) = _
+  norm_num
+
+theorem value36 : rows 35 = (3 : ℝ) ^ (2 / 5 : ℝ) * tan (2*π/5) := by
+  change (3 : ℝ) ^ (((2 : ℕ) : ℝ) / ((5 : ℕ) : ℝ)) * tan (π * 2/5) = _
+  norm_num [mul_comm π (2:ℝ)]
+
+theorem value37 : rows 36 = (3 : ℝ) ^ (3 / 5 : ℝ) * tan (2*π/5) := by
+  change (3 : ℝ) ^ (((3 : ℕ) : ℝ) / ((5 : ℕ) : ℝ)) * tan (π * 2/5) = _
+  norm_num [mul_comm π (2:ℝ)]
+
+theorem value38 : rows 37 = (3 : ℝ) ^ (4 / 5 : ℝ) * tan (π/5) := by
+  change (3 : ℝ) ^ (((4 : ℕ) : ℝ) / ((5 : ℕ) : ℝ)) * tan (π * 1 / 5) = _
+  norm_num
+
+theorem value39 : rows 38 = (3/2 : ℝ) ^ (1 / 5 : ℝ) * sin (π/5) := by
+  change (3/2 : ℝ) ^ (((1 : ℕ) : ℝ) / ((5 : ℕ) : ℝ)) * sin (π * 1 / 5) = _
+  norm_num
+
+theorem value40 : rows 39 = (3/2 : ℝ) ^ (2 / 5 : ℝ) * sin (2*π/5) := by
+  change (3/2 : ℝ) ^ (((2 : ℕ) : ℝ) / ((5 : ℕ) : ℝ)) * sin (π * 2/5) = _
+  norm_num [mul_comm π (2:ℝ)]
+
+theorem value41 : rows 40 = (3/2 : ℝ) ^ (3 / 5 : ℝ) * sin (2*π/5) := by
+  change (3/2 : ℝ) ^ (((3 : ℕ) : ℝ) / ((5 : ℕ) : ℝ)) * sin (π * 2/5) = _
+  norm_num [mul_comm π (2:ℝ)]
+
+theorem value42 : rows 41 = (3/2 : ℝ) ^ (4 / 5 : ℝ) * sin (π/5) := by
+  change (3/2 : ℝ) ^ (((4 : ℕ) : ℝ) / ((5 : ℕ) : ℝ)) * sin (π * 1 / 5) = _
+  norm_num
+
+end BBP.Full
+end
+
+-- MatchHigh.lean
+/-!
+The angle convention of the catalogue places π before its integer coefficient.
+The series proofs place the coefficient first. At orders 11 and 13 we also
+expose the finite weighted sine sums, keeping exactly the same integer weights.
+-/
+
+noncomputable section
+namespace BBP.Full
+open Real BBP.Stage
+
+set_option maxRecDepth 16000
+set_option maxHeartbeats 3000000
+
+theorem value43 : rows 42 = (2 : ℝ) ^ (1 / 7 : ℝ) * (sin (((3 : ℕ) : ℝ) * π / 7))⁻¹ := by
+  change (2 : ℝ) ^ (((1 : ℕ) : ℝ) / ((7 : ℕ) : ℝ)) * (sin (π * 3 / 7))⁻¹ = _
+  simp only [Nat.cast_ofNat, Nat.cast_one, mul_comm π (3 : ℝ)]
+
+theorem value44 : rows 43 = (2 : ℝ) ^ (1 / 7 : ℝ) * (2 * √7 - (sin (((1 : ℕ) : ℝ) * π / 7))⁻¹) := by
+  change (2 : ℝ) ^ (((1 : ℕ) : ℝ) / ((7 : ℕ) : ℝ)) * (2 * √7 - (sin (π * 1 / 7))⁻¹) = _
+  simp only [Nat.cast_ofNat, Nat.cast_one, mul_comm π (1 : ℝ)]
+
+theorem value45 : rows 44 = (2 : ℝ) ^ (2 / 7 : ℝ) * (sin (((1 : ℕ) : ℝ) * π / 7))⁻¹ := by
+  change (2 : ℝ) ^ (((2 : ℕ) : ℝ) / ((7 : ℕ) : ℝ)) * (sin (π * 1 / 7))⁻¹ = _
+  simp only [Nat.cast_ofNat, Nat.cast_one, mul_comm π (1 : ℝ)]
+
+theorem value46 : rows 45 = (2 : ℝ) ^ (2 / 7 : ℝ) * (2 * √7 + (sin (((2 : ℕ) : ℝ) * π / 7))⁻¹) := by
+  change (2 : ℝ) ^ (((2 : ℕ) : ℝ) / ((7 : ℕ) : ℝ)) * (2 * √7 + (sin (π * 2 / 7))⁻¹) = _
+  simp only [Nat.cast_ofNat, mul_comm π (2 : ℝ)]
+
+theorem value47 : rows 46 = (2 : ℝ) ^ (3 / 7 : ℝ) * (sin (((2 : ℕ) : ℝ) * π / 7))⁻¹ := by
+  change (2 : ℝ) ^ (((3 : ℕ) : ℝ) / ((7 : ℕ) : ℝ)) * (sin (π * 2 / 7))⁻¹ = _
+  simp only [Nat.cast_ofNat, mul_comm π (2 : ℝ)]
+
+theorem value48 : rows 47 = (2 : ℝ) ^ (3 / 7 : ℝ) * (2 * √7 + (sin (((3 : ℕ) : ℝ) * π / 7))⁻¹) := by
+  change (2 : ℝ) ^ (((3 : ℕ) : ℝ) / ((7 : ℕ) : ℝ)) * (2 * √7 + (sin (π * 3 / 7))⁻¹) = _
+  simp only [Nat.cast_ofNat, mul_comm π (3 : ℝ)]
+
+theorem value49 : rows 48 = (2 : ℝ) ^ (4 / 7 : ℝ) * (sin (((2 : ℕ) : ℝ) * π / 7))⁻¹ := by
+  change (2 : ℝ) ^ (((4 : ℕ) : ℝ) / ((7 : ℕ) : ℝ)) * (sin (π * 2 / 7))⁻¹ = _
+  simp only [Nat.cast_ofNat, mul_comm π (2 : ℝ)]
+
+theorem value50 : rows 49 = (2 : ℝ) ^ (4 / 7 : ℝ) * (2 * √7 + (sin (((3 : ℕ) : ℝ) * π / 7))⁻¹) := by
+  change (2 : ℝ) ^ (((4 : ℕ) : ℝ) / ((7 : ℕ) : ℝ)) * (2 * √7 + (sin (π * 3 / 7))⁻¹) = _
+  simp only [Nat.cast_ofNat, mul_comm π (3 : ℝ)]
+
+theorem value51 : rows 50 = (2 : ℝ) ^ (5 / 7 : ℝ) * (sin (((1 : ℕ) : ℝ) * π / 7))⁻¹ := by
+  change (2 : ℝ) ^ (((5 : ℕ) : ℝ) / ((7 : ℕ) : ℝ)) * (sin (π * 1 / 7))⁻¹ = _
+  simp only [Nat.cast_ofNat, Nat.cast_one, mul_comm π (1 : ℝ)]
+
+theorem value52 : rows 51 = (2 : ℝ) ^ (5 / 7 : ℝ) * (2 * √7 + (sin (((2 : ℕ) : ℝ) * π / 7))⁻¹) := by
+  change (2 : ℝ) ^ (((5 : ℕ) : ℝ) / ((7 : ℕ) : ℝ)) * (2 * √7 + (sin (π * 2 / 7))⁻¹) = _
+  simp only [Nat.cast_ofNat, mul_comm π (2 : ℝ)]
+
+theorem value53 : rows 52 = (2 : ℝ) ^ (6 / 7 : ℝ) * (sin (((3 : ℕ) : ℝ) * π / 7))⁻¹ := by
+  change (2 : ℝ) ^ (((6 : ℕ) : ℝ) / ((7 : ℕ) : ℝ)) * (sin (π * 3 / 7))⁻¹ = _
+  simp only [Nat.cast_ofNat, mul_comm π (3 : ℝ)]
+
+theorem value54 : rows 53 = (2 : ℝ) ^ (6 / 7 : ℝ) * (2 * √7 - (sin (((1 : ℕ) : ℝ) * π / 7))⁻¹) := by
+  change (2 : ℝ) ^ (((6 : ℕ) : ℝ) / ((7 : ℕ) : ℝ)) * (2 * √7 - (sin (π * 1 / 7))⁻¹) = _
+  simp only [Nat.cast_ofNat, Nat.cast_one, mul_comm π (1 : ℝ)]
+
+theorem value55 : rows 54 = (2 : ℝ) ^ (-3 / 8 : ℝ) * sin (π / 16) := by
+  change (2 : ℝ) ^ (-((3 : ℕ) : ℝ) / ((8 : ℕ) : ℝ)) * sin (π * 1 / 16) = _
+  simp only [Nat.cast_ofNat, mul_one]
+
+theorem value56 : rows 55 = (2 : ℝ) ^ (-3 / 8 : ℝ) * cos (π / 16) := by
+  change (2 : ℝ) ^ (-((3 : ℕ) : ℝ) / ((8 : ℕ) : ℝ)) * cos (π * 1 / 16) = _
+  simp only [Nat.cast_ofNat, mul_one]
+
+theorem value57 : rows 56 = (2 : ℝ) ^ (-1 / 8 : ℝ) * sin (3 * π / 16) := by
+  change (2 : ℝ) ^ (-((1 : ℕ) : ℝ) / ((8 : ℕ) : ℝ)) * sin (π * 3 / 16) = _
+  simp only [Nat.cast_ofNat, Nat.cast_one, mul_comm π (3 : ℝ)]
+
+theorem value58 : rows 57 = (2 : ℝ) ^ (-1 / 8 : ℝ) * cos (3 * π / 16) := by
+  change (2 : ℝ) ^ (-((1 : ℕ) : ℝ) / ((8 : ℕ) : ℝ)) * cos (π * 3 / 16) = _
+  simp only [Nat.cast_ofNat, Nat.cast_one, mul_comm π (3 : ℝ)]
+
+theorem value59 : rows 58 = (2 : ℝ) ^ (1 / 7 : ℝ) * (sin (((1 : ℕ) : ℝ) * π / 7))⁻¹ := by
+  change (2 : ℝ) ^ (((1 : ℕ) : ℝ) / ((7 : ℕ) : ℝ)) * (sin (π * 1 / 7))⁻¹ = _
+  simp only [Nat.cast_ofNat, Nat.cast_one, mul_comm π (1 : ℝ)]
+
+theorem value60 : rows 59 = (2 : ℝ) ^ (2 / 7 : ℝ) * (sin (((2 : ℕ) : ℝ) * π / 7))⁻¹ := by
+  change (2 : ℝ) ^ (((2 : ℕ) : ℝ) / ((7 : ℕ) : ℝ)) * (sin (π * 2 / 7))⁻¹ = _
+  simp only [Nat.cast_ofNat, mul_comm π (2 : ℝ)]
+
+theorem value61 : rows 60 = (2 : ℝ) ^ (3 / 7 : ℝ) * (sin (((3 : ℕ) : ℝ) * π / 7))⁻¹ := by
+  change (2 : ℝ) ^ (((3 : ℕ) : ℝ) / ((7 : ℕ) : ℝ)) * (sin (π * 3 / 7))⁻¹ = _
+  simp only [Nat.cast_ofNat, mul_comm π (3 : ℝ)]
+
+theorem value62 : rows 61 = (2 : ℝ) ^ (4 / 7 : ℝ) * (sin (((3 : ℕ) : ℝ) * π / 7))⁻¹ := by
+  change (2 : ℝ) ^ (((4 : ℕ) : ℝ) / ((7 : ℕ) : ℝ)) * (sin (π * 3 / 7))⁻¹ = _
+  simp only [Nat.cast_ofNat, mul_comm π (3 : ℝ)]
+
+theorem value63 : rows 62 = (2 : ℝ) ^ (5 / 7 : ℝ) * (sin (((2 : ℕ) : ℝ) * π / 7))⁻¹ := by
+  change (2 : ℝ) ^ (((5 : ℕ) : ℝ) / ((7 : ℕ) : ℝ)) * (sin (π * 2 / 7))⁻¹ = _
+  simp only [Nat.cast_ofNat, mul_comm π (2 : ℝ)]
+
+theorem value64 : rows 63 = (2 : ℝ) ^ (6 / 7 : ℝ) * (sin (((1 : ℕ) : ℝ) * π / 7))⁻¹ := by
+  change (2 : ℝ) ^ (((6 : ℕ) : ℝ) / ((7 : ℕ) : ℝ)) * (sin (π * 1 / 7))⁻¹ = _
+  simp only [Nat.cast_ofNat, Nat.cast_one, mul_comm π (1 : ℝ)]
+
+theorem value65 : rows 64 = (2 : ℝ) ^ (1 / 9 : ℝ) * sin (π / 9) := by
+  change (2 : ℝ) ^ (((1 : ℕ) : ℝ) / ((9 : ℕ) : ℝ)) * sin (π * ((1 : ℕ) : ℝ) / 9) = _
+  simp only [Nat.cast_ofNat, Nat.cast_one, mul_one]
+
+theorem value66 : rows 65 = (2 : ℝ) ^ (2 / 9 : ℝ) * sin (2 * π / 9) := by
+  change (2 : ℝ) ^ (((2 : ℕ) : ℝ) / ((9 : ℕ) : ℝ)) * sin (π * ((2 : ℕ) : ℝ) / 9) = _
+  simp only [Nat.cast_ofNat, mul_comm π (2 : ℝ)]
+
+theorem value67 : rows 66 = (2 : ℝ) ^ (4 / 9 : ℝ) * sin (4 * π / 9) := by
+  change (2 : ℝ) ^ (((4 : ℕ) : ℝ) / ((9 : ℕ) : ℝ)) * sin (π * ((4 : ℕ) : ℝ) / 9) = _
+  simp only [Nat.cast_ofNat, mul_comm π (4 : ℝ)]
+
+theorem value68 : rows 67 = (2 : ℝ) ^ (5 / 9 : ℝ) * sin (4 * π / 9) := by
+  change (2 : ℝ) ^ (((5 : ℕ) : ℝ) / ((9 : ℕ) : ℝ)) * sin (π * ((4 : ℕ) : ℝ) / 9) = _
+  simp only [Nat.cast_ofNat, mul_comm π (4 : ℝ)]
+
+theorem value69 : rows 68 = (2 : ℝ) ^ (7 / 9 : ℝ) * sin (2 * π / 9) := by
+  change (2 : ℝ) ^ (((7 : ℕ) : ℝ) / ((9 : ℕ) : ℝ)) * sin (π * ((2 : ℕ) : ℝ) / 9) = _
+  simp only [Nat.cast_ofNat, mul_comm π (2 : ℝ)]
+
+theorem value70 : rows 69 = (2 : ℝ) ^ (8 / 9 : ℝ) * sin (π / 9) := by
+  change (2 : ℝ) ^ (((8 : ℕ) : ℝ) / ((9 : ℕ) : ℝ)) * sin (π * ((1 : ℕ) : ℝ) / 9) = _
+  simp only [Nat.cast_ofNat, Nat.cast_one, mul_one]
+
+theorem value71 : rows 70 = (2 : ℝ) ^ (1 / 11 : ℝ) *
+      (∑ j ∈ Finset.Icc 1 (11/2), (w11 j : ℝ) * sin (2 * π * ((2 : ℕ) : ℝ) * j / 11)) := by
+  change (2 : ℝ) ^ (((1 : ℕ) : ℝ) / ((11 : ℕ) : ℝ)) * W 11 w11 2 = _
+  simp only [W, Nat.cast_ofNat, Nat.cast_one]
+
+theorem value72 : rows 71 = (2 : ℝ) ^ (2 / 11 : ℝ) *
+      (∑ j ∈ Finset.Icc 1 (11/2), (w11 j : ℝ) * sin (2 * π * ((4 : ℕ) : ℝ) * j / 11)) := by
+  change (2 : ℝ) ^ (((2 : ℕ) : ℝ) / ((11 : ℕ) : ℝ)) * W 11 w11 4 = _
+  simp only [W, Nat.cast_ofNat]
+
+theorem value73 : rows 72 = (2 : ℝ) ^ (3 / 11 : ℝ) *
+      (∑ j ∈ Finset.Icc 1 (11/2), (w11 j : ℝ) * sin (2 * π * ((6 : ℕ) : ℝ) * j / 11)) := by
+  change (2 : ℝ) ^ (((3 : ℕ) : ℝ) / ((11 : ℕ) : ℝ)) * W 11 w11 6 = _
+  simp only [W, Nat.cast_ofNat]
+
+theorem value74 : rows 73 = (2 : ℝ) ^ (4 / 11 : ℝ) *
+      (∑ j ∈ Finset.Icc 1 (11/2), (w11 j : ℝ) * sin (2 * π * ((8 : ℕ) : ℝ) * j / 11)) := by
+  change (2 : ℝ) ^ (((4 : ℕ) : ℝ) / ((11 : ℕ) : ℝ)) * W 11 w11 8 = _
+  simp only [W, Nat.cast_ofNat]
+
+theorem value75 : rows 74 = (2 : ℝ) ^ (5 / 11 : ℝ) *
+      (∑ j ∈ Finset.Icc 1 (11/2), (w11 j : ℝ) * sin (2 * π * ((10 : ℕ) : ℝ) * j / 11)) := by
+  change (2 : ℝ) ^ (((5 : ℕ) : ℝ) / ((11 : ℕ) : ℝ)) * W 11 w11 10 = _
+  simp only [W, Nat.cast_ofNat]
+
+theorem value76 : rows 75 = (2 : ℝ) ^ (6 / 11 : ℝ) *
+      (∑ j ∈ Finset.Icc 1 (11/2), (w11 j : ℝ) * sin (2 * π * ((1 : ℕ) : ℝ) * j / 11)) := by
+  change (2 : ℝ) ^ (((6 : ℕ) : ℝ) / ((11 : ℕ) : ℝ)) * W 11 w11 1 = _
+  simp only [W, Nat.cast_ofNat]
+
+theorem value77 : rows 76 = (2 : ℝ) ^ (7 / 11 : ℝ) *
+      (∑ j ∈ Finset.Icc 1 (11/2), (w11 j : ℝ) * sin (2 * π * ((3 : ℕ) : ℝ) * j / 11)) := by
+  change (2 : ℝ) ^ (((7 : ℕ) : ℝ) / ((11 : ℕ) : ℝ)) * W 11 w11 3 = _
+  simp only [W, Nat.cast_ofNat]
+
+theorem value78 : rows 77 = (2 : ℝ) ^ (8 / 11 : ℝ) *
+      (∑ j ∈ Finset.Icc 1 (11/2), (w11 j : ℝ) * sin (2 * π * ((5 : ℕ) : ℝ) * j / 11)) := by
+  change (2 : ℝ) ^ (((8 : ℕ) : ℝ) / ((11 : ℕ) : ℝ)) * W 11 w11 5 = _
+  simp only [W, Nat.cast_ofNat]
+
+theorem value79 : rows 78 = (2 : ℝ) ^ (9 / 11 : ℝ) *
+      (∑ j ∈ Finset.Icc 1 (11/2), (w11 j : ℝ) * sin (2 * π * ((7 : ℕ) : ℝ) * j / 11)) := by
+  change (2 : ℝ) ^ (((9 : ℕ) : ℝ) / ((11 : ℕ) : ℝ)) * W 11 w11 7 = _
+  simp only [W, Nat.cast_ofNat]
+
+theorem value80 : rows 79 = (2 : ℝ) ^ (10 / 11 : ℝ) *
+      (∑ j ∈ Finset.Icc 1 (11/2), (w11 j : ℝ) * sin (2 * π * ((9 : ℕ) : ℝ) * j / 11)) := by
+  change (2 : ℝ) ^ (((10 : ℕ) : ℝ) / ((11 : ℕ) : ℝ)) * W 11 w11 9 = _
+  simp only [W, Nat.cast_ofNat]
+
+theorem value81 : rows 80 = (2 : ℝ) ^ (1 / 13 : ℝ) *
+      (∑ j ∈ Finset.Icc 1 (13/2), (w13 j : ℝ) * sin (2 * π * ((2 : ℕ) : ℝ) * j / 13)) := by
+  change (2 : ℝ) ^ (((1 : ℕ) : ℝ) / ((13 : ℕ) : ℝ)) * W 13 w13 2 = _
+  simp only [W, Nat.cast_ofNat, Nat.cast_one]
+
+theorem value82 : rows 81 = (2 : ℝ) ^ (2 / 13 : ℝ) *
+      (∑ j ∈ Finset.Icc 1 (13/2), (w13 j : ℝ) * sin (2 * π * ((4 : ℕ) : ℝ) * j / 13)) := by
+  change (2 : ℝ) ^ (((2 : ℕ) : ℝ) / ((13 : ℕ) : ℝ)) * W 13 w13 4 = _
+  simp only [W, Nat.cast_ofNat]
+
+theorem value83 : rows 82 = (2 : ℝ) ^ (3 / 13 : ℝ) *
+      (∑ j ∈ Finset.Icc 1 (13/2), (w13 j : ℝ) * sin (2 * π * ((6 : ℕ) : ℝ) * j / 13)) := by
+  change (2 : ℝ) ^ (((3 : ℕ) : ℝ) / ((13 : ℕ) : ℝ)) * W 13 w13 6 = _
+  simp only [W, Nat.cast_ofNat]
+
+theorem value84 : rows 83 = (2 : ℝ) ^ (4 / 13 : ℝ) *
+      (∑ j ∈ Finset.Icc 1 (13/2), (w13 j : ℝ) * sin (2 * π * ((8 : ℕ) : ℝ) * j / 13)) := by
+  change (2 : ℝ) ^ (((4 : ℕ) : ℝ) / ((13 : ℕ) : ℝ)) * W 13 w13 8 = _
+  simp only [W, Nat.cast_ofNat]
+
+theorem value85 : rows 84 = (2 : ℝ) ^ (5 / 13 : ℝ) *
+      (∑ j ∈ Finset.Icc 1 (13/2), (w13 j : ℝ) * sin (2 * π * ((10 : ℕ) : ℝ) * j / 13)) := by
+  change (2 : ℝ) ^ (((5 : ℕ) : ℝ) / ((13 : ℕ) : ℝ)) * W 13 w13 10 = _
+  simp only [W, Nat.cast_ofNat]
+
+theorem value86 : rows 85 = (2 : ℝ) ^ (6 / 13 : ℝ) *
+      (∑ j ∈ Finset.Icc 1 (13/2), (w13 j : ℝ) * sin (2 * π * ((12 : ℕ) : ℝ) * j / 13)) := by
+  change (2 : ℝ) ^ (((6 : ℕ) : ℝ) / ((13 : ℕ) : ℝ)) * W 13 w13 12 = _
+  simp only [W, Nat.cast_ofNat]
+
+theorem value87 : rows 86 = (2 : ℝ) ^ (7 / 13 : ℝ) *
+      (∑ j ∈ Finset.Icc 1 (13/2), (w13 j : ℝ) * sin (2 * π * ((1 : ℕ) : ℝ) * j / 13)) := by
+  change (2 : ℝ) ^ (((7 : ℕ) : ℝ) / ((13 : ℕ) : ℝ)) * W 13 w13 1 = _
+  simp only [W, Nat.cast_ofNat]
+
+theorem value88 : rows 87 = (2 : ℝ) ^ (8 / 13 : ℝ) *
+      (∑ j ∈ Finset.Icc 1 (13/2), (w13 j : ℝ) * sin (2 * π * ((3 : ℕ) : ℝ) * j / 13)) := by
+  change (2 : ℝ) ^ (((8 : ℕ) : ℝ) / ((13 : ℕ) : ℝ)) * W 13 w13 3 = _
+  simp only [W, Nat.cast_ofNat]
+
+theorem value89 : rows 88 = (2 : ℝ) ^ (9 / 13 : ℝ) *
+      (∑ j ∈ Finset.Icc 1 (13/2), (w13 j : ℝ) * sin (2 * π * ((5 : ℕ) : ℝ) * j / 13)) := by
+  change (2 : ℝ) ^ (((9 : ℕ) : ℝ) / ((13 : ℕ) : ℝ)) * W 13 w13 5 = _
+  simp only [W, Nat.cast_ofNat]
+
+theorem value90 : rows 89 = (2 : ℝ) ^ (10 / 13 : ℝ) *
+      (∑ j ∈ Finset.Icc 1 (13/2), (w13 j : ℝ) * sin (2 * π * ((7 : ℕ) : ℝ) * j / 13)) := by
+  change (2 : ℝ) ^ (((10 : ℕ) : ℝ) / ((13 : ℕ) : ℝ)) * W 13 w13 7 = _
+  simp only [W, Nat.cast_ofNat]
+
+theorem value91 : rows 90 = (2 : ℝ) ^ (11 / 13 : ℝ) *
+      (∑ j ∈ Finset.Icc 1 (13/2), (w13 j : ℝ) * sin (2 * π * ((9 : ℕ) : ℝ) * j / 13)) := by
+  change (2 : ℝ) ^ (((11 : ℕ) : ℝ) / ((13 : ℕ) : ℝ)) * W 13 w13 9 = _
+  simp only [W, Nat.cast_ofNat]
+
+theorem value92 : rows 91 = (2 : ℝ) ^ (12 / 13 : ℝ) *
+      (∑ j ∈ Finset.Icc 1 (13/2), (w13 j : ℝ) * sin (2 * π * ((11 : ℕ) : ℝ) * j / 13)) := by
+  change (2 : ℝ) ^ (((12 : ℕ) : ℝ) / ((13 : ℕ) : ℝ)) * W 13 w13 11 = _
+  simp only [W, Nat.cast_ofNat]
+
+end BBP.Full
+end
+
+-- Lower92.lean
+/-! # A 92-dimensional subspace of the rational BBP multiplier space
+
+Every entry of the independent family is the algebraic multiplier of a
+single rational block. We take the rational span only after proving all
+memberships. The final cardinal rank inequality holds without any
+finite-dimensionality assumption on the ambient space.
+-/
+
+noncomputable section
+namespace BBP.Full
+open Real Module BBP.Dimension
+
+/-- A signed rational block realizes the indexed multiplier. -/
+private theorem fromSum {i : Fin 92} {x : ℝ} {B : ℚ} {N : ℕ} {A : ℕ → ℚ}
+    (hx : rows i = x) (hs : HasSum (BBP.Transform.term 1 B N A) (x * π))
+    (hb : 1 < |B|) (hn : 0 < N) : rows i ∈ attainable := by
+  refine ⟨B, block_iff.mpr ⟨hb, algebraic92 i, N, hn, A, ?_⟩⟩
+  rw [hx]
+  exact hs
+
+private theorem fromRadix {i : Fin 92} {x : ℝ} {c : ℚ}
+    (hx : rows i = x) (h : x ∈ atRadix c) : rows i ∈ attainable := by
+  obtain ⟨B, hB, _⟩ := h
+  rw [hx]
+  exact ⟨B, hB⟩
+
+set_option maxHeartbeats 4000000
+set_option maxRecDepth 16000
+
+private theorem member1 : rows 0 ∈ attainable :=
+  fromRadix value1 BBP.Dimension.R1
+
+private theorem member2 : rows 1 ∈ attainable :=
+  fromRadix value2 BBP.Dimension.R2
+
+private theorem member3 : rows 2 ∈ attainable :=
+  fromRadix value3 BBP.Dimension.R3
+
+private theorem member4 : rows 3 ∈ attainable :=
+  fromRadix value4 BBP.Dimension.R4
+
+private theorem member5 : rows 4 ∈ attainable :=
+  fromRadix value5 BBP.Dimension.R5
+
+private theorem member6 : rows 5 ∈ attainable :=
+  fromSum value6 BBP.Trace.r6 (by norm_num) (by decide)
+
+private theorem member7 : rows 6 ∈ attainable :=
+  fromSum value7 BBP.Trace.r7 (by norm_num) (by decide)
+
+private theorem member8 : rows 7 ∈ attainable :=
+  fromSum value8 BBP.Evaluations.r8 (by norm_num) (by decide)
+
+private theorem member9 : rows 8 ∈ attainable :=
+  fromSum value9 BBP.Evaluations.r9 (by norm_num) (by decide)
+
+private theorem member10 : rows 9 ∈ attainable :=
+  fromSum value10 BBP.Evaluations.r10 (by norm_num) (by decide)
+
+private theorem member11 : rows 10 ∈ attainable :=
+  fromSum value11 BBP.Evaluations.r11 (by norm_num) (by decide)
+
+private theorem member12 : rows 11 ∈ attainable :=
+  fromSum value12 BBP.Evaluations.r12 (by norm_num) (by decide)
+
+private theorem member13 : rows 12 ∈ attainable :=
+  fromSum value13 BBP.Fives.r13 (by norm_num) (by decide)
+
+private theorem member14 : rows 13 ∈ attainable :=
+  fromSum value14 BBP.Fives.r14 (by norm_num) (by decide)
+
+private theorem member15 : rows 14 ∈ attainable :=
+  fromSum value15 BBP.Fives.r15 (by norm_num) (by decide)
+
+private theorem member16 : rows 15 ∈ attainable :=
+  fromSum value16 BBP.Fives.r16 (by norm_num) (by decide)
+
+private theorem member17 : rows 16 ∈ attainable :=
+  fromSum value17 BBP.Evaluations.r17_angle (by norm_num) (by decide)
+
+private theorem member18 : rows 17 ∈ attainable :=
+  fromSum value18 BBP.Evaluations.r18_angle (by norm_num) (by decide)
+
+private theorem member19 : rows 18 ∈ attainable :=
+  fromSum value19 BBP.Evaluations.r19 (by norm_num) (by decide)
+
+private theorem member20 : rows 19 ∈ attainable :=
+  fromSum value20 BBP.Evaluations.r20 (by norm_num) (by decide)
+
+private theorem member21 : rows 20 ∈ attainable :=
+  fromSum value21 BBP.Evaluations.r21 (by norm_num) (by decide)
+
+private theorem member22 : rows 21 ∈ attainable :=
+  fromSum value22 BBP.Evaluations.r22 (by norm_num) (by decide)
+
+private theorem member23 : rows 22 ∈ attainable :=
+  fromSum value23 BBP.Evaluations.r23 (by norm_num) (by decide)
+
+private theorem member24 : rows 23 ∈ attainable :=
+  fromSum value24 BBP.Evaluations.r24 (by norm_num) (by decide)
+
+private theorem member25 : rows 24 ∈ attainable :=
+  fromSum value25 BBP.Evaluations.r25 (by norm_num) (by decide)
+
+private theorem member26 : rows 25 ∈ attainable :=
+  fromSum value26 BBP.Evaluations.r26 (by norm_num) (by decide)
+
+private theorem member27 : rows 26 ∈ attainable :=
+  fromSum value27 BBP.Fives.r27 (by norm_num) (by decide)
+
+private theorem member28 : rows 27 ∈ attainable :=
+  fromSum value28 BBP.Fives.r28 (by norm_num) (by decide)
+
+private theorem member29 : rows 28 ∈ attainable :=
+  fromSum value29 BBP.Fives.r29 (by norm_num) (by decide)
+
+private theorem member30 : rows 29 ∈ attainable :=
+  fromSum value30 BBP.Fives.r30 (by norm_num) (by decide)
+
+private theorem member31 : rows 30 ∈ attainable :=
+  fromSum value31 BBP.Target.r31 (by norm_num) (by decide)
+
+private theorem member32 : rows 31 ∈ attainable :=
+  fromSum value32 BBP.Target.r32 (by norm_num) (by decide)
+
+private theorem member33 : rows 32 ∈ attainable :=
+  fromSum value33 BBP.Target.r33 (by norm_num) (by decide)
+
+private theorem member34 : rows 33 ∈ attainable :=
+  fromSum value34 BBP.Target.r34 (by norm_num) (by decide)
+
+private theorem member35 : rows 34 ∈ attainable :=
+  fromSum value35 BBP.Target.r35 (by norm_num) (by decide)
+
+private theorem member36 : rows 35 ∈ attainable :=
+  fromSum value36 BBP.Target.r36 (by norm_num) (by decide)
+
+private theorem member37 : rows 36 ∈ attainable :=
+  fromSum value37 BBP.Target.r37 (by norm_num) (by decide)
+
+private theorem member38 : rows 37 ∈ attainable :=
+  fromSum value38 BBP.Target.r38 (by norm_num) (by decide)
+
+private theorem member39 : rows 38 ∈ attainable :=
+  fromSum value39 BBP.Target.r39 (by norm_num) (by decide)
+
+private theorem member40 : rows 39 ∈ attainable :=
+  fromSum value40 BBP.Target.r40 (by norm_num) (by decide)
+
+private theorem member41 : rows 40 ∈ attainable :=
+  fromSum value41 BBP.Target.r41 (by norm_num) (by decide)
+
+private theorem member42 : rows 41 ∈ attainable :=
+  fromSum value42 BBP.Target.r42 (by norm_num) (by decide)
+
+private theorem member43 : rows 42 ∈ attainable :=
+  fromSum value43 BBP.Sevens.r43 (by norm_num) (by decide)
+
+private theorem member44 : rows 43 ∈ attainable :=
+  fromSum value44 BBP.Sevens.r44 (by norm_num) (by decide)
+
+private theorem member45 : rows 44 ∈ attainable :=
+  fromSum value45 BBP.Sevens.r45 (by norm_num) (by decide)
+
+private theorem member46 : rows 45 ∈ attainable :=
+  fromSum value46 BBP.Sevens.r46 (by norm_num) (by decide)
+
+private theorem member47 : rows 46 ∈ attainable :=
+  fromSum value47 BBP.Sevens.r47 (by norm_num) (by decide)
+
+private theorem member48 : rows 47 ∈ attainable :=
+  fromSum value48 BBP.Sevens.r48 (by norm_num) (by decide)
+
+private theorem member49 : rows 48 ∈ attainable :=
+  fromSum value49 BBP.Sevens.r49 (by norm_num) (by decide)
+
+private theorem member50 : rows 49 ∈ attainable :=
+  fromSum value50 BBP.Sevens.r50 (by norm_num) (by decide)
+
+private theorem member51 : rows 50 ∈ attainable :=
+  fromSum value51 BBP.Sevens.r51 (by norm_num) (by decide)
+
+private theorem member52 : rows 51 ∈ attainable :=
+  fromSum value52 BBP.Sevens.r52 (by norm_num) (by decide)
+
+private theorem member53 : rows 52 ∈ attainable :=
+  fromSum value53 BBP.Sevens.r53 (by norm_num) (by decide)
+
+private theorem member54 : rows 53 ∈ attainable :=
+  fromSum value54 BBP.Sevens.r54 (by norm_num) (by decide)
+
+private theorem member55 : rows 54 ∈ attainable :=
+  fromSum value55 BBP.Trace.r55 (by norm_num) (by decide)
+
+private theorem member56 : rows 55 ∈ attainable :=
+  fromSum value56 BBP.Trace.r56 (by norm_num) (by decide)
+
+private theorem member57 : rows 56 ∈ attainable :=
+  fromSum value57 BBP.Trace.r57 (by norm_num) (by decide)
+
+private theorem member58 : rows 57 ∈ attainable :=
+  fromSum value58 BBP.Trace.r58 (by norm_num) (by decide)
+
+private theorem member59 : rows 58 ∈ attainable :=
+  fromSum value59 BBP.Sevens.r59 (by norm_num) (by decide)
+
+private theorem member60 : rows 59 ∈ attainable :=
+  fromSum value60 BBP.Sevens.r60 (by norm_num) (by decide)
+
+private theorem member61 : rows 60 ∈ attainable :=
+  fromSum value61 BBP.Sevens.r61 (by norm_num) (by decide)
+
+private theorem member62 : rows 61 ∈ attainable :=
+  fromSum value62 BBP.Sevens.r62 (by norm_num) (by decide)
+
+private theorem member63 : rows 62 ∈ attainable :=
+  fromSum value63 BBP.Sevens.r63 (by norm_num) (by decide)
+
+private theorem member64 : rows 63 ∈ attainable :=
+  fromSum value64 BBP.Sevens.r64 (by norm_num) (by decide)
+
+private theorem member65 : rows 64 ∈ attainable :=
+  fromSum value65 BBP.Sevens.r65 (by norm_num) (by decide)
+
+private theorem member66 : rows 65 ∈ attainable :=
+  fromSum value66 BBP.Sevens.r66 (by norm_num) (by decide)
+
+private theorem member67 : rows 66 ∈ attainable :=
+  fromSum value67 BBP.Sevens.r67 (by norm_num) (by decide)
+
+private theorem member68 : rows 67 ∈ attainable :=
+  fromSum value68 BBP.Sevens.r68 (by norm_num) (by decide)
+
+private theorem member69 : rows 68 ∈ attainable :=
+  fromSum value69 BBP.Sevens.r69 (by norm_num) (by decide)
+
+private theorem member70 : rows 69 ∈ attainable :=
+  fromSum value70 BBP.Sevens.r70 (by norm_num) (by decide)
+
+private theorem member71 : rows 70 ∈ attainable :=
+  fromSum value71 BBP.Sevens.r71 (by norm_num) (by decide)
+
+private theorem member72 : rows 71 ∈ attainable :=
+  fromSum value72 BBP.Sevens.r72 (by norm_num) (by decide)
+
+private theorem member73 : rows 72 ∈ attainable :=
+  fromSum value73 BBP.Sevens.r73 (by norm_num) (by decide)
+
+private theorem member74 : rows 73 ∈ attainable :=
+  fromSum value74 BBP.Sevens.r74 (by norm_num) (by decide)
+
+private theorem member75 : rows 74 ∈ attainable :=
+  fromSum value75 BBP.Sevens.r75 (by norm_num) (by decide)
+
+private theorem member76 : rows 75 ∈ attainable :=
+  fromSum value76 BBP.Sevens.r76 (by norm_num) (by decide)
+
+private theorem member77 : rows 76 ∈ attainable :=
+  fromSum value77 BBP.Sevens.r77 (by norm_num) (by decide)
+
+private theorem member78 : rows 77 ∈ attainable :=
+  fromSum value78 BBP.Sevens.r78 (by norm_num) (by decide)
+
+private theorem member79 : rows 78 ∈ attainable :=
+  fromSum value79 BBP.Sevens.r79 (by norm_num) (by decide)
+
+private theorem member80 : rows 79 ∈ attainable :=
+  fromSum value80 BBP.Sevens.r80 (by norm_num) (by decide)
+
+private theorem member81 : rows 80 ∈ attainable :=
+  fromSum value81 BBP.Sevens.r81 (by norm_num) (by decide)
+
+private theorem member82 : rows 81 ∈ attainable :=
+  fromSum value82 BBP.Sevens.r82 (by norm_num) (by decide)
+
+private theorem member83 : rows 82 ∈ attainable :=
+  fromSum value83 BBP.Sevens.r83 (by norm_num) (by decide)
+
+private theorem member84 : rows 83 ∈ attainable :=
+  fromSum value84 BBP.Sevens.r84 (by norm_num) (by decide)
+
+private theorem member85 : rows 84 ∈ attainable :=
+  fromSum value85 BBP.Sevens.r85 (by norm_num) (by decide)
+
+private theorem member86 : rows 85 ∈ attainable :=
+  fromSum value86 BBP.Sevens.r86 (by norm_num) (by decide)
+
+private theorem member87 : rows 86 ∈ attainable :=
+  fromSum value87 BBP.Sevens.r87 (by norm_num) (by decide)
+
+private theorem member88 : rows 87 ∈ attainable :=
+  fromSum value88 BBP.Sevens.r88 (by norm_num) (by decide)
+
+private theorem member89 : rows 88 ∈ attainable :=
+  fromSum value89 BBP.Sevens.r89 (by norm_num) (by decide)
+
+private theorem member90 : rows 89 ∈ attainable :=
+  fromSum value90 BBP.Sevens.r90 (by norm_num) (by decide)
+
+private theorem member91 : rows 90 ∈ attainable :=
+  fromSum value91 BBP.Sevens.r91 (by norm_num) (by decide)
+
+private theorem member92 : rows 91 ∈ attainable :=
+  fromSum value92 BBP.Sevens.r92 (by norm_num) (by decide)
+
+
+/-- All 92 principal rows have admissible single-block representatives. -/
+theorem attainable92 (i : Fin 92) : rows i ∈ attainable := by
+  fin_cases i
+  · exact member1
+  · exact member2
+  · exact member3
+  · exact member4
+  · exact member5
+  · exact member6
+  · exact member7
+  · exact member8
+  · exact member9
+  · exact member10
+  · exact member11
+  · exact member12
+  · exact member13
+  · exact member14
+  · exact member15
+  · exact member16
+  · exact member17
+  · exact member18
+  · exact member19
+  · exact member20
+  · exact member21
+  · exact member22
+  · exact member23
+  · exact member24
+  · exact member25
+  · exact member26
+  · exact member27
+  · exact member28
+  · exact member29
+  · exact member30
+  · exact member31
+  · exact member32
+  · exact member33
+  · exact member34
+  · exact member35
+  · exact member36
+  · exact member37
+  · exact member38
+  · exact member39
+  · exact member40
+  · exact member41
+  · exact member42
+  · exact member43
+  · exact member44
+  · exact member45
+  · exact member46
+  · exact member47
+  · exact member48
+  · exact member49
+  · exact member50
+  · exact member51
+  · exact member52
+  · exact member53
+  · exact member54
+  · exact member55
+  · exact member56
+  · exact member57
+  · exact member58
+  · exact member59
+  · exact member60
+  · exact member61
+  · exact member62
+  · exact member63
+  · exact member64
+  · exact member65
+  · exact member66
+  · exact member67
+  · exact member68
+  · exact member69
+  · exact member70
+  · exact member71
+  · exact member72
+  · exact member73
+  · exact member74
+  · exact member75
+  · exact member76
+  · exact member77
+  · exact member78
+  · exact member79
+  · exact member80
+  · exact member81
+  · exact member82
+  · exact member83
+  · exact member84
+  · exact member85
+  · exact member86
+  · exact member87
+  · exact member88
+  · exact member89
+  · exact member90
+  · exact member91
+  · exact member92
+
+/-- The entire principal span is contained in the global multiplier space. -/
+theorem span_le_global92 :
+    Submodule.span ℚ (Set.range rows) ≤ globalSpace := by
+  apply Submodule.span_mono
+  rintro x ⟨i, rfl⟩
+  exact attainable92 i
+
+/-- Joint formulation of the evaluation and independence results. -/
+theorem principal92 :
+    (∀ i, rows i ∈ attainable) ∧ LinearIndependent ℚ rows :=
+  ⟨attainable92, independent92⟩
+
+end BBP.Full
+
+namespace BBP.Dimension
+open BBP.Full Module
+
+/-- An explicit 92-dimensional subspace, in the notation of lower_five. -/
+theorem lower_92 :
+    Submodule.span ℚ (Set.range rows) ≤ globalSpace ∧
+      finrank ℚ ↥(Submodule.span ℚ (Set.range rows)) = 92 :=
+  ⟨span_le_global92, rank92⟩
+
+/-- The cardinal dimension of V is at least 92, even if V is infinite dimensional. -/
+theorem rank_global_ge_92 : 92 ≤ Module.rank ℚ ↥globalSpace := by
+  have := Module.Finite.span_of_finite ℚ (Set.finite_range rows)
+  have h := Submodule.rank_mono lower_92.1
+  rw [← Module.finrank_eq_rank, lower_92.2] at h
+  simpa using h
+
+/-- A natural-number form, conditional only on finite dimensionality. -/
+theorem finrank_global_ge_92 (hV : FiniteDimensional ℚ ↥globalSpace) :
+    92 ≤ finrank ℚ ↥globalSpace := by
+  exact lower_92.2 ▸ Submodule.finrank_mono lower_92.1
+
+#print axioms BBP.Full.independent92
+#print axioms BBP.Full.algebraic92
+#print axioms BBP.Full.attainable92
+#print axioms BBP.Full.principal92
+#print axioms BBP.Full.span_le_global92
+#print axioms BBP.Dimension.lower_92
+#print axioms BBP.Dimension.rank_global_ge_92
+#print axioms BBP.Dimension.finrank_global_ge_92
+
+end BBP.Dimension
+end
+

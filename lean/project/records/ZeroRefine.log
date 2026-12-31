@@ -1,0 +1,7 @@
+ZeroRefine.lean:84:132: warning: Unused tactic linter: `skip` does not change the goal.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+'BBP.Prime13.Small.listed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Prime13.Small.zero_refined_cover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.LogGrid.include_support' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.LogGrid.allowed' depends on axioms: [propext, Quot.sound]

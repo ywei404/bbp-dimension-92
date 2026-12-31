@@ -1,0 +1,3 @@
+'BBP.Forced.of_rat' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Forced.positive_of_numerator' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Forced.pullback_root' depends on axioms: [propext, Classical.choice, Quot.sound]

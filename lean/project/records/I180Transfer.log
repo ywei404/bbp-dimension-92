@@ -1,0 +1,3 @@
+'BBP.I180.er_cast' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.I180.transferT' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.I180.transferG' depends on axioms: [propext, Classical.choice, Quot.sound]

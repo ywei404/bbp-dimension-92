@@ -1,0 +1,125 @@
+BBP v13r3 review after Lemmas 10 and 16, 30 December 2026
+
+Baseline offline audit (selected output)
+PASS  Release digests, manuscript and 51 supplement files.
+PASS  272 recorded module builds and three kernel replay receipts.
+PASS  six rational coordinates and three imaginary cancellations per sum
+PASS  Section 18.3, M = 180
+PASS  104 degree-one and 10 degree-two arrays, 46594 positions and 34 weighted pairs.
+PASS  842 SHA-256 digests, 272 Lean modules, 2894 axiom reports (52 for the interval extension).
+All selected checks passed.
+PASS  Selected offline checks complete. Use --full to rerun Lean.
+
+Baseline cache integrity
+PASS  All 272 expanded sources and 272 compiled objects match evidence/receipts.json.
+
+First supplemental compilation
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Checked 272 source digests. Reusing the supplied object cache.
+[1/9] LocalChain
+PASS  LocalChain  3 reports  8.59 s
+[2/9] GridEstimate
+PASS  GridEstimate  8 reports  8.91 s
+[3/9] Frobenius
+PASS  Frobenius  6 reports  8.88 s
+[4/9] LocalTable
+PASS  LocalTable  74 reports  31.3 s
+[5/9] LogIntegrals
+PASS  LogIntegrals  6 reports  12.0 s
+[6/9] PeriodLinks
+PASS  PeriodLinks  4 reports  9.12 s
+[7/9] OrbitWitnesses
+PASS  OrbitWitnesses  6 reports  9.64 s
+[8/9] CharacterLift
+PASS  CharacterLift  4 reports  9.25 s
+[9/9] PaperBridges
+PASS  PaperBridges  0 reports  9.05 s
+PASS  8 modules, combined import and 111 axiom reports.
+
+Manuscript checks
+PASS  438 unique labels and 745 uses
+PASS  241 unique anchors and 661 uses
+PASS  26 unique citations and 43 uses
+PASS  38 numbered statements and 266 expanded locators in 68 modules
+PASS  Five related topics, bringing the total to 287 locators in 77 modules
+PASS  120 rows, 46,633 coefficient positions, mixed blocks, 6 pairs and 34 signed triples
+PASS  120 decimal residuals below 1e-90 at 160-digit working precision
+PASS  14 orbit polynomials, 12 local vectors and 24 exact projection values
+PASS  11,768,604 positive-row entries and all reduced polynomial identities
+PASS  292 paper grids, 525 distinct Lean keys, 526 certificates, 13,527 compatible signs
+PASS  486 cases, 483 common certificates, two analytic cases, one sharper endpoint bound
+PASS  Data checks complete. Review judgments and Lean runs are separate.
+
+PDF checks
+PASS  Appendix B with 4,284 signed pairs
+All 104 Section cells match the printed derivation headings, including the six coda links.
+PDF row links verified at row level. Body 313, appendix notes 15, A/B links 208, total internal links 1592.
+All 107 references to the 15 referenced L and D formulas point to their definitions.
+Appendix C PDF: all ten index rows, 186 signed pairs, 20 reciprocal links and ten section targets verified.
+PASS  All 38 heading locations
+PASS  Six L vectors and their text fields on page 67
+
+Independent proof check and kernel replay
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Checked 272 source hashes. Reusing supplied baseline objects.
+PASS  CatalogueAudit export
+PASS  DegreeAudit export
+PASS  LocalChain with 3 reports
+PASS  GridEstimate with 8 reports
+PASS  Frobenius with 6 reports
+PASS  LocalTable with 74 reports
+PASS  LogIntegrals with 6 reports
+PASS  PeriodLinks with 4 reports
+PASS  OrbitWitnesses with 6 reports
+PASS  CharacterLift with 4 reports
+PASS  PaperBridges with 0 reports
+PASS  CanonicalGridCheck with 2 reports
+PASS LocalChain 23
+PASS GridEstimate 37
+PASS Frobenius 30
+PASS LocalTable 299
+PASS LogIntegrals 85
+PASS PeriodLinks 6
+PASS OrbitWitnesses 18
+PASS CharacterLift 18
+PASS PaperBridges 0
+PASS CanonicalGridCheck 14
+Kernel replay passed for 10 modules and 530 constant entries.
+PASS recovered 113 theorems
+
+Baseline ReplayFinal (archived output matched)
+Kernel replay passed for 55 modules and 2607 constant entries.
+
+Baseline Replay (archived output matched)
+Kernel replay passed for 37 modules and 1257 constant entries.
+
+Baseline Replay180 (archived output matched)
+Kernel replay passed for 15 modules and 190 constant entries.
+PASS independent interval proof
+
+Repeat supplemental compilation
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Checked 272 source digests. Reusing the supplied object cache.
+[1/9] LocalChain
+PASS  LocalChain  3 reports  8.67 s
+[2/9] GridEstimate
+PASS  GridEstimate  8 reports  9.25 s
+[3/9] Frobenius
+PASS  Frobenius  6 reports  10.08 s
+[4/9] LocalTable
+PASS  LocalTable  74 reports  32.08 s
+[5/9] LogIntegrals
+PASS  LogIntegrals  6 reports  10.88 s
+[6/9] PeriodLinks
+PASS  PeriodLinks  4 reports  8.05 s
+[7/9] OrbitWitnesses
+PASS  OrbitWitnesses  6 reports  8.73 s
+[8/9] CharacterLift
+PASS  CharacterLift  4 reports  8.84 s
+[9/9] PaperBridges
+PASS  PaperBridges  0 reports  8.22 s
+PASS  8 modules, combined import and 111 axiom reports.
+PASS  The nine module logs are byte-for-byte identical to the first run.
+
+Archived supplement receipt check
+PASS  8 modules, combined import and 111 axiom reports.

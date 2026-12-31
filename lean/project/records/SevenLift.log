@@ -1,0 +1,3 @@
+'BBP.Seven.Carried.lift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Seven.rational_sufficiency' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Seven.cubic_sufficiency' depends on axioms: [propext, Classical.choice, Quot.sound]

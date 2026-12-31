@@ -1,0 +1,7 @@
+# Third-party source
+
+The Baker theorem and its supporting lemmas are adapted from Michail Karatarakis, copyright 2026, in the [Baker directory at commit 1d51891b5be7ceeca95b4583cad39e0681c5e453](https://github.com/mkaratarakis/mathlib4/tree/1d51891b5be7ceeca95b4583cad39e0681c5e453/Mathlib/NumberTheory/Transcendental/Baker). The original files are released under the Apache License, Version 2.0. The license text is included as `LICENSE-Baker.txt`. The original authorship notices are retained in `BakerProof.lean` and the expanded file.
+
+The adaptation concatenates the eighteen modules used through `Transcendental.baker`, in dependency order. Original module boundaries are marked. The imports are consolidated, the module sections are adjusted, the heartbeat budget for this part is raised and then restored, and the excerpt ends after the requested theorem. The code updates exponential and norm lemma names, handles two reversed equality orientations, and adapts polynomial coefficient projections and simplification to Lean 4.37.1. The selected upstream source filenames and their SHA-256 values as obtained are listed in `records/BakerSources.json`. The BBP specialization is in `BakerBridge.lean`.
+
+This is a reuse of the cited formalization. The independent mathematical contribution of this supplement concerns the BBP problem. A public distribution should retain these acknowledgments and the accompanying license. No project-wide license is granted here.

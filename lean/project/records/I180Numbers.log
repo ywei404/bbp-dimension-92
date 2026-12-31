@@ -1,0 +1,6 @@
+'BBP.I180.g0_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.I180.g1_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.I180.g2_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.I180.t0_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.I180.t1_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.I180.t2_eq' depends on axioms: [propext, Classical.choice, Quot.sound]

@@ -1,0 +1,4 @@
+'BBP.Forced.shift_basis' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Forced.eval_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Forced.exhaustive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Forced.three_complete' depends on axioms: [propext, Classical.choice, Quot.sound]

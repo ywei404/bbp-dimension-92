@@ -1,0 +1,3 @@
+'BBP.Abel.first_moment' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Abel.real_moment' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Abel.exp_moment' depends on axioms: [propext, Classical.choice, Quot.sound]

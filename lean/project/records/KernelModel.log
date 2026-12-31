@@ -1,0 +1,1 @@
+'BBP.SmallKernel.dim_via_model' depends on axioms: [propext, Classical.choice, Quot.sound]

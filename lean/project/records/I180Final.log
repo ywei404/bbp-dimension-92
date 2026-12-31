@@ -1,0 +1,5 @@
+'BBP.I180.branch_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.I180.orbit_lattice' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.I180.three_intervals' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.I180.selected_values' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.I180.cubic_difference' depends on axioms: [propext, Classical.choice, Quot.sound]

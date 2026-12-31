@@ -1,0 +1,2197 @@
+-- SheetNextLocal.lean
+/-!
+# Reduction of the rational coefficients at a prime
+
+We work in the subring of rationals whose reduced denominator is
+prime to q.  The test for an arbitrary presentation uses an exact
+cross product, so reduction never divides by a multiple of q.
+-/
+noncomputable section
+namespace BBP.Upper.QReduction
+set_option maxHeartbeats 2600000
+set_option maxRecDepth 8192
+variable {q : ℕ} [Fact (Nat.Prime q)]
+
+def value (q : ℕ) [Fact (Nat.Prime q)] (x : ℚ) : ZMod q :=
+  (x.num:ZMod q) / (x.den:ZMod q)
+
+theorem frac (x : ℚ) : x * (x.den:ℚ) = x.num :=
+  ((div_eq_iff (by exact_mod_cast x.den_ne_zero : (x.den:ℚ) ≠ 0)).mp
+    (Rat.num_div_den x)).symm
+
+theorem presentation {x : ℚ} {a : ℤ} {b : ℕ} (hb : (b:ZMod q) ≠ 0)
+    (he : x*b = a) :
+    (x.den:ZMod q) ≠ 0 ∧ value q x = (a:ZMod q) / b := by
+  have eq : x.num * (b:ℤ) = a * (x.den:ℤ) := by
+    have h : (x.num:ℚ) * (b:ℚ) = (a:ℚ) * (x.den:ℚ) := by
+      rw [← frac x,← he,mul_right_comm]
+    exact_mod_cast h
+  have hn : (x.den:ZMod q) ≠ 0 := by
+    intro h
+    have hp : Nat.Prime q := Fact.out
+    have hd := (ZMod.natCast_eq_zero_iff _ _).mp h
+    have ha := congrArg Int.natAbs eq
+    simp only [Int.natAbs_mul,Int.natAbs_natCast] at ha
+    have hd' : q ∣ x.num.natAbs * b := by
+      rw [ha]
+      exact dvd_mul_of_dvd_right hd _
+    have hu := (hp.dvd_mul.mp hd').resolve_right (mt (ZMod.natCast_eq_zero_iff _ _).mpr hb)
+    have bad := Nat.dvd_gcd hu hd
+    rw [x.reduced.gcd_eq_one] at bad
+    exact hp.not_dvd_one bad
+  refine ⟨hn, (div_eq_div_iff hn hb).mpr ?_⟩
+  simpa only [Int.cast_mul,Int.cast_natCast] using congrArg (fun z : ℤ => (z:ZMod q)) eq
+
+theorem add_value {x y : ℚ} (hx : (x.den:ZMod q) ≠ 0) (hy : (y.den:ZMod q) ≠ 0) :
+    ((x+y).den:ZMod q) ≠ 0 ∧ value q (x+y) = value q x + value q y := by
+  have h := presentation (x := x+y) (q := q)
+    (a := x.num * (y.den:ℤ) + y.num * (x.den:ℤ)) (b := x.den*y.den)
+    (by rw [Nat.cast_mul]; exact mul_ne_zero hx hy) (by
+      push_cast
+      rw [← frac x, ← frac y]
+      ring)
+  refine ⟨h.1,?_⟩
+  rw [h.2]
+  unfold value
+  push_cast
+  rw [div_add_div _ _ hx hy]
+  ring
+
+theorem mul_value {x y : ℚ} (hx : (x.den:ZMod q) ≠ 0) (hy : (y.den:ZMod q) ≠ 0) :
+    ((x*y).den:ZMod q) ≠ 0 ∧ value q (x*y) = value q x * value q y := by
+  have h := presentation (x := x*y) (q := q)
+    (a := x.num*y.num) (b := x.den*y.den) (by rw [Nat.cast_mul]; exact mul_ne_zero hx hy)
+    (by push_cast; rw [← frac x,← frac y]; ring)
+  refine ⟨h.1,?_⟩
+  rw [h.2,Int.cast_mul,Nat.cast_mul]
+  unfold value
+  rw [div_mul_div_comm]
+
+def localRing (q : ℕ) [Fact (Nat.Prime q)] : Subring ℚ where
+  carrier := {x | (x.den : ZMod q) ≠ 0}
+  zero_mem' := by simp
+  one_mem' := by simp
+  add_mem' := fun hx hy => (add_value hx hy).1
+  mul_mem' := fun hx hy => (mul_value hx hy).1
+  neg_mem' := by
+    intro x hx
+    change ((-x).den:ZMod q) ≠ 0
+    exact (presentation (x := -x) (a := -x.num) (q := q) (b := x.den) hx
+      (by rw [neg_mul,frac,Int.cast_neg])).1
+
+def res (q : ℕ) [Fact (Nat.Prime q)] : localRing q →+* ZMod q where
+  toFun x := value q x.val
+  map_zero' := by change value q 0 = 0; simp [value]
+  map_one' := by change value q 1 = 1; simp [value]
+  map_add' x y := (add_value (x := x.val) (y := y.val) (q := q) x.property y.property).2
+  map_mul' x y := (mul_value (x := x.val) (y := y.val) (q := q) x.property y.property).2
+
+theorem res_apply (x : localRing q) :
+    res q x = (x.val.num:ZMod q) / (x.val.den:ZMod q) := rfl
+
+theorem den_nonzero (x : localRing q) : (x.val.den:ZMod q) ≠ 0 := x.property
+
+theorem lift_fraction (a : ℤ) (b : ℕ) (hb : (b:ZMod q) ≠ 0) :
+    ∃ x : localRing q, (localRing q).subtype x = (a:ℚ) / b ∧
+      res q x = (a:ZMod q) / b := by
+  have hn : b ≠ 0 := by intro h; rw [h,Nat.cast_zero] at hb; exact hb rfl
+  have hp := presentation (x := (a:ℚ)/b) (a := a) hb
+    (div_mul_cancel₀ _ (by exact_mod_cast hn))
+  exact ⟨⟨_,hp.1⟩,rfl,hp.2⟩
+
+#print axioms presentation
+#print axioms res
+#print axioms lift_fraction
+end BBP.Upper.QReduction
+end
+
+-- SheetNextQuot.lean
+/-!
+# A monic quotient over the local coefficient ring
+
+Let the integral support polynomial A have leading coefficient a.
+If the prime avoids a and V, division by the monic polynomial A/a
+works over the local ring.  This proves integrality and a defining
+identity for the reduction of a Q, even for the nonmonic supports.
+-/
+noncomputable section
+namespace BBP.Upper.QReduction
+open Polynomial
+set_option maxHeartbeats 3800000
+set_option maxRecDepth 8192
+
+theorem descent {R : Type*} [CommRing R] [IsDomain R]
+    (j : R →+* ℚ) (hj : Function.Injective j)
+    (A B : R[X]) (ha : A.Monic) (P : ℚ[X]) (he : B.map j = A.map j * P) :
+    ∃ W : R[X], W.map j = P ∧ A * W = B := by
+  let L := B %ₘ A
+  let W := B /ₘ A
+  have hsum : L + A*W = B := modByMonic_add_div B A
+  have zL : L = 0 := by
+    by_contra hL
+    have hlt : L.degree < A.degree := degree_modByMonic_lt B ha
+    rw [degree_eq_natDegree hL,degree_eq_natDegree ha.ne_zero] at hlt
+    have hdeg : L.natDegree < A.natDegree := by exact_mod_cast hlt
+    have hmap : L.map j = A.map j * (P - W.map j) := by
+      rw [mul_sub,← he,← hsum,Polynomial.map_add,Polynomial.map_mul,add_sub_cancel_right]
+    have hL' : L.map j ≠ 0 := by
+      intro h
+      apply hL
+      ext n
+      apply hj
+      rw [← Polynomial.coeff_map,← Polynomial.coeff_map,h,Polynomial.map_zero]
+    have hdiv : A.map j ∣ L.map j := ⟨_,hmap⟩
+    have hle := natDegree_le_of_dvd hdiv hL'
+    have hl : A.natDegree ≤ (A.map j).natDegree := by
+      apply le_natDegree_of_ne_zero
+      rw [Polynomial.coeff_map]
+      change j A.leadingCoeff ≠ 0
+      rw [show A.leadingCoeff = 1 from ha,_root_.map_one]
+      exact one_ne_zero
+    exact hdeg.not_ge ((hl.trans hle).trans natDegree_map_le)
+  rw [zL,zero_add] at hsum
+  refine ⟨W,?_,hsum⟩
+  apply mul_left_cancel₀ (ha.map j).ne_zero
+  rw [← Polynomial.map_mul,hsum,he]
+
+variable {q U V E : ℕ} [Fact (Nat.Prime q)]
+
+theorem lift_inverse (a : ℤ) (ha : (a:ZMod q) ≠ 0) :
+    ∃ t : localRing q, (localRing q).subtype t * (a:ℚ) = 1 ∧ res q t * (a:ZMod q) = 1 := by
+  let b := (a^2).toNat
+  have hb : (b:ℤ) = a^2 := Int.toNat_of_nonneg (sq_nonneg a)
+  have hm : (b:ZMod q) = (a:ZMod q)^2 := by
+    rw [← Int.cast_natCast,hb,Int.cast_pow]
+  have hq : (b:ℚ) = (a:ℚ)^2 := by
+    rw [← Int.cast_natCast,hb,Int.cast_pow]
+  have ha₀ : a ≠ 0 := by intro e; rw [e,Int.cast_zero] at ha; exact ha rfl
+  have ha₁ : (a:ℚ) ≠ 0 := by exact_mod_cast ha₀
+  obtain ⟨t,ht,ht'⟩ := lift_fraction (q := q) a b (by rw [hm]; exact pow_ne_zero _ ha)
+  refine ⟨t,?_,?_⟩
+  · rw [ht,hq,div_mul_eq_mul_div,← sq,div_self (pow_ne_zero _ ha₁)]
+  · rw [ht',hm,div_mul_eq_mul_div,← sq,div_self (pow_ne_zero _ ha)]
+
+theorem integral_complement (A : ℤ[X]) (ha : (A.leadingCoeff:ZMod q) ≠ 0)
+    (hv : (V:ZMod q) ≠ 0) (Q : ℚ[X])
+    (hQ : X^(2*E) - C (((U:ℚ)/V)^E) = A.map (algebraMap ℤ ℚ) * Q) :
+    ∃ W : (localRing q)[X],
+      W.map (localRing q).subtype = C (A.leadingCoeff:ℚ) * Q ∧
+      A.map (algebraMap ℤ (ZMod q)) * W.map (res q) =
+        C (A.leadingCoeff:ZMod q) * (X^(2*E) - C (((U:ZMod q)/V)^E)) := by
+  let j := (localRing q).subtype
+  have hj : Function.Injective j := fun _ _ h => Subtype.ext h
+  obtain ⟨t,ht,ht'⟩ := lift_inverse A.leadingCoeff ha
+  obtain ⟨u,hu,hu'⟩ := lift_fraction (U:ℤ) V hv
+  rw [Int.cast_natCast] at hu hu'
+  let I := algebraMap ℤ (localRing q)
+  let F := C t * A.map I
+  let H : (localRing q)[X] := X^(2*E) - C (u^E)
+  have me {K : Type} [CommRing K] (f : localRing q →+* K) :
+      (A.map I).map f = A.map (algebraMap ℤ K) := by
+    rw [Polynomial.map_map]
+    have h : f.comp I = algebraMap ℤ K := by
+      apply RingHom.ext
+      intro n
+      change f (n:localRing q) = (n:K)
+      rw [_root_.map_intCast]
+    rw [h]
+  have hm : F.Monic := by
+    change F.leadingCoeff = 1
+    apply hj
+    rw [← leadingCoeff_map_of_injective hj]
+    unfold F
+    rw [Polynomial.map_mul,Polynomial.map_C,me j,leadingCoeff_mul,leadingCoeff_C,
+      leadingCoeff_map_of_injective (FaithfulSMul.algebraMap_injective ℤ ℚ),_root_.map_one]
+    exact ht
+  have he : H.map j = F.map j * (C (A.leadingCoeff:ℚ) * Q) := by
+    change j t * (A.leadingCoeff:ℚ) = 1 at ht
+    change j u = (U:ℚ)/V at hu
+    unfold H F
+    rw [Polynomial.map_sub,Polynomial.map_pow,Polynomial.map_X,Polynomial.map_C,
+      _root_.map_pow,hu,hQ,Polynomial.map_mul,Polynomial.map_C,me j,
+      mul_mul_mul_comm,← _root_.map_mul,ht,_root_.map_one,one_mul]
+  obtain ⟨W,hW,hW'⟩ := descent j hj F H hm _ he
+  refine ⟨W,hW,?_⟩
+  have hw := congrArg (fun B : (localRing q)[X] => B.map (res q)) hW'
+  change (F * W).map (res q) = H.map (res q) at hw
+  unfold F H at hw
+  rw [Polynomial.map_mul,Polynomial.map_mul,Polynomial.map_C,me (res q),
+    Polynomial.map_sub,Polynomial.map_pow,Polynomial.map_X,Polynomial.map_C,
+    _root_.map_pow,hu'] at hw
+  rw [← hw,← mul_assoc,← mul_assoc,← _root_.map_mul,mul_comm _ (res q t),ht',
+    _root_.map_one,one_mul]
+
+#print axioms descent
+#print axioms lift_inverse
+#print axioms integral_complement
+end BBP.Upper.QReduction
+end
+
+-- SieveOrbit.lean
+/-! # Descent of the endpoint support
+
+An order n may be obstructed by a prime in the primitive part of its
+orbit norm. The valuation bound is valid when no larger active multiple
+of n has order divisible by that prime. Starting at order 84 and working
+downwards lets us use the proposed support in this condition.
+-/
+noncomputable section
+namespace BBP.Prime13.Small.Orbit
+open BBP.Plane GenLocal ActiveFibre Polynomial
+set_option maxHeartbeats 6000000
+set_option maxRecDepth 65536
+
+abbrev Label := ℕ × ZL
+
+structure Pair where
+  n : ℕ
+  a : ZL
+  b : ZL
+  l : List ℕ
+  r : List ℕ
+
+def Pair.valid (U V : ℕ) (w : Pair) : Bool :=
+  Arith.check U V w.n w.a w.b w.l w.r &&
+    (if w.b = [1] then
+       decide (¬ allowSplit U V w.n) && Arith.short w.a (2*w.n.totient)
+     else Arith.short w.a w.n.totient && Arith.short w.b w.n.totient)
+
+def passes (h n : ℕ) (S : List Label) (a : ZL) : Bool :=
+  if (n,a) ∈ S then true else
+    decide (2 ≤ n ∧ ¬ primPart n a.sum.natAbs ∣ h) &&
+    S.all (fun w => decide (n < w.1 → n ∣ w.1 → (primPart n a.sum.natAbs).Coprime (2*w.1)))
+
+def handles (h n : ℕ) (S : List Label) (w : Pair) : Bool :=
+  decide (w.n = n) && (passes h n S w.a && (decide (w.b = [1]) || passes h n S w.b))
+
+def scope (h E : ℕ) (S : List Label) (lib : List Pair) : Bool :=
+  (List.range 84).all (fun i => if i+1 ∣ E then lib.any (handles h (i+1) S) else true)
+
+variable {U V n E : ℕ} {β α : ℂ} {w : Pair} {S : List Label} {lib : List Pair}
+
+theorem Pair.identify (hl : Listed U V) (hv : 0 < V) (hu : V < U) (hn : 0 < n)
+    (hz : IsPrimitiveRoot (β^2/((U:ℂ)/V)) n) (F : OrbitFactor β)
+    (hcheck : Pair.valid U V w = true) (he : w.n = n)
+    {h : ℕ} (ha : passes h n S w.a = true) (hb : (decide (w.b = [1]) || passes h n S w.b) = true) :
+    ∃ a : ZL, passes h n S a = true ∧ F.T = a.sum.natAbs ∧ aeval β (pol ℤ a) = 0 := by
+  rw [Pair.valid,he,Bool.and_eq_true] at hcheck
+  obtain ⟨hc,hs⟩ := hcheck
+  obtain ⟨hp,hβ⟩ := orbit_param hv hu hn hz
+  have hd := (F.conjugate_count hβ hp hz hn (hv.trans hu)).trans (Arith.count_degree hβ F)
+  by_cases heq : w.b = [1]
+  · rw [ite_eq_left heq,Bool.and_eq_true,decide_eq_true_eq] at hs
+    rw [heq] at hc
+    have flip := opposite hl hv hu hn hz hs.1
+    have hr := (Arith.root_of_check hv hu hz hc).resolve_right (by simp [pol])
+    exact ⟨w.a,ha,Arith.full_checked hv hu hn hz F flip hc hs.2,hr⟩
+  rw [ite_eq_right heq,Bool.and_eq_true] at hs
+  rw [Bool.or_eq_true] at hb
+  have hb' : passes h n S w.b = true := hb.resolve_left
+    (fun he' => heq (of_decide_eq_true he'))
+  rcases Arith.root_of_check hv hu hz hc with hr|hr
+  · exact ⟨w.a,ha,Arith.exact_of_short F hs.1 hd hr,hr⟩
+  exact ⟨w.b,hb',Arith.exact_of_short F hs.2 hd hr,hr⟩
+
+theorem local_divisor (s : Slice U V) (hα : s.Active α) (hn : 2 ≤ n)
+    (hz : IsPrimitiveRoot (phase U V s.h α) n) (F : OrbitFactor ((α^s.h)⁻¹))
+    (hfree : ∀ x m, s.Active x → 0 < m → IsPrimitiveRoot (phase U V s.h x) m →
+      n < m → n ∣ m → (primPart n F.T).Coprime (2*m)) :
+    primPart n F.T ∣ s.h := by
+  have hp := (orbit_param s.hv s.hu (by omega : 0 < n) hz).1
+  have hQ := F.orderQuotients (s.hv.trans s.hu) hp hz
+  have ht := norm_pos s.hu hn hQ
+  have hpart := part_pos n ht
+  apply strip_dvd hpart s.hh
+  intro q hq hd
+  have hmax (x : ℂ) (m : ℕ) (hx : s.Active x) (hm : 0 < m)
+      (hmz : IsPrimitiveRoot (phase U V s.h x) m) (hdm : n ∣ m) : ¬ q ∣ 2*m := by
+    intro he
+    have hle := Nat.le_of_dvd hm hdm
+    rcases hle.eq_or_lt with heq|hlt
+    · have hbig := prime_gt_order s.hu s.hc hn hQ hq hd
+      rcases hq.dvd_mul.mp he with h2|hm'
+      · have := Nat.le_of_dvd (by decide : 0 < 2) h2
+        omega
+      have := Nat.le_of_dvd hm hm'
+      omega
+    have h := Nat.dvd_gcd hd he
+    rw [(hfree x m hx hm hmz hlt hdm).gcd_eq_one] at h
+    exact hq.not_dvd_one h
+  have hcap := local_bound s.hh s.hcop s.hv s.hu s.hc (Nat.mul_pos (by decide) s.hm)
+    s.base_gt s.square s.hA s.hy s.hs hα (by omega : 0 < n) hz q hmax F hq
+    (hd.trans (part_dvd n F.T)) (no_small s.hu s.hc hn hQ hq hd)
+  refine le_trans ?_ hcap
+  apply (hq.pow_dvd_iff_le_factorization ht.ne').mp
+  exact ((hq.pow_dvd_iff_le_factorization hpart.ne').mpr le_rfl).trans (part_dvd n F.T)
+
+theorem endpoint (hl : Listed U V) (s : Slice U V) (hc : s.Covers E)
+    (hok : lib.all (Pair.valid U V) = true) (ht : scope s.h E S lib = true)
+    (hα : s.Active α) (hn : 0 < n) (hz : IsPrimitiveRoot (phase U V s.h α) n) :
+    ∃ a : ZL, (n,a) ∈ S ∧ aeval ((α^s.h)⁻¹) (pol ℤ a) = 0 := by
+  have last' := last84 hl s
+  have search (d : ℕ) : ∀ (x : ℂ) (i : ℕ), s.Active x → 0 < i →
+      IsPrimitiveRoot (phase U V s.h x) i → 84-i = d →
+      ∃ a : ZL, (i,a) ∈ S ∧ aeval ((x^s.h)⁻¹) (pol ℤ a) = 0 := by
+    induction d using Nat.strong_induction_on with
+    | ind d ih =>
+      intro x i hx hi hiz he
+      have h84 := last' x i hx hi hiz
+      have hspec := List.all_eq_true.mp ht (i-1) (List.mem_range.mpr (by omega))
+      have hid := hiz.dvd_of_pow_eq_one _ (hc x hx)
+      rw [show i-1+1=i by omega,ite_eq_left hid,List.any_eq_true] at hspec
+      obtain ⟨row,hr,hr'⟩ := hspec
+      rw [handles,Bool.and_eq_true,decide_eq_true_eq,Bool.and_eq_true] at hr'
+      obtain ⟨F⟩ := OrbitFactor.exists_of_algebraic (orbit_param s.hv s.hu hi hiz).2
+      obtain ⟨a,ha,hT,hroot⟩ := Pair.identify hl s.hv s.hu hi hiz F
+        (List.all_eq_true.mp hok _ hr) hr'.1 hr'.2.1 hr'.2.2
+      refine ⟨a,?_,hroot⟩
+      by_contra hno
+      rw [passes,ite_eq_right hno] at ha
+      rw [Bool.and_eq_true,decide_eq_true_eq] at ha
+      apply ha.1.2
+      rw [← hT]
+      apply local_divisor s hx ha.1.1 hiz F
+      intro y m hy hm hmz hlt hdm
+      have hm84 := last' y m hy hm hmz
+      obtain ⟨b,hb,_⟩ := ih (84-m) (by omega) y m hy hm hmz rfl
+      rw [hT]
+      exact of_decide_eq_true (List.all_eq_true.mp ha.2 (m,b) hb) hlt hdm
+  exact search _ α n hα hn hz rfl
+
+def product : List Label → ℤ[X]
+  | [] => 1
+  | b :: l => pol ℤ b.2 * product l
+
+theorem product_zero {a : ZL} (hm : (n,a) ∈ S) (hr : aeval β (pol ℤ a) = 0) :
+    aeval β (product S) = 0 := by
+  induction S with
+  | nil => exact (List.not_mem_nil hm).elim
+  | cons b l ih =>
+    rw [product,_root_.map_mul]
+    rcases List.mem_cons.mp hm with he|he
+    · rw [← he];exact mul_eq_zero_of_left hr _
+    rw [ih he,mul_zero]
+
+theorem endpoint_zero (hl : Listed U V) (s : Slice U V) (hc : s.Covers E)
+    (hok : lib.all (Pair.valid U V) = true) (ht : scope s.h E S lib = true)
+    (hα : s.Active α) : aeval ((α^s.h)⁻¹) (product S) = 0 := by
+  obtain ⟨n,hn,hz⟩ := order_data (s.hv.trans s.hu) s.hv
+    (Nat.mul_pos (by decide) s.hm) s.square hα.1
+  obtain ⟨a,hm,hr⟩ := endpoint hl s hc hok ht hα hn hz
+  exact product_zero hm hr
+
+#print axioms Pair.identify
+#print axioms local_divisor
+#print axioms endpoint
+#print axioms endpoint_zero
+end BBP.Prime13.Small.Orbit
+end
+
+-- SieveLog.lean
+/-!
+# From a normalised logarithmic value back to a rational slice
+
+For a nonzero algebraic multiple of π, the coefficient vector of
+the logarithmic grid itself gives a slice supported on residue one.
+The original block need not be chosen, and the case of a zero
+logarithmic value can be handled separately by the zero vector.
+-/
+noncomputable section
+namespace BBP.Upper.Endpoint
+open BBP.Prime13 BBP.Prime13.Rank BBP.Prime13.Small.Orbit
+open BBP.Transform Finset Polynomial
+set_option maxHeartbeats 4200000
+set_option maxRecDepth 8192
+variable {U V h m E : ℕ} {ρ : ℝ} {ζ : ℂ} {v : ℕ → ℚ}
+
+def packet (m h : ℕ) (v : ℕ → ℚ) (j : ℕ) : ℚ :=
+  -(↑(m*h) : ℚ) * ∑ k ∈ range m, if j = apart h k then v k else 0
+
+def H (m : ℕ) (v : ℕ → ℚ) : ℚ[X] :=
+  ∑ k ∈ range m, C (v k) * X^k
+
+theorem degree_H (hm : 0 < m) (v : ℕ → ℚ) : (H m v).natDegree < m := by
+  unfold H
+  refine lt_of_le_of_lt (natDegree_sum_le_of_forall_le _ _ (n := m-1) fun k hk => ?_)
+    (by omega)
+  refine (natDegree_C_mul_le _ _).trans ?_
+  rw [natDegree_X_pow]
+  have := mem_range.mp hk
+  omega
+
+theorem packet_residue (m h : ℕ) (v : ℕ → ℚ) :
+    OnResidue h (m*h) 1 (packet m h v) := by
+  intro j _ _ hj
+  by_contra he
+  apply hj
+  rw [packet,Finset.sum_eq_zero,mul_zero]
+  intro k _
+  refine ite_eq_right ?_
+  intro e
+  apply he
+  rw [e,apart,Nat.cast_add,Nat.cast_one,Nat.cast_mul,ZMod.natCast_self,zero_mul,add_zero]
+
+theorem packet_weight (hm : 0 < m) (hh : 0 < h) (v : ℕ → ℚ) (α : ℂ) :
+    rawWeight (m*h) (packet m h v) α =
+      ∑ k ∈ range m, (v k:ℂ) * (α⁻¹)^(apart h k) := by
+  have hN : 0 < m*h := by positivity
+  have eq (j : ℕ) : -(packet m h v j / ((m*h:ℕ):ℚ)) =
+      ∑ k ∈ range m, if j = apart h k then v k else 0 := by
+    rw [packet,neg_mul,neg_div,neg_neg,mul_comm, mul_div_cancel_right₀ _ (by positivity)]
+  simp only [rawWeight,eq,Rat.cast_sum,sum_mul]
+  rw [sum_comm]
+  refine sum_congr rfl ?_
+  intro k hk
+  have hm' : apart h k ∈ Icc 1 (m*h) := by
+    have hle := Nat.mul_le_mul_left h (show k+1 ≤ m from mem_range.mp hk)
+    rw [Nat.mul_add,Nat.mul_one,Nat.mul_comm h m] at hle
+    rw [mem_Icc,apart]
+    omega
+  rw [sum_eq_single_of_mem _ hm']
+  · rw [ite_eq_left rfl]
+  intro j _ hj
+  rw [ite_eq_right hj,Rat.cast_zero,zero_mul]
+
+theorem packet_eval (hm : 0 < m) (hh : 0 < h) (v : ℕ → ℚ) (α : ℂ) :
+    rawWeight (m*h) (packet m h v) α = α⁻¹ * aeval ((α^h)⁻¹) (H m v) := by
+  rw [packet_weight hm hh,H,_root_.map_sum,mul_sum]
+  refine sum_congr rfl ?_
+  intro k _
+  rw [_root_.map_mul,_root_.map_pow,aeval_X,aeval_C,apart,pow_add,pow_one,pow_mul,inv_pow]
+  change (v k:ℂ) * (α⁻¹ * ((α^h)⁻¹)^k) = α⁻¹ * ((v k:ℂ) * ((α^h)⁻¹)^k)
+  ring
+
+theorem packet_logs (hh : 0 < h) (he : 0 < E) (ρ : ℝ) (ζ : ℂ) (v : ℕ → ℚ) :
+    (∑ i : Fin (2*E*h), rawWeight (2*E*h) (packet (2*E) h v) (ρ*ζ^i.val) *
+      Complex.log (1-ρ*ζ^i.val)) = (ρ:ℂ)⁻¹ * logs E h ρ ζ v := by
+  rw [Fin.sum_univ_eq_sum_range (fun i => rawWeight (2*E*h)
+    (packet (2*E) h v) (ρ*ζ^i) * Complex.log (1-ρ*ζ^i)) (2*E*h),logs,mul_sum]
+  refine sum_congr rfl ?_
+  intro i _
+  rw [← mul_assoc,packet_weight (by positivity) hh,mul_sum]
+  congr 1
+  refine sum_congr rfl ?_
+  intro k _
+  rw [mul_inv,mul_pow,inv_pow (ζ^i),← pow_mul ζ i, Nat.mul_comm i, pow_mul ζ]
+  rw [show (ρ:ℂ)⁻¹^(apart h k) = (ρ:ℂ)⁻¹ * ((ρ:ℂ)⁻¹^h)^k by
+    rw [apart,pow_add,pow_one,pow_mul]]
+  ring
+
+theorem log_slice (hl : Small.Listed U V) (hh : 0 < h) (he : 0 < E) (heven : 2 ∣ E)
+    (hz : IsPrimitiveRoot ζ (2*E*h)) (hρ : ((ρ:ℂ)⁻¹)^(2*h) = (((U:ℚ)/V:ℚ):ℂ))
+    (hw : logs E h ρ ζ v ∈ piAlg) (hw0 : logs E h ρ ζ v ≠ 0) :
+    ∃ s : Slice U V, s.h = h ∧ s.M = E ∧ s.A = packet (2*E) h v := by
+  have hbase : 0 < V ∧ V < U ∧ U.Coprime V ∧ PrimitiveRadix ((U:ℚ)/V) := by
+    rcases hl with ⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩ <;>
+      exact ⟨by decide,by decide,by decide,small_primitive (by norm_num) (by norm_num)⟩
+  let D := ((U:ℚ)/V)^E
+  let A := packet (2*E) h v
+  have hN : 0 < 2*E*h := by positivity
+  have hD : 1 < |D| := (one_lt_pow₀ hbase.2.2.2.1 he.ne').trans_le (le_abs_self _)
+  have ht : (ρ:ℂ)^(2*E*h) = (D:ℂ)⁻¹ := by
+    unfold D
+    rw [Rat.cast_pow,← hρ,← pow_mul,inv_pow,inv_inv,show 2*h*E = 2*E*h by ring]
+  have hρ0 := (grid_inside hN hD hz ht).1
+  have ha := raw_hasSum hN hD hz ht A
+  have hs : Summable (term 1 D (2*E*h) A) := by
+    simpa [Function.comp_def] using (ha.map Complex.reCLM Complex.reCLM.continuous).summable
+  obtain ⟨w,hs⟩ := hs
+  have heq := (Complex.hasSum_ofReal.mpr hs).unique ha
+  unfold A at heq
+  rw [packet_logs hh he] at heq
+  obtain ⟨b,hb,hbw⟩ := hw
+  have hw' : w ≠ 0 := by
+    intro hw'
+    rw [hw',Complex.ofReal_zero] at heq
+    exact mul_ne_zero (inv_ne_zero hρ0) hw0 heq.symm
+  let y := w/Real.pi
+  have hy : (y:ℂ) = (ρ:ℂ)⁻¹*b := by
+    have hp : (Real.pi:ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
+    unfold y
+    rw [Complex.ofReal_div,heq,hbw,← mul_assoc,mul_div_cancel_right₀ _ hp]
+  have hyalg : IsAlgebraic ℚ y := RadicalSlice.coe_alg.mp
+    (hy.symm ▸ ((rad_alg (by positivity : 0 < 2*h) hρ).mul hb))
+  have hS : HasSum (term 1 D (2*E*h) A) (y*Real.pi) := by
+    unfold y
+    rwa [div_mul_cancel₀ _ Real.pi_ne_zero]
+  exact ⟨⟨h,1,E,D,A,y,hbase.1,hbase.2.1,hbase.2.2.1,hbase.2.2.2,hh,
+    by simp,he,heven,rfl,by simpa using packet_residue (2*E) h v,
+    hyalg,div_ne_zero hw' Real.pi_ne_zero,hS⟩,rfl,rfl,rfl⟩
+
+theorem vanishes {S : List Label} {lib : List Pair} (hl : Small.Listed U V)
+    (hh : 0 < h) (he : 0 < E) (heven : 2 ∣ E)
+    (hz : IsPrimitiveRoot ζ (2*E*h)) (hρ : ((ρ:ℂ)⁻¹)^(2*h) = (((U:ℚ)/V:ℚ):ℂ))
+    (hw : logs E h ρ ζ v ∈ piAlg) (hw0 : logs E h ρ ζ v ≠ 0)
+    (hok : lib.all (Pair.valid U V) = true) (ht : scope h E S lib = true)
+    (β : ℂ) (hβ : β^(2*E) = ((((U:ℚ)/V)^E:ℚ):ℂ)) :
+    aeval β (H (2*E) v) * aeval β (product S) = 0 := by
+  obtain ⟨s,rfl,rfl,ha⟩ := log_slice hl hh he heven hz hρ hw hw0
+  by_cases hv : aeval β (H (2*s.M) v) = 0
+  · rw [hv,zero_mul]
+  have hb : β ≠ 0 := by
+    have hU := s.hv.trans s.hu
+    have hV := s.hv
+    intro heq
+    rw [heq,zero_pow (by positivity),Rat.cast_pow,Rat.cast_div,Rat.cast_natCast,
+      Rat.cast_natCast] at hβ
+    exact (by positivity : ((U:ℂ)/V)^s.M ≠ 0) hβ.symm
+  obtain ⟨α,hα⟩ := IsAlgClosed.exists_pow_nat_eq β⁻¹ hh
+  have hit : s.Active α := by
+    refine ⟨?_,?_⟩
+    · rw [Nat.mul_comm (2*s.M),pow_mul,hα,inv_pow,hβ,s.hd]
+    rw [ha,packet_eval (by positivity) hh,hα,inv_inv]
+    have hne : α ≠ 0 := by
+      intro e
+      rw [e,zero_pow hh.ne'] at hα
+      exact inv_ne_zero hb hα.symm
+    exact mul_ne_zero (inv_ne_zero hne) hv
+  have eq := endpoint_zero hl s s.covers_base hok ht hit
+  rw [hα,inv_inv] at eq
+  rw [eq,mul_zero]
+
+#print axioms packet_weight
+#print axioms packet_eval
+#print axioms packet_logs
+#print axioms log_slice
+#print axioms vanishes
+end BBP.Upper.Endpoint
+end
+
+-- SieveQuotient.lean
+/-!
+# A bounded-degree representation for a logarithmic value
+
+The checked vanishing statement is used over the full grid, including
+points at which the weight vanishes. It implies the exact equality
+H G = (X^(2E) - c^E) W over the rationals. The degree estimate for W
+only needs the sum of the polynomial length bounds.
+-/
+noncomputable section
+namespace BBP.Upper.Endpoint
+open BBP.Prime13 BBP.Prime13.Small.Orbit Polynomial Finset
+set_option maxHeartbeats 5200000
+set_option maxRecDepth 8192
+variable {U V h m E D : ℕ} {ρ : ℝ} {ζ : ℂ} {v : ℕ → ℚ} {S : List Label} {lib : List Pair}
+
+def G (S : List Label) : ℚ[X] := (product S).map (algebraMap ℤ ℚ)
+
+theorem degree_G (S : List Label) :
+    (G S).natDegree ≤ (S.map (fun w => w.2.length - 1)).sum := by
+  unfold G
+  refine natDegree_map_le.trans ?_
+  induction S with
+  | nil => simp [product]
+  | cons b l ih =>
+    rw [product,List.map_cons,List.sum_cons]
+    exact natDegree_mul_le.trans (Nat.add_le_add (pol_degree _) ih)
+
+theorem full_grid_divides (hm : 0 < m) {d : ℚ} (hd : (d:ℂ) ≠ 0)
+    (A : ℚ[X]) (hz : ∀ β : ℂ, β^m = (d:ℂ) → aeval β A = 0) :
+    X^m - C d ∣ A := by
+  classical
+  let P : ℚ[X] := X^m - C d
+  let R : ℚ[X] := A %ₘ P
+  let W : ℚ[X] := A /ₘ P
+  have hp : P.Monic := monic_X_pow_sub_C _ hm.ne'
+  have hw : R + P*W = A := modByMonic_add_div A P
+  have hr : R = 0 := by
+    by_contra hne
+    have hdeg : R.degree < P.degree := degree_modByMonic_lt A hp
+    rw [degree_eq_natDegree hne,degree_eq_natDegree hp.ne_zero] at hdeg
+    have hlt : R.natDegree < m := by
+      have eq : P.natDegree = m := by unfold P; rw [natDegree_X_pow_sub_C]
+      rw [eq] at hdeg
+      exact_mod_cast hdeg
+    let T : ℂ[X] := X^m - C (d:ℂ)
+    let Z := T.roots.toFinset
+    have hval : Z.val = T.roots := by
+      unfold Z
+      rw [Multiset.toFinset_val,Multiset.dedup_eq_self.mpr (nodup_roots
+        (separable_X_pow_sub_C _ (by exact_mod_cast hm.ne') hd))]
+    have hcount : Z.val.card = m := by
+      rw [hval,← (IsAlgClosed.splits T).natDegree_eq_card_roots,natDegree_X_pow_sub_C]
+    have hsub : Z.val ≤ R.aroots ℂ := by
+      rw [Multiset.le_iff_subset Z.nodup]
+      intro β hβ
+      have hb : β^m = (d:ℂ) := (mem_nthRoots hm).mp (Multiset.mem_toFinset.mp hβ)
+      rw [mem_aroots]
+      refine ⟨hne,?_⟩
+      have he : aeval β P = 0 := by
+        rw [show P = X^m-C d from rfl,_root_.map_sub,_root_.map_pow,aeval_X,aeval_C,hb]
+        exact sub_self _
+      have ha := hz β hb
+      rwa [← hw,_root_.map_add,_root_.map_mul,he,zero_mul,add_zero] at ha
+    have hle := Multiset.card_le_card hsub
+    rw [hcount,aroots_def,← (IsAlgClosed.splits _).natDegree_eq_card_roots,natDegree_map] at hle
+    exact hlt.not_ge hle
+  rw [hr,zero_add] at hw
+  exact ⟨W,hw.symm⟩
+
+theorem bounded_quotient (hl : Small.Listed U V)
+    (hh : 0 < h) (he : 0 < E) (heven : 2 ∣ E) (hd : 0 < D)
+    (hd' : D = (S.map (fun w => w.2.length - 1)).sum)
+    (hz : IsPrimitiveRoot ζ (2*E*h)) (hρ : ((ρ:ℂ)⁻¹)^(2*h) = (((U:ℚ)/V:ℚ):ℂ))
+    (hw : logs E h ρ ζ v ∈ piAlg) (hw0 : logs E h ρ ζ v ≠ 0)
+    (hok : lib.all (Pair.valid U V) = true) (ht : scope h E S lib = true) :
+    ∃ W : ℚ[X], W.natDegree < D ∧
+      H (2*E) v * G S = (X^(2*E)-C (((U:ℚ)/V)^E))*W := by
+  have hbase : 0 < V ∧ 0 < U := by
+    rcases hl with ⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩ <;> decide
+  have hm : 0 < 2*E := by positivity
+  have hd0 : ((((U:ℚ)/V)^E:ℚ):ℂ) ≠ 0 := by
+    obtain ⟨hv,hu⟩ := hbase
+    push_cast
+    positivity
+  obtain ⟨W,hW⟩ := full_grid_divides hm hd0 (H (2*E) v * G S) (by
+    intro β hβ
+    rw [_root_.map_mul,G,← aeval_eq_aeval_map (IsScalarTower.algebraMap_eq ℤ ℚ ℂ).symm]
+    exact vanishes hl hh he heven hz hρ hw hw0 hok ht β hβ)
+  refine ⟨W,?_,hW⟩
+  by_cases h0 : W = 0
+  · simpa [h0] using hd
+  have h1 : (H (2*E) v * G S).natDegree ≤
+      (H (2*E) v).natDegree + (G S).natDegree := natDegree_mul_le
+  have h2 := degree_G S
+  have h3 := degree_H hm v
+  rw [hW,natDegree_mul (monic_X_pow_sub_C _ hm.ne').ne_zero h0,natDegree_X_pow_sub_C] at h1
+  omega
+
+theorem cancel_quotient {Q W A G' : ℚ[X]} {d : ℚ} (hm : 0 < m)
+    (hq : X^m - C d = G'*Q) (hw : A*G' = (X^m-C d)*W) : A = Q*W := by
+  have hg : G' ≠ 0 := by
+    intro h
+    rw [h,zero_mul] at hq
+    exact (monic_X_pow_sub_C d hm.ne').ne_zero hq
+  apply mul_left_cancel₀ hg
+  rw [← mul_assoc,← hq,← hw,mul_comm]
+
+#print axioms degree_G
+#print axioms full_grid_divides
+#print axioms bounded_quotient
+#print axioms cancel_quotient
+end BBP.Upper.Endpoint
+end
+
+-- SieveModel.lean
+/-!
+# The coefficient map associated with a complementary polynomial
+
+The input coordinates are coefficients in ascending powers of X.
+If Q is the complement to G, the logarithmic value at Q W is a
+linear function of the D coordinates of W.
+-/
+noncomputable section
+namespace BBP.Upper.Endpoint
+open BBP.Prime13 BBP.Prime13.Small.Orbit Polynomial Finset
+set_option maxHeartbeats 4200000
+set_option maxRecDepth 8192
+variable {U V h m E D : ℕ} {ρ : ℝ} {ζ : ℂ} {v : ℕ → ℚ} {S : List Label} {lib : List Pair}
+
+theorem coeff_H (m : ℕ) (v : ℕ → ℚ) {k : ℕ} (hk : k < m) : (H m v).coeff k = v k := by
+  rw [H,finsetSum_coeff,sum_eq_single_of_mem _ (mem_range.mpr hk)]
+  · simp [coeff_C_mul,coeff_X_pow]
+  intro j _ hj
+  simp [coeff_C_mul,coeff_X_pow,Ne.symm hj]
+
+def vector (x : Fin D → ℚ) := H D (fun j => if hj : j < D then x ⟨j,hj⟩ else 0)
+
+theorem vector_of_poly {W : ℚ[X]} (hw : W.natDegree < D) :
+    vector (fun i : Fin D => W.coeff i.val) = W := by
+  ext k
+  by_cases hk : k < D
+  · rw [vector,coeff_H _ _ hk,dite_eq_left hk]
+  have hp : 0 < D := (Nat.zero_le _).trans_lt hw
+  rw [vector,coeff_eq_zero_of_natDegree_lt ((degree_H hp _).trans_le (le_of_not_gt hk)),
+    coeff_eq_zero_of_natDegree_lt (hw.trans_le (le_of_not_gt hk))]
+
+theorem vector_add (x y : Fin D → ℚ) : vector (x+y) = vector x + vector y := by
+  unfold vector H
+  rw [← sum_add_distrib]
+  refine sum_congr rfl ?_
+  intro j hj
+  simp only [dite_eq_left (mem_range.mp hj),Pi.add_apply,_root_.map_add,add_mul]
+
+theorem vector_smul (q : ℚ) (x : Fin D → ℚ) : vector (q • x) = C q * vector x := by
+  unfold vector H
+  rw [mul_sum]
+  refine sum_congr rfl ?_
+  intro j hj
+  simp only [dite_eq_left (mem_range.mp hj),Pi.smul_apply,smul_eq_mul,_root_.map_mul,mul_assoc]
+
+def model (E h D : ℕ) (ρ : ℝ) (ζ : ℂ) (Q : ℚ[X]) : (Fin D → ℚ) →ₗ[ℚ] ℂ where
+  toFun x := logs E h ρ ζ (Q * vector x).coeff
+  map_add' := by
+    intro x y
+    simp only [vector_add,mul_add,logs,coeff_add,Rat.cast_add,add_mul,sum_add_distrib]
+  map_smul' := by
+    intro q x
+    change logs E h ρ ζ (Q * vector (q • x)).coeff = q • logs E h ρ ζ (Q * vector x).coeff
+    rw [vector_smul,mul_left_comm Q,Rat.smul_def,logs,logs,mul_sum]
+    refine sum_congr rfl ?_
+    intro i _
+    rw [← mul_assoc (q:ℂ),mul_sum]
+    congr 1
+    refine sum_congr rfl ?_
+    intro k _
+    rw [coeff_C_mul,Rat.cast_mul]
+    ring
+
+theorem model_range {Q : ℚ[X]} (hl : Small.Listed U V)
+    (hh : 0 < h) (he : 0 < E) (heven : 2 ∣ E) (hd : 0 < D)
+    (hd' : D = (S.map (fun w => w.2.length - 1)).sum)
+    (hz : IsPrimitiveRoot ζ (2*E*h)) (hρ : ((ρ:ℂ)⁻¹)^(2*h) = (((U:ℚ)/V:ℚ):ℂ))
+    (hok : lib.all (Pair.valid U V) = true) (ht : scope h E S lib = true)
+    (hq : X^(2*E) - C (((U:ℚ)/V)^E) = G S * Q) :
+    ∀ v, logs E h ρ ζ v ∈ piAlg → ∃ x, model E h D ρ ζ Q x = logs E h ρ ζ v := by
+  intro w hw
+  by_cases h0 : logs E h ρ ζ w = 0
+  · exact ⟨0,by rw [h0,map_zero]⟩
+  obtain ⟨W,hW,hW'⟩ := bounded_quotient hl hh he heven hd hd' hz hρ hw h0 hok ht
+  have heq := cancel_quotient (by positivity) hq hW'
+  refine ⟨fun i : Fin D => W.coeff i.val,?_⟩
+  change logs E h ρ ζ (Q * vector (fun i : Fin D => W.coeff i.val)).coeff = _
+  rw [vector_of_poly hW,← heq,logs,logs]
+  refine sum_congr rfl ?_
+  intro i _
+  congr 1
+  refine sum_congr rfl ?_
+  intro k hk
+  rw [coeff_H _ _ (mem_range.mp hk)]
+
+#print axioms coeff_H
+#print axioms vector_of_poly
+#print axioms model
+#print axioms model_range
+end BBP.Upper.Endpoint
+end
+
+-- SieveOrbitData.lean
+/-!
+# Certificates for the 525 grids
+
+The fourth entry of a grid is the list of orbit polynomials.
+The case (2,1,1429,420) uses the larger support of dimension 52.
+Generated by sieve_orbits.py.
+-/
+namespace BBP.Prime13.Small.Orbit
+set_option maxHeartbeats 70000000
+set_option maxRecDepth 65536
+
+structure Grid where
+  h : ℕ
+  E : ℕ
+  D : ℕ
+  support : List Label
+
+def width (S : List Label) := (S.map (fun w => w.2.length - 1)).sum
+
+def Grid.valid (lib : List Pair) (g : Grid) : Bool :=
+  decide (0 < g.h ∧ 0 < g.E ∧ 2 ∣ g.E ∧ 0 < g.D ∧ g.D = width g.support) &&
+  scope g.h g.E g.support lib
+
+def Grid.key (g : Grid) : ℕ × ℕ × ℕ := (g.h,g.E,g.D)
+
+def orbitLib21 : List Pair := [
+  ⟨1,[-2,0,1],[1],[],[]⟩,
+  ⟨2,[2,0,1],[1],[1],[]⟩,
+  ⟨3,[4,0,2,0,1],[1],[1],[]⟩,
+  ⟨4,[2,-2,1],[2,2,1],[2],[]⟩,
+  ⟨5,[16,0,8,0,4,0,2,0,1],[1],[1],[]⟩,
+  ⟨6,[4,0,-2,0,1],[1],[2,3],[1]⟩,
+  ⟨7,[64,0,32,0,16,0,8,0,4,0,2,0,1],[1],[1],[]⟩,
+  ⟨8,[16,0,0,0,0,0,0,0,1],[1],[4],[]⟩,
+  ⟨9,[64,0,0,0,0,0,8,0,0,0,0,0,1],[1],[3],[]⟩,
+  ⟨10,[16,0,-8,0,4,0,-2,0,1],[1],[2,5],[1]⟩,
+  ⟨11,[1024,0,512,0,256,0,128,0,64,0,32,0,16,0,8,0,4,0,2,0,1],[1],[1],[]⟩,
+  ⟨12,[4,-4,2,-2,1],[4,4,2,2,1],[4,6],[2]⟩,
+  ⟨13,[4096,0,2048,0,1024,0,512,0,256,0,128,0,64,0,32,0,16,0,8,0,4,0,2,0,1],[1],[1],[]⟩,
+  ⟨14,[64,0,-32,0,16,0,-8,0,4,0,-2,0,1],[1],[2,7],[1]⟩,
+  ⟨15,[256,0,-128,0,0,0,32,0,-16,0,8,0,0,0,-2,0,1],[1],[3,5],[1]⟩,
+  ⟨16,[256,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1],[8],[]⟩,
+  ⟨18,[64,0,0,0,0,0,-8,0,0,0,0,0,1],[1],[6,9],[3]⟩,
+  ⟨20,[16,-16,8,0,-4,0,2,-2,1],[16,16,8,0,-4,0,2,2,1],[4,10],[2]⟩,
+  ⟨21,[4096,0,-2048,0,0,0,512,0,-256,0,0,0,64,0,0,0,-16,0,8,0,0,0,-2,0,1],[1],[3,7],[1]⟩,
+  ⟨22,[1024,0,-512,0,256,0,-128,0,64,0,-32,0,16,0,-8,0,4,0,-2,0,1],[1],[2,11],[1]⟩,
+  ⟨24,[256,0,0,0,0,0,0,0,-16,0,0,0,0,0,0,0,1],[1],[8,12],[4]⟩,
+  ⟨26,[4096,0,-2048,0,1024,0,-512,0,256,0,-128,0,64,0,-32,0,16,0,-8,0,4,0,-2,0,1],[1],[2,13],[1]⟩,
+  ⟨28,[64,64,32,0,-16,-16,-8,-8,-4,0,2,2,1],[64,-64,32,0,-16,16,-8,8,-4,0,2,-2,1],[4,14],[2]⟩,
+  ⟨30,[256,0,128,0,0,0,-32,0,-16,0,-8,0,0,0,2,0,1],[1],[1,6,10,15],[2,3,5]⟩,
+  ⟨33,[1048576,0,-524288,0,0,0,131072,0,-65536,0,0,0,16384,0,-8192,0,0,0,2048,0,-1024,0,512,0,0,0,-128,0,64,0,0,0,-16,0,8,0,0,0,-2,0,1],[1],[3,11],[1]⟩,
+  ⟨35,[16777216,0,-8388608,0,0,0,0,0,0,0,524288,0,-262144,0,131072,0,-65536,0,0,0,16384,0,-8192,0,4096,0,-2048,0,1024,0,0,0,-256,0,128,0,-64,0,32,0,0,0,0,0,0,0,-2,0,1],[1],[5,7],[1]⟩,
+  ⟨36,[64,0,0,-32,0,0,8,0,0,-4,0,0,1],[64,0,0,32,0,0,8,0,0,4,0,0,1],[12,18],[6]⟩,
+  ⟨39,[16777216,0,-8388608,0,0,0,2097152,0,-1048576,0,0,0,262144,0,-131072,0,0,0,32768,0,-16384,0,0,0,4096,0,0,0,-1024,0,512,0,0,0,-128,0,64,0,0,0,-16,0,8,0,0,0,-2,0,1],[1],[3,13],[1]⟩,
+  ⟨40,[65536,0,0,0,0,0,0,0,-4096,0,0,0,0,0,0,0,256,0,0,0,0,0,0,0,-16,0,0,0,0,0,0,0,1],[1],[8,20],[4]⟩,
+  ⟨42,[4096,0,2048,0,0,0,-512,0,-256,0,0,0,64,0,0,0,-16,0,-8,0,0,0,2,0,1],[1],[1,6,14,21],[2,3,7]⟩,
+  ⟨44,[1024,-1024,512,0,-256,256,-128,0,64,-64,32,-32,16,0,-8,8,-4,0,2,-2,1],[1024,1024,512,0,-256,-256,-128,0,64,64,32,32,16,0,-8,-8,-4,0,2,2,1],[4,22],[2]⟩,
+  ⟨45,[16777216,0,0,0,0,0,-2097152,0,0,0,0,0,0,0,0,0,0,0,32768,0,0,0,0,0,-4096,0,0,0,0,0,512,0,0,0,0,0,0,0,0,0,0,0,-8,0,0,0,0,0,1],[1],[9,15],[3]⟩,
+  ⟨48,[65536,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,-256,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1],[16,24],[8]⟩,
+  ⟨52,[4096,-4096,2048,0,-1024,1024,-512,0,256,-256,128,0,-64,0,32,-32,16,0,-8,8,-4,0,2,-2,1],[4096,4096,2048,0,-1024,-1024,-512,0,256,256,128,0,-64,0,32,32,16,0,-8,-8,-4,0,2,2,1],[4,26],[2]⟩,
+  ⟨55,[1099511627776,0,-549755813888,0,0,0,0,0,0,0,34359738368,0,-17179869184,0,0,0,0,0,0,0,1073741824,0,0,0,-268435456,0,0,0,0,0,33554432,0,0,0,-8388608,0,0,0,0,0,1048576,0,0,0,0,0,-131072,0,0,0,32768,0,0,0,0,0,-4096,0,0,0,1024,0,0,0,0,0,0,0,-64,0,32,0,0,0,0,0,0,0,-2,0,1],[1],[5,11],[1]⟩,
+  ⟨56,[16777216,0,0,0,0,0,0,0,-1048576,0,0,0,0,0,0,0,65536,0,0,0,0,0,0,0,-4096,0,0,0,0,0,0,0,256,0,0,0,0,0,0,0,-16,0,0,0,0,0,0,0,1],[1],[8,28],[4]⟩,
+  ⟨60,[256,-256,128,-128,128,-128,96,-64,48,-32,24,-16,8,-4,2,-2,1],[256,256,128,128,128,128,96,64,48,32,24,16,8,4,2,2,1],[2,12,20,30],[4,6,10]⟩,
+  ⟨63,[68719476736,0,0,0,0,0,-8589934592,0,0,0,0,0,0,0,0,0,0,0,134217728,0,0,0,0,0,-16777216,0,0,0,0,0,0,0,0,0,0,0,262144,0,0,0,0,0,0,0,0,0,0,0,-4096,0,0,0,0,0,512,0,0,0,0,0,0,0,0,0,0,0,-8,0,0,0,0,0,1],[1],[9,21],[3]⟩,
+  ⟨65,[281474976710656,0,-140737488355328,0,0,0,0,0,0,0,8796093022208,0,-4398046511104,0,0,0,0,0,0,0,274877906944,0,-137438953472,0,0,0,34359738368,0,-17179869184,0,8589934592,0,-4294967296,0,0,0,1073741824,0,-536870912,0,268435456,0,-134217728,0,0,0,33554432,0,-16777216,0,8388608,0,0,0,-2097152,0,1048576,0,-524288,0,262144,0,0,0,-65536,0,32768,0,-16384,0,8192,0,0,0,-2048,0,1024,0,0,0,0,0,0,0,-64,0,32,0,0,0,0,0,0,0,-2,0,1],[1],[5,13],[1]⟩,
+  ⟨66,[1048576,0,524288,0,0,0,-131072,0,-65536,0,0,0,16384,0,8192,0,0,0,-2048,0,-1024,0,-512,0,0,0,128,0,64,0,0,0,-16,0,-8,0,0,0,2,0,1],[1],[1,6,22,33],[2,3,11]⟩,
+  ⟨70,[16777216,0,8388608,0,0,0,0,0,0,0,-524288,0,-262144,0,-131072,0,-65536,0,0,0,16384,0,8192,0,4096,0,2048,0,1024,0,0,0,-256,0,-128,0,-64,0,-32,0,0,0,0,0,0,0,2,0,1],[1],[1,10,14,35],[2,5,7]⟩,
+  ⟨72,[16777216,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,-4096,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1],[24,36],[12]⟩,
+  ⟨77,[1152921504606846976,0,-576460752303423488,0,0,0,0,0,0,0,0,0,0,0,9007199254740992,0,-4503599627370496,0,0,0,0,0,562949953421312,0,-281474976710656,0,0,0,70368744177664,0,-35184372088832,0,0,0,0,0,4398046511104,0,-2199023255552,0,0,0,549755813888,0,0,0,-137438953472,0,0,0,34359738368,0,-17179869184,0,0,0,4294967296,0,0,0,-1073741824,0,0,0,268435456,0,0,0,-67108864,0,33554432,0,0,0,-8388608,0,0,0,2097152,0,0,0,-524288,0,262144,0,0,0,0,0,-32768,0,16384,0,0,0,-4096,0,2048,0,0,0,0,0,-256,0,128,0,0,0,0,0,0,0,0,0,0,0,-2,0,1],[1],[7,11],[1]⟩,
+  ⟨78,[16777216,0,8388608,0,0,0,-2097152,0,-1048576,0,0,0,262144,0,131072,0,0,0,-32768,0,-16384,0,0,0,4096,0,0,0,-1024,0,-512,0,0,0,128,0,64,0,0,0,-16,0,-8,0,0,0,2,0,1],[1],[1,6,26,39],[2,3,13]⟩,
+  ⟨80,[4294967296,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,-16777216,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,65536,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,-256,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1],[16,40],[8]⟩,
+  ⟨84,[4096,4096,2048,2048,2048,1024,512,0,-256,-256,-256,-256,-192,-128,-64,-32,-16,0,8,8,8,4,2,2,1],[4096,-4096,2048,-2048,2048,-1024,512,0,-256,256,-256,256,-192,128,-64,32,-16,0,8,-8,8,-4,2,-2,1],[2,12,28,42],[4,6,14]⟩]
+
+theorem libOK21 : orbitLib21.all (Pair.valid 2 1) = true := by decide +kernel
+
+private def poly21_01 : Label := (1,[-2,0,1])
+private def poly21_02 : Label := (2,[2,0,1])
+private def poly21_03 : Label := (3,[4,0,2,0,1])
+private def poly21_04 : Label := (4,[2,-2,1])
+private def poly21_05 : Label := (4,[2,2,1])
+private def poly21_06 : Label := (5,[16,0,8,0,4,0,2,0,1])
+private def poly21_07 : Label := (6,[4,0,-2,0,1])
+private def poly21_08 : Label := (7,[64,0,32,0,16,0,8,0,4,0,2,0,1])
+private def poly21_09 : Label := (8,[16,0,0,0,0,0,0,0,1])
+private def poly21_10 : Label := (9,[64,0,0,0,0,0,8,0,0,0,0,0,1])
+private def poly21_11 : Label := (10,[16,0,-8,0,4,0,-2,0,1])
+private def poly21_12 : Label := (11,[1024,0,512,0,256,0,128,0,64,0,32,0,16,0,8,0,4,0,2,0,1])
+private def poly21_13 : Label := (12,[4,-4,2,-2,1])
+private def poly21_14 : Label := (12,[4,4,2,2,1])
+private def poly21_15 : Label := (14,[64,0,-32,0,16,0,-8,0,4,0,-2,0,1])
+private def poly21_16 : Label := (15,[256,0,-128,0,0,0,32,0,-16,0,8,0,0,0,-2,0,1])
+private def poly21_17 : Label := (16,[256,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1])
+private def poly21_18 : Label := (18,[64,0,0,0,0,0,-8,0,0,0,0,0,1])
+private def poly21_19 : Label := (20,[16,-16,8,0,-4,0,2,-2,1])
+private def poly21_20 : Label := (20,[16,16,8,0,-4,0,2,2,1])
+private def poly21_21 : Label := (21,[4096,0,-2048,0,0,0,512,0,-256,0,0,0,64,0,0,0,-16,0,8,0,0,0,-2,0,1])
+private def poly21_22 : Label := (22,[1024,0,-512,0,256,0,-128,0,64,0,-32,0,16,0,-8,0,4,0,-2,0,1])
+private def poly21_23 : Label := (24,[256,0,0,0,0,0,0,0,-16,0,0,0,0,0,0,0,1])
+private def poly21_24 : Label := (26,[4096,0,-2048,0,1024,0,-512,0,256,0,-128,0,64,0,-32,0,16,0,-8,0,4,0,-2,0,1])
+private def poly21_25 : Label := (28,[64,64,32,0,-16,-16,-8,-8,-4,0,2,2,1])
+private def poly21_26 : Label := (28,[64,-64,32,0,-16,16,-8,8,-4,0,2,-2,1])
+private def poly21_27 : Label := (30,[256,0,128,0,0,0,-32,0,-16,0,-8,0,0,0,2,0,1])
+private def poly21_28 : Label := (36,[64,0,0,-32,0,0,8,0,0,-4,0,0,1])
+private def poly21_29 : Label := (36,[64,0,0,32,0,0,8,0,0,4,0,0,1])
+private def poly21_30 : Label := (44,[1024,-1024,512,0,-256,256,-128,0,64,-64,32,-32,16,0,-8,8,-4,0,2,-2,1])
+private def poly21_31 : Label := (44,[1024,1024,512,0,-256,-256,-128,0,64,64,32,32,16,0,-8,-8,-4,0,2,2,1])
+private def poly21_32 : Label := (52,[4096,-4096,2048,0,-1024,1024,-512,0,256,-256,128,0,-64,0,32,-32,16,0,-8,8,-4,0,2,-2,1])
+private def poly21_33 : Label := (60,[256,-256,128,-128,128,-128,96,-64,48,-32,24,-16,8,-4,2,-2,1])
+private def poly21_34 : Label := (84,[4096,-4096,2048,-2048,2048,-1024,512,0,-256,256,-256,256,-192,128,-64,32,-16,0,8,-8,8,-4,2,-2,1])
+
+def grids21_00 : List Grid := [
+  ⟨1,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨2,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨3,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨4,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨5,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨6,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨7,60,28,[poly21_01,poly21_02,poly21_03,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨8,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨9,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨10,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨11,60,32,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_11,poly21_13,poly21_19]⟩,
+  ⟨12,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨13,60,28,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_14,poly21_19]⟩,
+  ⟨14,60,28,[poly21_01,poly21_02,poly21_03,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨15,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨16,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨17,120,32,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_09,poly21_13,poly21_19]⟩,
+  ⟨18,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨19,180,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_18,poly21_19]⟩,
+  ⟨21,60,28,[poly21_01,poly21_02,poly21_03,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨22,60,32,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_11,poly21_13,poly21_19]⟩,
+  ⟨23,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨25,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨26,60,28,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_14,poly21_19]⟩,
+  ⟨27,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨28,60,28,[poly21_01,poly21_02,poly21_03,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨29,420,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19,poly21_26]⟩,
+  ⟨31,60,32,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_06,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨32,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨33,60,32,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_11,poly21_13,poly21_19]⟩,
+  ⟨34,120,32,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_09,poly21_13,poly21_19]⟩,
+  ⟨35,60,28,[poly21_01,poly21_02,poly21_03,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨37,180,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19,poly21_28]⟩,
+  ⟨38,180,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_18,poly21_19]⟩,
+  ⟨39,60,28,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_14,poly21_19]⟩]
+
+theorem grids21_00_ok : grids21_00.all (Grid.valid orbitLib21) = true := by decide +kernel
+
+def grids21_01 : List Grid := [
+  ⟨41,60,32,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19,poly21_20]⟩,
+  ⟨43,420,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_15,poly21_19]⟩,
+  ⟨44,60,32,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_11,poly21_13,poly21_19]⟩,
+  ⟨46,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨47,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨49,60,28,[poly21_01,poly21_02,poly21_03,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨51,120,32,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_09,poly21_13,poly21_19]⟩,
+  ⟨52,60,28,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_14,poly21_19]⟩,
+  ⟨53,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨55,60,32,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_11,poly21_13,poly21_19]⟩,
+  ⟨56,60,28,[poly21_01,poly21_02,poly21_03,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨57,180,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_18,poly21_19]⟩,
+  ⟨58,420,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19,poly21_26]⟩,
+  ⟨59,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨61,60,40,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19,poly21_33]⟩,
+  ⟨63,60,28,[poly21_01,poly21_02,poly21_03,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨65,60,28,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_14,poly21_19]⟩,
+  ⟨67,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨69,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨71,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨73,180,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_10,poly21_13,poly21_19]⟩,
+  ⟨74,180,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19,poly21_28]⟩,
+  ⟨76,180,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_18,poly21_19]⟩,
+  ⟨77,60,36,[poly21_01,poly21_02,poly21_03,poly21_04,poly21_05,poly21_07,poly21_11,poly21_13,poly21_19]⟩,
+  ⟨79,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨81,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨83,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨85,120,32,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_09,poly21_13,poly21_19]⟩,
+  ⟨86,420,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_15,poly21_19]⟩,
+  ⟨87,420,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19,poly21_26]⟩,
+  ⟨89,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨91,60,32,[poly21_01,poly21_02,poly21_03,poly21_04,poly21_05,poly21_07,poly21_13,poly21_14,poly21_19]⟩,
+  ⟨93,60,32,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_06,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨95,180,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_18,poly21_19]⟩,
+  ⟨97,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩]
+
+theorem grids21_01_ok : grids21_01.all (Grid.valid orbitLib21) = true := by decide +kernel
+
+def grids21_02 : List Grid := [
+  ⟨99,60,32,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_11,poly21_13,poly21_19]⟩,
+  ⟨101,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨103,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨107,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨109,180,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19,poly21_29]⟩,
+  ⟨111,180,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19,poly21_28]⟩,
+  ⟨113,420,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19,poly21_25]⟩,
+  ⟨116,420,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19,poly21_26]⟩,
+  ⟨117,60,28,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_14,poly21_19]⟩,
+  ⟨119,120,36,[poly21_01,poly21_02,poly21_03,poly21_04,poly21_05,poly21_07,poly21_09,poly21_13,poly21_19]⟩,
+  ⟨121,60,32,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_11,poly21_13,poly21_19]⟩,
+  ⟨123,60,32,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19,poly21_20]⟩,
+  ⟨127,420,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_08,poly21_13,poly21_19]⟩,
+  ⟨129,420,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_15,poly21_19]⟩,
+  ⟨131,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨133,180,40,[poly21_01,poly21_02,poly21_03,poly21_04,poly21_05,poly21_07,poly21_13,poly21_18,poly21_19]⟩,
+  ⟨137,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨139,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨141,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨143,60,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_11,poly21_13,poly21_14,poly21_19]⟩,
+  ⟨145,420,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19,poly21_26]⟩,
+  ⟨146,180,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_10,poly21_13,poly21_19]⟩,
+  ⟨147,60,28,[poly21_01,poly21_02,poly21_03,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨148,180,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19,poly21_28]⟩,
+  ⟨149,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨151,60,40,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_16,poly21_19]⟩,
+  ⟨152,180,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_18,poly21_19]⟩,
+  ⟨153,120,32,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_09,poly21_13,poly21_19]⟩,
+  ⟨157,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨159,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨161,60,28,[poly21_01,poly21_02,poly21_03,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨163,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨167,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨169,60,28,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_14,poly21_19]⟩,
+  ⟨172,420,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_15,poly21_19]⟩]
+
+theorem grids21_02_ok : grids21_02.all (Grid.valid orbitLib21) = true := by decide +kernel
+
+def grids21_03 : List Grid := [
+  ⟨173,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨179,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨181,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨185,180,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19,poly21_28]⟩,
+  ⟨187,120,40,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_09,poly21_11,poly21_13,poly21_19]⟩,
+  ⟨191,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨193,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨197,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨199,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨203,420,40,[poly21_01,poly21_02,poly21_03,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19,poly21_26]⟩,
+  ⟨209,180,44,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_11,poly21_13,poly21_18,poly21_19]⟩,
+  ⟨211,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨215,420,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_15,poly21_19]⟩,
+  ⟨217,60,36,[poly21_01,poly21_02,poly21_03,poly21_04,poly21_05,poly21_06,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨221,120,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_09,poly21_13,poly21_14,poly21_19]⟩,
+  ⟨223,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨226,420,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19,poly21_25]⟩,
+  ⟨227,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨229,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨232,420,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19,poly21_26]⟩,
+  ⟨233,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨239,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨241,120,40,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19,poly21_23]⟩,
+  ⟨247,180,40,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_14,poly21_18,poly21_19]⟩,
+  ⟨253,60,32,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_11,poly21_13,poly21_19]⟩,
+  ⟨257,240,40,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_17,poly21_19]⟩,
+  ⟨259,180,40,[poly21_01,poly21_02,poly21_03,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19,poly21_28]⟩,
+  ⟨261,420,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19,poly21_26]⟩,
+  ⟨287,60,36,[poly21_01,poly21_02,poly21_03,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19,poly21_20]⟩,
+  ⟨289,120,32,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_09,poly21_13,poly21_19]⟩,
+  ⟨301,420,40,[poly21_01,poly21_02,poly21_03,poly21_04,poly21_05,poly21_07,poly21_13,poly21_15,poly21_19]⟩,
+  ⟨319,420,44,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_11,poly21_13,poly21_19,poly21_26]⟩,
+  ⟨323,360,44,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_09,poly21_13,poly21_18,poly21_19]⟩,
+  ⟨331,60,40,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19,poly21_27]⟩,
+  ⟨337,420,52,[poly21_01,poly21_02,poly21_03,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19,poly21_21]⟩]
+
+theorem grids21_03_ok : grids21_03.all (Grid.valid orbitLib21) = true := by decide +kernel
+
+def grids21_04 : List Grid := [
+  ⟨339,420,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19,poly21_25]⟩,
+  ⟨341,60,40,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_06,poly21_07,poly21_11,poly21_13,poly21_19]⟩,
+  ⟨361,180,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_18,poly21_19]⟩,
+  ⟨377,420,40,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_14,poly21_19,poly21_26]⟩,
+  ⟨397,660,44,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19,poly21_30]⟩,
+  ⟨407,180,44,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_11,poly21_13,poly21_19,poly21_28]⟩,
+  ⟨437,180,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_18,poly21_19]⟩,
+  ⟨473,420,44,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_11,poly21_13,poly21_15,poly21_19]⟩,
+  ⟨481,180,40,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_14,poly21_19,poly21_28]⟩,
+  ⟨493,840,44,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_09,poly21_13,poly21_19,poly21_26]⟩,
+  ⟨511,180,40,[poly21_01,poly21_02,poly21_03,poly21_04,poly21_05,poly21_07,poly21_10,poly21_13,poly21_19]⟩,
+  ⟨551,1260,48,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_18,poly21_19,poly21_26]⟩,
+  ⟨559,420,40,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_14,poly21_15,poly21_19]⟩,
+  ⟨629,360,44,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_09,poly21_13,poly21_19,poly21_28]⟩,
+  ⟨667,420,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19,poly21_26]⟩,
+  ⟨683,660,44,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19,poly21_22]⟩,
+  ⟨731,840,44,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_09,poly21_13,poly21_15,poly21_19]⟩,
+  ⟨817,1260,48,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_15,poly21_18,poly21_19]⟩,
+  ⟨1073,1260,48,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19,poly21_26,poly21_28]⟩,
+  ⟨251,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨254,420,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_08,poly21_13,poly21_19]⟩,
+  ⟨263,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨269,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨271,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨277,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨281,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨283,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨293,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨299,60,28,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_14,poly21_19]⟩,
+  ⟨307,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨311,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨313,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨317,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨329,60,28,[poly21_01,poly21_02,poly21_03,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨343,60,28,[poly21_01,poly21_02,poly21_03,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩]
+
+theorem grids21_04_ok : grids21_04.all (Grid.valid orbitLib21) = true := by decide +kernel
+
+def grids21_05 : List Grid := [
+  ⟨344,420,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_15,poly21_19]⟩,
+  ⟨347,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨349,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨353,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨359,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨367,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨371,60,28,[poly21_01,poly21_02,poly21_03,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨373,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨379,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨381,420,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_08,poly21_13,poly21_19]⟩,
+  ⟨383,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨387,420,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_15,poly21_19]⟩,
+  ⟨389,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨391,120,32,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_09,poly21_13,poly21_19]⟩,
+  ⟨401,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨403,60,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_06,poly21_07,poly21_13,poly21_14,poly21_19]⟩,
+  ⟨409,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨413,60,28,[poly21_01,poly21_02,poly21_03,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨419,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨421,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨427,60,44,[poly21_01,poly21_02,poly21_03,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19,poly21_33]⟩,
+  ⟨431,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨433,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨439,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨443,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨449,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨451,60,40,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_11,poly21_13,poly21_19,poly21_20]⟩,
+  ⟨457,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨461,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨463,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨467,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨469,60,28,[poly21_01,poly21_02,poly21_03,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨479,60,24,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19]⟩,
+  ⟨527,120,40,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_06,poly21_07,poly21_09,poly21_13,poly21_19]⟩,
+  ⟨565,420,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19,poly21_25]⟩]
+
+theorem grids21_05_ok : grids21_05.all (Grid.valid orbitLib21) = true := by decide +kernel
+
+def grids21_06 : List Grid := [
+  ⟨589,180,44,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_06,poly21_07,poly21_13,poly21_18,poly21_19]⟩,
+  ⟨635,420,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_08,poly21_13,poly21_19]⟩,
+  ⟨697,120,40,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_09,poly21_13,poly21_19,poly21_20]⟩,
+  ⟨703,180,48,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_18,poly21_19,poly21_28]⟩,
+  ⟨763,180,40,[poly21_01,poly21_02,poly21_03,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19,poly21_29]⟩,
+  ⟨779,180,44,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_18,poly21_19,poly21_20]⟩,
+  ⟨783,420,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19,poly21_26]⟩,
+  ⟨799,120,32,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_09,poly21_13,poly21_19]⟩,
+  ⟨803,180,44,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_10,poly21_11,poly21_13,poly21_19]⟩,
+  ⟨833,120,36,[poly21_01,poly21_02,poly21_03,poly21_04,poly21_05,poly21_07,poly21_09,poly21_13,poly21_19]⟩,
+  ⟨841,420,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19,poly21_26]⟩,
+  ⟨851,180,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19,poly21_28]⟩,
+  ⟨893,180,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_18,poly21_19]⟩,
+  ⟨899,420,44,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_06,poly21_07,poly21_13,poly21_19,poly21_26]⟩,
+  ⟨901,120,32,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_09,poly21_13,poly21_19]⟩,
+  ⟨931,180,40,[poly21_01,poly21_02,poly21_03,poly21_04,poly21_05,poly21_07,poly21_13,poly21_18,poly21_19]⟩,
+  ⟨949,180,40,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_10,poly21_13,poly21_14,poly21_19]⟩,
+  ⟨957,420,44,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_11,poly21_13,poly21_19,poly21_26]⟩,
+  ⟨989,420,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_15,poly21_19]⟩,
+  ⟨1007,180,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_18,poly21_19]⟩,
+  ⟨1011,420,52,[poly21_01,poly21_02,poly21_03,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19,poly21_21]⟩,
+  ⟨1017,420,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19,poly21_25]⟩,
+  ⟨1102,1260,48,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_18,poly21_19,poly21_26]⟩,
+  ⟨1121,180,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_18,poly21_19]⟩,
+  ⟨1147,180,44,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_06,poly21_07,poly21_13,poly21_19,poly21_28]⟩,
+  ⟨1159,180,52,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_18,poly21_19,poly21_33]⟩,
+  ⟨1189,420,44,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19,poly21_20,poly21_26]⟩,
+  ⟨1191,660,44,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19,poly21_30]⟩,
+  ⟨1199,180,44,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_11,poly21_13,poly21_19,poly21_29]⟩,
+  ⟨1241,360,44,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_09,poly21_10,poly21_13,poly21_19]⟩,
+  ⟨1243,420,44,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_11,poly21_13,poly21_19,poly21_25]⟩,
+  ⟨1247,420,48,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_15,poly21_19,poly21_26]⟩,
+  ⟨1273,180,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_18,poly21_19]⟩,
+  ⟨1333,420,44,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_06,poly21_07,poly21_13,poly21_15,poly21_19]⟩,
+  ⟨1349,180,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_18,poly21_19]⟩]
+
+theorem grids21_06_ok : grids21_06.all (Grid.valid orbitLib21) = true := by decide +kernel
+
+def grids21_07 : List Grid := [
+  ⟨1363,420,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19,poly21_26]⟩,
+  ⟨1369,180,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19,poly21_28]⟩,
+  ⟨1387,180,48,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_10,poly21_13,poly21_18,poly21_19]⟩,
+  ⟨1397,420,44,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_08,poly21_11,poly21_13,poly21_19]⟩,
+  ⟨1417,180,40,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_14,poly21_19,poly21_29]⟩,
+  ⟨1429,420,52,[poly21_01,poly21_02,poly21_03,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19,poly21_34]⟩,
+  ⟨1469,420,40,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_14,poly21_19,poly21_25]⟩,
+  ⟨1479,840,44,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_09,poly21_13,poly21_19,poly21_26]⟩,
+  ⟨1537,420,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19,poly21_26]⟩,
+  ⟨1591,1260,48,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_15,poly21_19,poly21_28]⟩,
+  ⟨1613,780,48,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19,poly21_32]⟩,
+  ⟨1651,420,40,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_08,poly21_13,poly21_14,poly21_19]⟩,
+  ⟨1711,420,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19,poly21_26]⟩,
+  ⟨1763,420,44,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_15,poly21_19,poly21_20]⟩,
+  ⟨1769,420,52,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19,poly21_26,poly21_33]⟩,
+  ⟨1799,240,44,[poly21_01,poly21_02,poly21_03,poly21_04,poly21_05,poly21_07,poly21_13,poly21_17,poly21_19]⟩,
+  ⟨1849,420,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_15,poly21_19]⟩,
+  ⟨1853,360,44,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_09,poly21_13,poly21_19,poly21_29]⟩,
+  ⟨1921,840,44,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_09,poly21_13,poly21_19,poly21_25]⟩,
+  ⟨1943,420,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19,poly21_26]⟩,
+  ⟨2021,420,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_15,poly21_19]⟩,
+  ⟨2047,660,44,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_12,poly21_13,poly21_19]⟩,
+  ⟨2059,420,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19,poly21_26]⟩,
+  ⟨2113,660,44,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19,poly21_31]⟩,
+  ⟨2117,1260,48,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_10,poly21_13,poly21_19,poly21_26]⟩,
+  ⟨2147,1260,48,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_18,poly21_19,poly21_25]⟩,
+  ⟨2159,840,44,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_08,poly21_09,poly21_13,poly21_19]⟩,
+  ⟨2193,840,44,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_09,poly21_13,poly21_15,poly21_19]⟩,
+  ⟨2261,360,48,[poly21_01,poly21_02,poly21_03,poly21_04,poly21_05,poly21_07,poly21_09,poly21_13,poly21_18,poly21_19]⟩,
+  ⟨2279,420,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_15,poly21_19]⟩,
+  ⟨2291,420,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19,poly21_26]⟩,
+  ⟨2407,420,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19,poly21_26]⟩,
+  ⟨2413,1260,48,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_08,poly21_13,poly21_18,poly21_19]⟩,
+  ⟨2537,420,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_15,poly21_19]⟩,
+  ⟨2581,420,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19,poly21_26]⟩]
+
+theorem grids21_07_ok : grids21_07.all (Grid.valid orbitLib21) = true := by decide +kernel
+
+def grids21_08 : List Grid := [
+  ⟨2599,420,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19,poly21_25]⟩,
+  ⟨2623,420,52,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_15,poly21_19,poly21_33]⟩,
+  ⟨2731,780,48,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19,poly21_24]⟩,
+  ⟨2779,660,48,[poly21_01,poly21_02,poly21_03,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19,poly21_30]⟩,
+  ⟨2813,420,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19,poly21_26]⟩,
+  ⟨2881,420,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_15,poly21_19]⟩,
+  ⟨2921,420,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_08,poly21_13,poly21_19]⟩,
+  ⟨2929,420,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19,poly21_26]⟩,
+  ⟨2987,420,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19,poly21_26]⟩,
+  ⟨3053,420,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_15,poly21_19]⟩,
+  ⟨3103,420,36,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19,poly21_26]⟩,
+  ⟨3139,1260,48,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_10,poly21_13,poly21_15,poly21_19]⟩,
+  ⟨3161,1260,48,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19,poly21_26,poly21_29]⟩,
+  ⟨3277,420,48,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19,poly21_25,poly21_26]⟩,
+  ⟨4181,1260,48,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19,poly21_25,poly21_28]⟩,
+  ⟨4687,1260,48,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_15,poly21_19,poly21_29]⟩,
+  ⟨4699,1260,48,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_08,poly21_13,poly21_19,poly21_28]⟩,
+  ⟨4781,660,48,[poly21_01,poly21_02,poly21_03,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19,poly21_22]⟩,
+  ⟨4883,720,52,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_17,poly21_18,poly21_19]⟩,
+  ⟨5161,660,48,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_14,poly21_19,poly21_30]⟩,
+  ⟨5423,840,52,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_09,poly21_11,poly21_13,poly21_19,poly21_26]⟩,
+  ⟨5729,840,60,[poly21_01,poly21_02,poly21_03,poly21_04,poly21_05,poly21_07,poly21_09,poly21_13,poly21_19,poly21_21]⟩,
+  ⟨6061,1260,56,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_11,poly21_13,poly21_18,poly21_19,poly21_26]⟩,
+  ⟨6403,1260,64,[poly21_01,poly21_02,poly21_03,poly21_04,poly21_05,poly21_07,poly21_13,poly21_18,poly21_19,poly21_21]⟩,
+  ⟨6409,840,48,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_09,poly21_13,poly21_14,poly21_19,poly21_26]⟩,
+  ⟨6749,1320,52,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_09,poly21_13,poly21_19,poly21_30]⟩,
+  ⟨7163,1260,52,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_14,poly21_18,poly21_19,poly21_26]⟩,
+  ⟨7453,1680,52,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_17,poly21_19,poly21_26]⟩,
+  ⟨7543,1980,56,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_18,poly21_19,poly21_30]⟩,
+  ⟨8249,1260,48,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_10,poly21_13,poly21_19,poly21_25]⟩,
+  ⟨8987,1260,56,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_11,poly21_13,poly21_15,poly21_18,poly21_19]⟩,
+  ⟨9271,1260,48,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_08,poly21_10,poly21_13,poly21_19]⟩,
+  ⟨9367,2520,56,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_09,poly21_13,poly21_18,poly21_19,poly21_26]⟩,
+  ⟨11051,1680,52,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_15,poly21_17,poly21_19]⟩,
+  ⟨11513,4620,56,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19,poly21_26,poly21_30]⟩]
+
+theorem grids21_08_ok : grids21_08.all (Grid.valid orbitLib21) = true := by decide +kernel
+
+def grids21_09 : List Grid := [
+  ⟨12977,1980,56,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_18,poly21_19,poly21_22]⟩,
+  ⟨13889,2520,56,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_09,poly21_13,poly21_15,poly21_18,poly21_19]⟩,
+  ⟨14689,1980,56,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19,poly21_28,poly21_30]⟩,
+  ⟨17071,4620,56,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_15,poly21_19,poly21_30]⟩,
+  ⟨18241,2520,56,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_09,poly21_13,poly21_19,poly21_26,poly21_28]⟩,
+  ⟨19807,4620,56,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_19,poly21_22,poly21_26]⟩,
+  ⟨29369,4620,56,[poly21_01,poly21_02,poly21_04,poly21_05,poly21_07,poly21_13,poly21_15,poly21_19,poly21_22]⟩]
+
+theorem grids21_09_ok : grids21_09.all (Grid.valid orbitLib21) = true := by decide +kernel
+
+def support21 := grids21_00 ++ grids21_01 ++ grids21_02 ++ grids21_03 ++ grids21_04 ++ grids21_05 ++ grids21_06 ++ grids21_07 ++ grids21_08 ++ grids21_09
+
+theorem supportOK21 : support21.all (Grid.valid orbitLib21) = true := by
+  simp only [support21,List.all_append,grids21_00_ok,
+    grids21_01_ok,
+    grids21_02_ok,
+    grids21_03_ok,
+    grids21_04_ok,
+    grids21_05_ok,
+    grids21_06_ok,
+    grids21_07_ok,
+    grids21_08_ok,
+    grids21_09_ok,Bool.and_self]
+
+#print axioms libOK21
+#print axioms supportOK21
+
+def orbitLib31 : List Pair := [
+  ⟨1,[-3,0,1],[1],[],[]⟩,
+  ⟨2,[3,0,1],[1],[1],[]⟩,
+  ⟨3,[9,0,3,0,1],[1],[1],[]⟩,
+  ⟨4,[9,0,0,0,1],[1],[2],[]⟩,
+  ⟨5,[81,0,27,0,9,0,3,0,1],[1],[1],[]⟩,
+  ⟨6,[3,-3,1],[3,3,1],[2,3],[1]⟩,
+  ⟨7,[729,0,243,0,81,0,27,0,9,0,3,0,1],[1],[1],[]⟩,
+  ⟨8,[81,0,0,0,0,0,0,0,1],[1],[4],[]⟩,
+  ⟨9,[729,0,0,0,0,0,27,0,0,0,0,0,1],[1],[3],[]⟩,
+  ⟨10,[81,0,-27,0,9,0,-3,0,1],[1],[2,5],[1]⟩,
+  ⟨12,[81,0,0,0,-9,0,0,0,1],[1],[4,6],[2]⟩,
+  ⟨14,[729,0,-243,0,81,0,-27,0,9,0,-3,0,1],[1],[2,7],[1]⟩,
+  ⟨15,[6561,0,-2187,0,0,0,243,0,-81,0,27,0,0,0,-3,0,1],[1],[3,5],[1]⟩,
+  ⟨18,[27,0,0,-9,0,0,1],[27,0,0,9,0,0,1],[6,9],[3]⟩,
+  ⟨20,[6561,0,0,0,-729,0,0,0,81,0,0,0,-9,0,0,0,1],[1],[4,10],[2]⟩,
+  ⟨21,[531441,0,-177147,0,0,0,19683,0,-6561,0,0,0,729,0,0,0,-81,0,27,0,0,0,-3,0,1],[1],[3,7],[1]⟩,
+  ⟨24,[6561,0,0,0,0,0,0,0,-81,0,0,0,0,0,0,0,1],[1],[8,12],[4]⟩,
+  ⟨28,[531441,0,0,0,-59049,0,0,0,6561,0,0,0,-729,0,0,0,81,0,0,0,-9,0,0,0,1],[1],[4,14],[2]⟩,
+  ⟨30,[81,-81,54,-27,9,-9,6,-3,1],[81,81,54,27,9,9,6,3,1],[1,6,10,15],[2,3,5]⟩,
+  ⟨35,[282429536481,0,-94143178827,0,0,0,0,0,0,0,1162261467,0,-387420489,0,129140163,0,-43046721,0,0,0,4782969,0,-1594323,0,531441,0,-177147,0,59049,0,0,0,-6561,0,2187,0,-729,0,243,0,0,0,0,0,0,0,-3,0,1],[1],[5,7],[1]⟩,
+  ⟨36,[531441,0,0,0,0,0,0,0,0,0,0,0,-729,0,0,0,0,0,0,0,0,0,0,0,1],[1],[12,18],[6]⟩,
+  ⟨42,[729,-729,486,-243,81,0,-27,0,9,-9,6,-3,1],[729,729,486,243,81,0,-27,0,9,9,6,3,1],[1,6,14,21],[2,3,7]⟩,
+  ⟨45,[282429536481,0,0,0,0,0,-10460353203,0,0,0,0,0,0,0,0,0,0,0,14348907,0,0,0,0,0,-531441,0,0,0,0,0,19683,0,0,0,0,0,0,0,0,0,0,0,-27,0,0,0,0,0,1],[1],[9,15],[3]⟩,
+  ⟨60,[43046721,0,0,0,4782969,0,0,0,0,0,0,0,-59049,0,0,0,-6561,0,0,0,-729,0,0,0,0,0,0,0,9,0,0,0,1],[1],[2,12,20,30],[4,6,10]⟩,
+  ⟨63,[150094635296999121,0,0,0,0,0,-5559060566555523,0,0,0,0,0,0,0,0,0,0,0,7625597484987,0,0,0,0,0,-282429536481,0,0,0,0,0,0,0,0,0,0,0,387420489,0,0,0,0,0,0,0,0,0,0,0,-531441,0,0,0,0,0,19683,0,0,0,0,0,0,0,0,0,0,0,-27,0,0,0,0,0,1],[1],[9,21],[3]⟩,
+  ⟨70,[282429536481,0,94143178827,0,0,0,0,0,0,0,-1162261467,0,-387420489,0,-129140163,0,-43046721,0,0,0,4782969,0,1594323,0,531441,0,177147,0,59049,0,0,0,-6561,0,-2187,0,-729,0,-243,0,0,0,0,0,0,0,3,0,1],[1],[1,10,14,35],[2,5,7]⟩,
+  ⟨84,[282429536481,0,0,0,31381059609,0,0,0,0,0,0,0,-387420489,0,0,0,-43046721,0,0,0,0,0,0,0,531441,0,0,0,0,0,0,0,-6561,0,0,0,-729,0,0,0,0,0,0,0,9,0,0,0,1],[1],[2,12,28,42],[4,6,14]⟩]
+
+theorem libOK31 : orbitLib31.all (Pair.valid 3 1) = true := by decide +kernel
+
+private def poly31_01 : Label := (1,[-3,0,1])
+private def poly31_02 : Label := (2,[3,0,1])
+private def poly31_03 : Label := (3,[9,0,3,0,1])
+private def poly31_04 : Label := (4,[9,0,0,0,1])
+private def poly31_05 : Label := (5,[81,0,27,0,9,0,3,0,1])
+private def poly31_06 : Label := (6,[3,-3,1])
+private def poly31_07 : Label := (6,[3,3,1])
+private def poly31_08 : Label := (8,[81,0,0,0,0,0,0,0,1])
+private def poly31_09 : Label := (10,[81,0,-27,0,9,0,-3,0,1])
+private def poly31_10 : Label := (12,[81,0,0,0,-9,0,0,0,1])
+private def poly31_11 : Label := (14,[729,0,-243,0,81,0,-27,0,9,0,-3,0,1])
+private def poly31_12 : Label := (18,[27,0,0,-9,0,0,1])
+private def poly31_13 : Label := (18,[27,0,0,9,0,0,1])
+private def poly31_14 : Label := (30,[81,-81,54,-27,9,-9,6,-3,1])
+private def poly31_15 : Label := (30,[81,81,54,27,9,9,6,3,1])
+private def poly31_16 : Label := (42,[729,-729,486,-243,81,0,-27,0,9,-9,6,-3,1])
+
+def grids31_00 : List Grid := [
+  ⟨1,12,6,[poly31_01,poly31_02,poly31_06]⟩,
+  ⟨2,12,6,[poly31_01,poly31_02,poly31_06]⟩,
+  ⟨3,12,6,[poly31_01,poly31_02,poly31_06]⟩,
+  ⟨4,12,6,[poly31_01,poly31_02,poly31_06]⟩,
+  ⟨5,12,10,[poly31_01,poly31_02,poly31_04,poly31_06]⟩,
+  ⟨7,12,8,[poly31_01,poly31_02,poly31_06,poly31_07]⟩,
+  ⟨8,12,6,[poly31_01,poly31_02,poly31_06]⟩,
+  ⟨9,12,6,[poly31_01,poly31_02,poly31_06]⟩,
+  ⟨10,12,10,[poly31_01,poly31_02,poly31_04,poly31_06]⟩,
+  ⟨11,12,6,[poly31_01,poly31_02,poly31_06]⟩,
+  ⟨13,12,10,[poly31_01,poly31_02,poly31_03,poly31_06]⟩,
+  ⟨15,12,10,[poly31_01,poly31_02,poly31_04,poly31_06]⟩,
+  ⟨17,12,6,[poly31_01,poly31_02,poly31_06]⟩,
+  ⟨19,36,12,[poly31_01,poly31_02,poly31_06,poly31_12]⟩,
+  ⟨21,12,8,[poly31_01,poly31_02,poly31_06,poly31_07]⟩,
+  ⟨23,12,6,[poly31_01,poly31_02,poly31_06]⟩,
+  ⟨25,12,10,[poly31_01,poly31_02,poly31_04,poly31_06]⟩,
+  ⟨27,12,6,[poly31_01,poly31_02,poly31_06]⟩,
+  ⟨29,12,6,[poly31_01,poly31_02,poly31_06]⟩,
+  ⟨31,60,14,[poly31_01,poly31_02,poly31_06,poly31_14]⟩,
+  ⟨35,12,12,[poly31_01,poly31_02,poly31_04,poly31_06,poly31_07]⟩,
+  ⟨37,36,12,[poly31_01,poly31_02,poly31_06,poly31_13]⟩,
+  ⟨41,24,14,[poly31_01,poly31_02,poly31_06,poly31_08]⟩,
+  ⟨43,84,20,[poly31_01,poly31_02,poly31_06,poly31_07,poly31_16]⟩,
+  ⟨47,12,6,[poly31_01,poly31_02,poly31_06]⟩,
+  ⟨49,12,8,[poly31_01,poly31_02,poly31_06,poly31_07]⟩,
+  ⟨55,12,10,[poly31_01,poly31_02,poly31_04,poly31_06]⟩,
+  ⟨61,60,14,[poly31_01,poly31_02,poly31_06,poly31_09]⟩,
+  ⟨65,12,14,[poly31_01,poly31_02,poly31_03,poly31_04,poly31_06]⟩,
+  ⟨73,12,14,[poly31_01,poly31_02,poly31_06,poly31_10]⟩,
+  ⟨93,60,14,[poly31_01,poly31_02,poly31_06,poly31_14]⟩,
+  ⟨95,36,16,[poly31_01,poly31_02,poly31_04,poly31_06,poly31_12]⟩,
+  ⟨121,60,14,[poly31_01,poly31_02,poly31_05,poly31_06]⟩,
+  ⟨129,84,20,[poly31_01,poly31_02,poly31_06,poly31_07,poly31_16]⟩,
+  ⟨215,84,24,[poly31_01,poly31_02,poly31_04,poly31_06,poly31_07,poly31_16]⟩]
+
+theorem grids31_00_ok : grids31_00.all (Grid.valid orbitLib31) = true := by decide +kernel
+
+def grids31_01 : List Grid := [
+  ⟨53,12,6,[poly31_01,poly31_02,poly31_06]⟩,
+  ⟨59,12,6,[poly31_01,poly31_02,poly31_06]⟩,
+  ⟨67,12,6,[poly31_01,poly31_02,poly31_06]⟩,
+  ⟨71,12,6,[poly31_01,poly31_02,poly31_06]⟩,
+  ⟨77,12,8,[poly31_01,poly31_02,poly31_06,poly31_07]⟩,
+  ⟨79,12,6,[poly31_01,poly31_02,poly31_06]⟩,
+  ⟨83,12,6,[poly31_01,poly31_02,poly31_06]⟩,
+  ⟨85,12,10,[poly31_01,poly31_02,poly31_04,poly31_06]⟩,
+  ⟨89,12,6,[poly31_01,poly31_02,poly31_06]⟩,
+  ⟨91,12,12,[poly31_01,poly31_02,poly31_03,poly31_06,poly31_07]⟩,
+  ⟨133,36,14,[poly31_01,poly31_02,poly31_06,poly31_07,poly31_12]⟩,
+  ⟨185,36,16,[poly31_01,poly31_02,poly31_04,poly31_06,poly31_13]⟩,
+  ⟨209,36,12,[poly31_01,poly31_02,poly31_06,poly31_12]⟩,
+  ⟨217,60,16,[poly31_01,poly31_02,poly31_06,poly31_07,poly31_14]⟩,
+  ⟨247,36,16,[poly31_01,poly31_02,poly31_03,poly31_06,poly31_12]⟩,
+  ⟨259,36,14,[poly31_01,poly31_02,poly31_06,poly31_07,poly31_13]⟩,
+  ⟨271,60,14,[poly31_01,poly31_02,poly31_06,poly31_15]⟩,
+  ⟨341,60,14,[poly31_01,poly31_02,poly31_06,poly31_14]⟩,
+  ⟨403,60,18,[poly31_01,poly31_02,poly31_03,poly31_06,poly31_14]⟩,
+  ⟨427,60,16,[poly31_01,poly31_02,poly31_06,poly31_07,poly31_09]⟩,
+  ⟨473,84,20,[poly31_01,poly31_02,poly31_06,poly31_07,poly31_16]⟩,
+  ⟨547,84,18,[poly31_01,poly31_02,poly31_06,poly31_11]⟩,
+  ⟨559,84,24,[poly31_01,poly31_02,poly31_03,poly31_06,poly31_07,poly31_16]⟩,
+  ⟨589,180,20,[poly31_01,poly31_02,poly31_06,poly31_12,poly31_14]⟩,
+  ⟨817,252,26,[poly31_01,poly31_02,poly31_06,poly31_07,poly31_12,poly31_16]⟩,
+  ⟨1147,180,20,[poly31_01,poly31_02,poly31_06,poly31_13,poly31_14]⟩,
+  ⟨1159,180,20,[poly31_01,poly31_02,poly31_06,poly31_09,poly31_12]⟩,
+  ⟨1333,420,28,[poly31_01,poly31_02,poly31_06,poly31_07,poly31_14,poly31_16]⟩,
+  ⟨1591,252,26,[poly31_01,poly31_02,poly31_06,poly31_07,poly31_13,poly31_16]⟩,
+  ⟨2623,420,28,[poly31_01,poly31_02,poly31_06,poly31_07,poly31_09,poly31_16]⟩]
+
+theorem grids31_01_ok : grids31_01.all (Grid.valid orbitLib31) = true := by decide +kernel
+
+def support31 := grids31_00 ++ grids31_01
+
+theorem supportOK31 : support31.all (Grid.valid orbitLib31) = true := by
+  simp only [support31,List.all_append,grids31_00_ok,
+    grids31_01_ok,Bool.and_self]
+
+#print axioms libOK31
+#print axioms supportOK31
+
+def orbitLib32 : List Pair := [
+  ⟨1,[-3,0,2],[1],[],[]⟩,
+  ⟨2,[3,0,2],[1],[1],[]⟩,
+  ⟨3,[9,0,6,0,4],[1],[1],[]⟩,
+  ⟨4,[9,0,0,0,4],[1],[2],[]⟩,
+  ⟨5,[81,0,54,0,36,0,24,0,16],[1],[1],[]⟩,
+  ⟨6,[9,0,-6,0,4],[1],[2,3],[1]⟩,
+  ⟨7,[729,0,486,0,324,0,216,0,144,0,96,0,64],[1],[1],[]⟩,
+  ⟨8,[81,0,0,0,0,0,0,0,16],[1],[4],[]⟩,
+  ⟨9,[729,0,0,0,0,0,216,0,0,0,0,0,64],[1],[3],[]⟩,
+  ⟨10,[81,0,-54,0,36,0,-24,0,16],[1],[2,5],[1]⟩,
+  ⟨12,[9,-18,18,-12,4],[9,18,18,12,4],[4,6],[2]⟩,
+  ⟨14,[729,0,-486,0,324,0,-216,0,144,0,-96,0,64],[1],[2,7],[1]⟩,
+  ⟨15,[6561,0,-4374,0,0,0,1944,0,-1296,0,864,0,0,0,-384,0,256],[1],[3,5],[1]⟩,
+  ⟨18,[729,0,0,0,0,0,-216,0,0,0,0,0,64],[1],[6,9],[3]⟩,
+  ⟨20,[6561,0,0,0,-2916,0,0,0,1296,0,0,0,-576,0,0,0,256],[1],[4,10],[2]⟩,
+  ⟨21,[531441,0,-354294,0,0,0,157464,0,-104976,0,0,0,46656,0,0,0,-20736,0,13824,0,0,0,-6144,0,4096],[1],[3,7],[1]⟩,
+  ⟨24,[6561,0,0,0,0,0,0,0,-1296,0,0,0,0,0,0,0,256],[1],[8,12],[4]⟩,
+  ⟨28,[531441,0,0,0,-236196,0,0,0,104976,0,0,0,-46656,0,0,0,20736,0,0,0,-9216,0,0,0,4096],[1],[4,14],[2]⟩,
+  ⟨30,[6561,0,4374,0,0,0,-1944,0,-1296,0,-864,0,0,0,384,0,256],[1],[1,6,10,15],[2,3,5]⟩,
+  ⟨36,[729,0,0,-972,0,0,648,0,0,-288,0,0,64],[729,0,0,972,0,0,648,0,0,288,0,0,64],[12,18],[6]⟩,
+  ⟨40,[43046721,0,0,0,0,0,0,0,-8503056,0,0,0,0,0,0,0,1679616,0,0,0,0,0,0,0,-331776,0,0,0,0,0,0,0,65536],[1],[8,20],[4]⟩,
+  ⟨42,[531441,0,354294,0,0,0,-157464,0,-104976,0,0,0,46656,0,0,0,-20736,0,-13824,0,0,0,6144,0,4096],[1],[1,6,14,21],[2,3,7]⟩,
+  ⟨45,[282429536481,0,0,0,0,0,-83682825624,0,0,0,0,0,0,0,0,0,0,0,7346640384,0,0,0,0,0,-2176782336,0,0,0,0,0,644972544,0,0,0,0,0,0,0,0,0,0,0,-56623104,0,0,0,0,0,16777216],[1],[9,15],[3]⟩,
+  ⟨60,[6561,13122,13122,8748,5832,0,-5832,-7776,-6480,-5184,-2592,0,1152,1152,1152,768,256],[6561,-13122,13122,-8748,5832,0,-5832,7776,-6480,5184,-2592,0,1152,-1152,1152,-768,256],[2,12,20,30],[4,6,10]⟩,
+  ⟨84,[531441,-1062882,1062882,-708588,472392,-472392,472392,-629856,734832,-629856,419904,-279936,233280,-186624,186624,-186624,145152,-82944,41472,-27648,18432,-18432,18432,-12288,4096],[531441,1062882,1062882,708588,472392,472392,472392,629856,734832,629856,419904,279936,233280,186624,186624,186624,145152,82944,41472,27648,18432,18432,18432,12288,4096],[2,12,28,42],[4,6,14]⟩]
+
+theorem libOK32 : orbitLib32.all (Pair.valid 3 2) = true := by decide +kernel
+
+private def poly32_01 : Label := (1,[-3,0,2])
+private def poly32_02 : Label := (2,[3,0,2])
+private def poly32_03 : Label := (3,[9,0,6,0,4])
+private def poly32_04 : Label := (4,[9,0,0,0,4])
+private def poly32_05 : Label := (5,[81,0,54,0,36,0,24,0,16])
+private def poly32_06 : Label := (6,[9,0,-6,0,4])
+private def poly32_07 : Label := (8,[81,0,0,0,0,0,0,0,16])
+private def poly32_08 : Label := (10,[81,0,-54,0,36,0,-24,0,16])
+private def poly32_09 : Label := (12,[9,-18,18,-12,4])
+private def poly32_10 : Label := (12,[9,18,18,12,4])
+private def poly32_11 : Label := (14,[729,0,-486,0,324,0,-216,0,144,0,-96,0,64])
+private def poly32_12 : Label := (36,[729,0,0,-972,0,0,648,0,0,-288,0,0,64])
+
+def grids32_00 : List Grid := [
+  ⟨1,12,6,[poly32_01,poly32_09]⟩,
+  ⟨2,12,6,[poly32_01,poly32_09]⟩,
+  ⟨3,12,6,[poly32_01,poly32_09]⟩,
+  ⟨4,12,6,[poly32_01,poly32_09]⟩,
+  ⟨5,12,8,[poly32_01,poly32_02,poly32_09]⟩,
+  ⟨7,12,10,[poly32_01,poly32_06,poly32_09]⟩,
+  ⟨8,12,6,[poly32_01,poly32_09]⟩,
+  ⟨9,12,6,[poly32_01,poly32_09]⟩,
+  ⟨10,12,8,[poly32_01,poly32_02,poly32_09]⟩,
+  ⟨11,60,16,[poly32_01,poly32_02,poly32_08,poly32_09]⟩,
+  ⟨13,12,10,[poly32_01,poly32_04,poly32_09]⟩,
+  ⟨14,12,10,[poly32_01,poly32_06,poly32_09]⟩,
+  ⟨15,12,8,[poly32_01,poly32_02,poly32_09]⟩,
+  ⟨16,12,6,[poly32_01,poly32_09]⟩,
+  ⟨17,12,6,[poly32_01,poly32_09]⟩,
+  ⟨19,12,10,[poly32_01,poly32_03,poly32_09]⟩,
+  ⟨21,12,10,[poly32_01,poly32_06,poly32_09]⟩,
+  ⟨22,60,16,[poly32_01,poly32_02,poly32_08,poly32_09]⟩,
+  ⟨23,12,6,[poly32_01,poly32_09]⟩,
+  ⟨25,12,8,[poly32_01,poly32_02,poly32_09]⟩,
+  ⟨27,12,6,[poly32_01,poly32_09]⟩,
+  ⟨29,12,6,[poly32_01,poly32_09]⟩,
+  ⟨31,12,6,[poly32_01,poly32_09]⟩,
+  ⟨33,60,16,[poly32_01,poly32_02,poly32_08,poly32_09]⟩,
+  ⟨35,12,12,[poly32_01,poly32_02,poly32_06,poly32_09]⟩,
+  ⟨37,12,6,[poly32_01,poly32_09]⟩,
+  ⟨39,12,10,[poly32_01,poly32_04,poly32_09]⟩,
+  ⟨41,12,6,[poly32_01,poly32_09]⟩,
+  ⟨43,12,6,[poly32_01,poly32_09]⟩,
+  ⟨44,60,16,[poly32_01,poly32_02,poly32_08,poly32_09]⟩,
+  ⟨45,12,8,[poly32_01,poly32_02,poly32_09]⟩,
+  ⟨47,12,6,[poly32_01,poly32_09]⟩,
+  ⟨49,12,10,[poly32_01,poly32_06,poly32_09]⟩,
+  ⟨53,12,6,[poly32_01,poly32_09]⟩,
+  ⟨55,60,16,[poly32_01,poly32_02,poly32_08,poly32_09]⟩]
+
+theorem grids32_00_ok : grids32_00.all (Grid.valid orbitLib32) = true := by decide +kernel
+
+def grids32_01 : List Grid := [
+  ⟨59,12,6,[poly32_01,poly32_09]⟩,
+  ⟨61,12,10,[poly32_01,poly32_09,poly32_10]⟩,
+  ⟨65,12,12,[poly32_01,poly32_02,poly32_04,poly32_09]⟩,
+  ⟨67,12,6,[poly32_01,poly32_09]⟩,
+  ⟨71,12,6,[poly32_01,poly32_09]⟩,
+  ⟨77,60,20,[poly32_01,poly32_02,poly32_06,poly32_08,poly32_09]⟩,
+  ⟨85,12,8,[poly32_01,poly32_02,poly32_09]⟩,
+  ⟨88,60,16,[poly32_01,poly32_02,poly32_08,poly32_09]⟩,
+  ⟨91,12,14,[poly32_01,poly32_04,poly32_06,poly32_09]⟩,
+  ⟨95,12,12,[poly32_01,poly32_02,poly32_03,poly32_09]⟩,
+  ⟨97,24,14,[poly32_01,poly32_07,poly32_09]⟩,
+  ⟨99,60,16,[poly32_01,poly32_02,poly32_08,poly32_09]⟩,
+  ⟨121,60,16,[poly32_01,poly32_02,poly32_08,poly32_09]⟩,
+  ⟨133,12,14,[poly32_01,poly32_03,poly32_06,poly32_09]⟩,
+  ⟨143,60,20,[poly32_01,poly32_02,poly32_04,poly32_08,poly32_09]⟩,
+  ⟨181,36,18,[poly32_01,poly32_09,poly32_12]⟩,
+  ⟨187,60,16,[poly32_01,poly32_02,poly32_08,poly32_09]⟩,
+  ⟨209,60,20,[poly32_01,poly32_02,poly32_03,poly32_08,poly32_09]⟩,
+  ⟨211,60,14,[poly32_01,poly32_05,poly32_09]⟩,
+  ⟨253,60,16,[poly32_01,poly32_02,poly32_08,poly32_09]⟩,
+  ⟨73,12,6,[poly32_01,poly32_09]⟩,
+  ⟨79,12,6,[poly32_01,poly32_09]⟩,
+  ⟨83,12,6,[poly32_01,poly32_09]⟩,
+  ⟨89,12,6,[poly32_01,poly32_09]⟩,
+  ⟨101,12,6,[poly32_01,poly32_09]⟩,
+  ⟨103,12,6,[poly32_01,poly32_09]⟩,
+  ⟨107,12,6,[poly32_01,poly32_09]⟩,
+  ⟨109,12,6,[poly32_01,poly32_09]⟩,
+  ⟨113,12,6,[poly32_01,poly32_09]⟩,
+  ⟨115,12,8,[poly32_01,poly32_02,poly32_09]⟩,
+  ⟨119,12,10,[poly32_01,poly32_06,poly32_09]⟩,
+  ⟨125,12,8,[poly32_01,poly32_02,poly32_09]⟩,
+  ⟨127,12,6,[poly32_01,poly32_09]⟩,
+  ⟨131,12,6,[poly32_01,poly32_09]⟩,
+  ⟨137,12,6,[poly32_01,poly32_09]⟩]
+
+theorem grids32_01_ok : grids32_01.all (Grid.valid orbitLib32) = true := by decide +kernel
+
+def grids32_02 : List Grid := [
+  ⟨139,12,6,[poly32_01,poly32_09]⟩,
+  ⟨231,60,20,[poly32_01,poly32_02,poly32_06,poly32_08,poly32_09]⟩,
+  ⟨319,60,16,[poly32_01,poly32_02,poly32_08,poly32_09]⟩,
+  ⟨341,60,16,[poly32_01,poly32_02,poly32_08,poly32_09]⟩,
+  ⟨407,60,16,[poly32_01,poly32_02,poly32_08,poly32_09]⟩,
+  ⟨451,60,16,[poly32_01,poly32_02,poly32_08,poly32_09]⟩,
+  ⟨463,84,18,[poly32_01,poly32_09,poly32_11]⟩,
+  ⟨473,60,16,[poly32_01,poly32_02,poly32_08,poly32_09]⟩,
+  ⟨517,60,16,[poly32_01,poly32_02,poly32_08,poly32_09]⟩,
+  ⟨539,60,20,[poly32_01,poly32_02,poly32_06,poly32_08,poly32_09]⟩,
+  ⟨583,60,16,[poly32_01,poly32_02,poly32_08,poly32_09]⟩,
+  ⟨649,60,16,[poly32_01,poly32_02,poly32_08,poly32_09]⟩,
+  ⟨671,60,20,[poly32_01,poly32_02,poly32_08,poly32_09,poly32_10]⟩,
+  ⟨1067,120,24,[poly32_01,poly32_02,poly32_07,poly32_08,poly32_09]⟩,
+  ⟨1991,180,28,[poly32_01,poly32_02,poly32_08,poly32_09,poly32_12]⟩]
+
+theorem grids32_02_ok : grids32_02.all (Grid.valid orbitLib32) = true := by decide +kernel
+
+def support32 := grids32_00 ++ grids32_01 ++ grids32_02
+
+theorem supportOK32 : support32.all (Grid.valid orbitLib32) = true := by
+  simp only [support32,List.all_append,grids32_00_ok,
+    grids32_01_ok,
+    grids32_02_ok,Bool.and_self]
+
+#print axioms libOK32
+#print axioms supportOK32
+
+def orbitLib43 : List Pair := [
+  ⟨1,[-4,0,3],[1],[],[]⟩,
+  ⟨2,[4,0,3],[1],[1],[]⟩,
+  ⟨3,[16,0,12,0,9],[1],[1],[]⟩,
+  ⟨4,[16,0,0,0,9],[1],[2],[]⟩,
+  ⟨5,[256,0,192,0,144,0,108,0,81],[1],[1],[]⟩,
+  ⟨6,[4,-6,3],[4,6,3],[2,3],[1]⟩,
+  ⟨7,[4096,0,3072,0,2304,0,1728,0,1296,0,972,0,729],[1],[1],[]⟩,
+  ⟨9,[4096,0,0,0,0,0,1728,0,0,0,0,0,729],[1],[3],[]⟩,
+  ⟨10,[256,0,-192,0,144,0,-108,0,81],[1],[2,5],[1]⟩,
+  ⟨12,[256,0,0,0,-144,0,0,0,81],[1],[4,6],[2]⟩,
+  ⟨14,[4096,0,-3072,0,2304,0,-1728,0,1296,0,-972,0,729],[1],[2,7],[1]⟩,
+  ⟨15,[65536,0,-49152,0,0,0,27648,0,-20736,0,15552,0,0,0,-8748,0,6561],[1],[3,5],[1]⟩,
+  ⟨18,[64,0,0,-72,0,0,27],[64,0,0,72,0,0,27],[6,9],[3]⟩,
+  ⟨21,[16777216,0,-12582912,0,0,0,7077888,0,-5308416,0,0,0,2985984,0,0,0,-1679616,0,1259712,0,0,0,-708588,0,531441],[1],[3,7],[1]⟩,
+  ⟨30,[256,-384,384,-288,144,-216,216,-162,81],[256,384,384,288,144,216,216,162,81],[1,6,10,15],[2,3,5]⟩,
+  ⟨42,[4096,-6144,6144,-4608,2304,0,-1728,0,1296,-1944,1944,-1458,729],[4096,6144,6144,4608,2304,0,-1728,0,1296,1944,1944,1458,729],[1,6,14,21],[2,3,7]⟩,
+  ⟨45,[281474976710656,0,0,0,0,0,-118747255799808,0,0,0,0,0,0,0,0,0,0,0,21134460321792,0,0,0,0,0,-8916100448256,0,0,0,0,0,3761479876608,0,0,0,0,0,0,0,0,0,0,0,-669462604992,0,0,0,0,0,282429536481],[1],[9,15],[3]⟩]
+
+theorem libOK43 : orbitLib43.all (Pair.valid 4 3) = true := by decide +kernel
+
+private def poly43_01 : Label := (1,[-4,0,3])
+private def poly43_02 : Label := (2,[4,0,3])
+private def poly43_03 : Label := (3,[16,0,12,0,9])
+private def poly43_04 : Label := (4,[16,0,0,0,9])
+private def poly43_05 : Label := (6,[4,-6,3])
+private def poly43_06 : Label := (6,[4,6,3])
+private def poly43_07 : Label := (10,[256,0,-192,0,144,0,-108,0,81])
+private def poly43_08 : Label := (14,[4096,0,-3072,0,2304,0,-1728,0,1296,0,-972,0,729])
+private def poly43_09 : Label := (18,[64,0,0,-72,0,0,27])
+private def poly43_10 : Label := (18,[64,0,0,72,0,0,27])
+private def poly43_11 : Label := (30,[256,-384,384,-288,144,-216,216,-162,81])
+
+def grids43_00 : List Grid := [
+  ⟨1,6,4,[poly43_01,poly43_05]⟩,
+  ⟨2,6,4,[poly43_01,poly43_05]⟩,
+  ⟨3,6,4,[poly43_01,poly43_05]⟩,
+  ⟨4,6,4,[poly43_01,poly43_05]⟩,
+  ⟨5,6,4,[poly43_01,poly43_05]⟩,
+  ⟨6,6,4,[poly43_01,poly43_05]⟩,
+  ⟨7,6,6,[poly43_01,poly43_02,poly43_05]⟩,
+  ⟨8,6,4,[poly43_01,poly43_05]⟩,
+  ⟨9,6,4,[poly43_01,poly43_05]⟩,
+  ⟨10,6,4,[poly43_01,poly43_05]⟩,
+  ⟨11,6,4,[poly43_01,poly43_05]⟩,
+  ⟨13,6,6,[poly43_01,poly43_05,poly43_06]⟩,
+  ⟨14,6,6,[poly43_01,poly43_02,poly43_05]⟩,
+  ⟨15,6,4,[poly43_01,poly43_05]⟩,
+  ⟨16,6,4,[poly43_01,poly43_05]⟩,
+  ⟨17,6,4,[poly43_01,poly43_05]⟩,
+  ⟨19,18,10,[poly43_01,poly43_05,poly43_09]⟩,
+  ⟨20,6,4,[poly43_01,poly43_05]⟩,
+  ⟨21,6,6,[poly43_01,poly43_02,poly43_05]⟩,
+  ⟨22,6,4,[poly43_01,poly43_05]⟩,
+  ⟨23,6,4,[poly43_01,poly43_05]⟩,
+  ⟨25,12,8,[poly43_01,poly43_04,poly43_05]⟩,
+  ⟨27,6,4,[poly43_01,poly43_05]⟩,
+  ⟨29,6,4,[poly43_01,poly43_05]⟩,
+  ⟨31,30,12,[poly43_01,poly43_05,poly43_11]⟩,
+  ⟨35,6,6,[poly43_01,poly43_02,poly43_05]⟩,
+  ⟨37,6,8,[poly43_01,poly43_03,poly43_05]⟩,
+  ⟨38,18,10,[poly43_01,poly43_05,poly43_09]⟩,
+  ⟨41,6,4,[poly43_01,poly43_05]⟩,
+  ⟨43,6,4,[poly43_01,poly43_05]⟩,
+  ⟨47,6,4,[poly43_01,poly43_05]⟩,
+  ⟨49,6,6,[poly43_01,poly43_02,poly43_05]⟩,
+  ⟨53,6,4,[poly43_01,poly43_05]⟩,
+  ⟨55,6,4,[poly43_01,poly43_05]⟩,
+  ⟨62,30,12,[poly43_01,poly43_05,poly43_11]⟩]
+
+theorem grids43_00_ok : grids43_00.all (Grid.valid orbitLib43) = true := by decide +kernel
+
+def grids43_01 : List Grid := [
+  ⟨65,6,6,[poly43_01,poly43_05,poly43_06]⟩,
+  ⟨77,6,6,[poly43_01,poly43_02,poly43_05]⟩,
+  ⟨91,6,8,[poly43_01,poly43_02,poly43_05,poly43_06]⟩,
+  ⟨93,30,12,[poly43_01,poly43_05,poly43_11]⟩,
+  ⟨95,18,10,[poly43_01,poly43_05,poly43_09]⟩,
+  ⟨133,18,12,[poly43_01,poly43_02,poly43_05,poly43_09]⟩,
+  ⟨181,30,12,[poly43_01,poly43_05,poly43_07]⟩,
+  ⟨217,30,14,[poly43_01,poly43_02,poly43_05,poly43_11]⟩,
+  ⟨59,6,4,[poly43_01,poly43_05]⟩,
+  ⟨61,6,4,[poly43_01,poly43_05]⟩,
+  ⟨67,6,4,[poly43_01,poly43_05]⟩,
+  ⟨71,6,4,[poly43_01,poly43_05]⟩,
+  ⟨125,12,8,[poly43_01,poly43_04,poly43_05]⟩,
+  ⟨163,18,10,[poly43_01,poly43_05,poly43_10]⟩,
+  ⟨209,18,10,[poly43_01,poly43_05,poly43_09]⟩,
+  ⟨341,30,12,[poly43_01,poly43_05,poly43_11]⟩,
+  ⟨379,42,18,[poly43_01,poly43_02,poly43_05,poly43_08]⟩,
+  ⟨589,90,18,[poly43_01,poly43_05,poly43_09,poly43_11]⟩]
+
+theorem grids43_01_ok : grids43_01.all (Grid.valid orbitLib43) = true := by decide +kernel
+
+def support43 := grids43_00 ++ grids43_01
+
+theorem supportOK43 : support43.all (Grid.valid orbitLib43) = true := by
+  simp only [support43,List.all_append,grids43_00_ok,
+    grids43_01_ok,Bool.and_self]
+
+#print axioms libOK43
+#print axioms supportOK43
+
+end BBP.Prime13.Small.Orbit
+
+-- SieveFactor.lean
+/-!
+# Complementary factors without factoring high-degree binomials
+
+For each retained integral polynomial A of angular order n we check
+A Q = V^n X^(2 n) - U^n. An integer Bézout identity up to a nonzero
+constant separates A from all co-occurring earlier factors. Only after
+these checks do we extend from n to E by a difference of powers.
+-/
+noncomputable section
+namespace BBP.Upper.Endpoint
+open BBP.Prime13 BBP.Prime13.Small.Orbit Polynomial
+set_option maxHeartbeats 5200000
+set_option maxRecDepth 65536
+
+structure Factor where
+  a : Label
+  q : ZL
+  others : List Label
+  b : ZL
+  c : ZL
+  k : ℤ
+
+def prodList : List Label → ZL
+  | [] => [1]
+  | a::l => times a.2 (prodList l)
+
+def Factor.valid (U V : ℕ) (f : Factor) : Bool :=
+  decide (f.k ≠ 0) &&
+  (Arith.allZero (minus (times f.a.2 f.q) (Arith.step U V f.a.1 [1])) &&
+   Arith.allZero (minus (plus (times f.b f.a.2) (times f.c (prodList f.others))) [f.k]))
+
+def Factor.works (E : ℕ) (a : Label) (l : List Label) (f : Factor) : Bool :=
+  decide (f.a = a ∧ a.1 ∣ E) && l.all (fun b => decide (b ∈ f.others))
+
+def chain (fs : List Factor) (E : ℕ) : List Label → Bool
+  | [] => true
+  | a::l => fs.any (Factor.works E a l) && chain fs E l
+
+def allFactors (fs : List Factor) (g : Grid) := chain fs g.E g.support.reverse
+
+def atom (a : Label) := (pol ℤ a.2).map (algebraMap ℤ ℚ)
+
+variable {U V E : ℕ} {f : Factor} {a : Label} {l : List Label} {fs : List Factor}
+
+theorem prodList_eq (L : List Label) : pol ℤ (prodList L) = product L := by
+  induction L with
+  | nil => simp [prodList,product,pol]
+  | cons b l ih => rw [prodList,pol_times,ih,product]
+
+theorem G_cons (b : Label) (L : List Label) : G (b::L) = atom b * G L := by
+  rw [G,product,Polynomial.map_mul]
+  rfl
+
+theorem G_append (L R : List Label) : G (L++R) = G L * G R := by
+  induction L with
+  | nil => simp [G,product]
+  | cons b l ih => rw [List.cons_append,G_cons,G_cons,ih,mul_assoc]
+
+theorem G_reverse (L : List Label) : G L.reverse = G L := by
+  induction L with
+  | nil => rfl
+  | cons b l ih =>
+    rw [List.reverse_cons,G_append,ih,G_cons,G_cons]
+    simp [G,product,mul_comm]
+
+theorem atom_divides (b : Label) (L : List Label) (hm : b ∈ L) : atom b ∣ G L := by
+  induction L with
+  | nil => exact (List.not_mem_nil hm).elim
+  | cons c l ih =>
+    rw [G_cons]
+    rcases List.mem_cons.mp hm with e|e
+    · rw [e]
+      exact dvd_mul_right _ _
+    exact dvd_mul_of_dvd_right (ih e) _
+
+theorem coprime_subset {A : ℚ[X]} {T : List Label}
+    (hc : IsCoprime A (G T)) (hs : ∀ b ∈ l, b ∈ T) : IsCoprime A (G l) := by
+  induction l with
+  | nil => exact ⟨0,1,by simp [G,product]⟩
+  | cons b l ih =>
+    obtain ⟨Q,hQ⟩ := atom_divides b T (hs b (List.mem_cons_self ..))
+    obtain ⟨r,s,he⟩ := ih (fun c h => hs c (List.mem_cons_of_mem _ h))
+    obtain ⟨u,v,hu⟩ := hc
+    rw [hQ] at hu
+    rw [G_cons]
+    refine ⟨u*r*A + v*Q*r*atom b + u*s*G l, v*Q*s,?_⟩
+    calc
+      _ = (u*A+v*(atom b*Q))*(r*A+s*G l) := by ring
+      _ = 1 := by rw [hu,he,one_mul]
+
+theorem Factor.separate (hv : f.valid U V = true) : IsCoprime (atom f.a) (G f.others) := by
+  rw [Factor.valid,Bool.and_eq_true,decide_eq_true_eq,Bool.and_eq_true] at hv
+  have he := Arith.zero_of_check _ hv.2.2
+  rw [pol_minus,sub_eq_zero,pol_plus,pol_times,pol_times,prodList_eq] at he
+  have h := congrArg (fun P : ℤ[X] => P.map (algebraMap ℤ ℚ)) he
+  simp only [Polynomial.map_add,Polynomial.map_mul] at h
+  have hk : (pol ℤ [f.k]).map (algebraMap ℤ ℚ) = C (f.k:ℚ) := by simp [pol]
+  rw [hk] at h
+  have h0 : (f.k:ℚ) ≠ 0 := by exact_mod_cast hv.1
+  refine ⟨C (f.k:ℚ)⁻¹ * (pol ℤ f.b).map (algebraMap ℤ ℚ),
+          C (f.k:ℚ)⁻¹ * (pol ℤ f.c).map (algebraMap ℤ ℚ),?_⟩
+  unfold atom G
+  rw [mul_assoc,mul_assoc,← mul_add,h,← _root_.map_mul,inv_mul_cancel₀ h0,_root_.map_one]
+
+private theorem binomial (n U V : ℕ) :
+    (pol ℤ (Arith.step U V n [1])).map (algebraMap ℤ ℚ) =
+    C ((V:ℚ)^n) * X^(2*n) - C ((U:ℚ)^n) := by
+  rw [Arith.step,pol_minus,Arith.pol_shift,pol_scale,pol_scale]
+  simp [pol,mul_comm]
+
+theorem Factor.divides (hv : 0 < V) (ho : f.valid U V = true) (hdiv : f.a.1 ∣ E) :
+    atom f.a ∣ X^(2*E) - C (((U:ℚ)/V)^E) := by
+  rw [Factor.valid,Bool.and_eq_true,Bool.and_eq_true] at ho
+  have he := Arith.zero_of_check _ ho.2.1
+  rw [pol_minus,sub_eq_zero,pol_times] at he
+  have h := congrArg (fun P : ℤ[X] => P.map (algebraMap ℤ ℚ)) he
+  rw [Polynomial.map_mul,binomial] at h
+  have hd : atom f.a ∣ X^(2*f.a.1) - C (((U:ℚ)/V)^f.a.1) := by
+    refine ⟨(pol ℤ f.q).map (algebraMap ℤ ℚ) * C ((V:ℚ)^f.a.1)⁻¹,?_⟩
+    have cancel : C ((V:ℚ)^f.a.1) * C ((V:ℚ)^f.a.1)⁻¹ = (1:ℚ[X]) := by
+      rw [← _root_.map_mul,mul_inv_cancel₀ (by positivity),_root_.map_one]
+    rw [atom,← mul_assoc,h,sub_mul,div_pow,div_eq_mul_inv,_root_.map_mul,
+      mul_right_comm (C ((V:ℚ)^f.a.1)),cancel,one_mul]
+  obtain ⟨k,hk⟩ := hdiv
+  refine hd.trans ?_
+  have heq : C (((U:ℚ)/V)^(f.a.1*k)) = (C (((U:ℚ)/V)^f.a.1))^k := by
+    rw [pow_mul,_root_.map_pow]
+  rw [hk,← Nat.mul_assoc,pow_mul (X:ℚ[X]) (2*f.a.1) k,heq]
+  exact sub_dvd_pow_sub_pow _ _ _
+
+theorem chain_divides (hv : 0 < V) (hok : fs.all (Factor.valid U V) = true)
+    (hc : chain fs E l = true) : G l ∣ X^(2*E) - C (((U:ℚ)/V)^E) := by
+  induction l with
+  | nil => simp [G,product]
+  | cons b l ih =>
+    rw [chain,Bool.and_eq_true,List.any_eq_true] at hc
+    obtain ⟨⟨w,hw,hs⟩,hl⟩ := hc
+    rw [Factor.works,Bool.and_eq_true,decide_eq_true_eq] at hs
+    obtain ⟨⟨rfl,hd⟩,hmem⟩ := hs
+    have hw' := List.all_eq_true.mp hok w hw
+    have hcop : IsCoprime (atom w.a) (G l) := coprime_subset (Factor.separate hw')
+      (fun a ha => of_decide_eq_true (List.all_eq_true.mp hmem a ha))
+    rw [G_cons]
+    exact hcop.mul_dvd (Factor.divides hv hw' hd) (ih hl)
+
+theorem complement {g : Grid} {gr : List Grid}
+    (hv : 0 < V) (hok : fs.all (Factor.valid U V) = true)
+    (hall : gr.all (allFactors fs) = true) (hg : g ∈ gr) :
+    ∃ Q : ℚ[X], X^(2*g.E) - C (((U:ℚ)/V)^g.E) = G g.support * Q := by
+  have h := chain_divides (l := g.support.reverse) (E := g.E) hv hok
+    (List.all_eq_true.mp hall g hg)
+  rw [G_reverse] at h
+  exact h
+
+#print axioms Factor.separate
+#print axioms Factor.divides
+#print axioms chain_divides
+#print axioms complement
+end BBP.Upper.Endpoint
+end
+
+-- SieveFactorData.lean
+/-!
+# Complementary factors on the retained and residual grids
+Generated by sieve_factors.py. All divisibility and Bézout certificates
+are checked in the Lean kernel.
+-/
+noncomputable section
+namespace BBP.Upper.Endpoint
+open BBP.Prime13.Small.Orbit Polynomial
+set_option maxHeartbeats 90000000
+set_option maxRecDepth 65536
+
+private def label21_01 : Label := (1,[-2,0,1])
+private def label21_02 : Label := (2,[2,0,1])
+private def label21_03 : Label := (3,[4,0,2,0,1])
+private def label21_04 : Label := (4,[2,-2,1])
+private def label21_05 : Label := (4,[2,2,1])
+private def label21_06 : Label := (5,[16,0,8,0,4,0,2,0,1])
+private def label21_07 : Label := (6,[4,0,-2,0,1])
+private def label21_08 : Label := (7,[64,0,32,0,16,0,8,0,4,0,2,0,1])
+private def label21_09 : Label := (8,[16,0,0,0,0,0,0,0,1])
+private def label21_10 : Label := (9,[64,0,0,0,0,0,8,0,0,0,0,0,1])
+private def label21_11 : Label := (10,[16,0,-8,0,4,0,-2,0,1])
+private def label21_12 : Label := (11,[1024,0,512,0,256,0,128,0,64,0,32,0,16,0,8,0,4,0,2,0,1])
+private def label21_13 : Label := (12,[4,-4,2,-2,1])
+private def label21_14 : Label := (12,[4,4,2,2,1])
+private def label21_15 : Label := (14,[64,0,-32,0,16,0,-8,0,4,0,-2,0,1])
+private def label21_16 : Label := (15,[256,0,-128,0,0,0,32,0,-16,0,8,0,0,0,-2,0,1])
+private def label21_17 : Label := (16,[256,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1])
+private def label21_18 : Label := (18,[64,0,0,0,0,0,-8,0,0,0,0,0,1])
+private def label21_19 : Label := (20,[16,-16,8,0,-4,0,2,-2,1])
+private def label21_20 : Label := (20,[16,16,8,0,-4,0,2,2,1])
+private def label21_21 : Label := (21,[4096,0,-2048,0,0,0,512,0,-256,0,0,0,64,0,0,0,-16,0,8,0,0,0,-2,0,1])
+private def label21_22 : Label := (22,[1024,0,-512,0,256,0,-128,0,64,0,-32,0,16,0,-8,0,4,0,-2,0,1])
+private def label21_23 : Label := (24,[256,0,0,0,0,0,0,0,-16,0,0,0,0,0,0,0,1])
+private def label21_24 : Label := (26,[4096,0,-2048,0,1024,0,-512,0,256,0,-128,0,64,0,-32,0,16,0,-8,0,4,0,-2,0,1])
+private def label21_25 : Label := (28,[64,64,32,0,-16,-16,-8,-8,-4,0,2,2,1])
+private def label21_26 : Label := (28,[64,-64,32,0,-16,16,-8,8,-4,0,2,-2,1])
+private def label21_27 : Label := (30,[256,0,128,0,0,0,-32,0,-16,0,-8,0,0,0,2,0,1])
+private def label21_28 : Label := (36,[64,0,0,-32,0,0,8,0,0,-4,0,0,1])
+private def label21_29 : Label := (36,[64,0,0,32,0,0,8,0,0,4,0,0,1])
+private def label21_30 : Label := (44,[1024,-1024,512,0,-256,256,-128,0,64,-64,32,-32,16,0,-8,8,-4,0,2,-2,1])
+private def label21_31 : Label := (44,[1024,1024,512,0,-256,-256,-128,0,64,64,32,32,16,0,-8,-8,-4,0,2,2,1])
+private def label21_32 : Label := (52,[4096,-4096,2048,0,-1024,1024,-512,0,256,-256,128,0,-64,0,32,-32,16,0,-8,8,-4,0,2,-2,1])
+private def label21_33 : Label := (60,[256,-256,128,-128,128,-128,96,-64,48,-32,24,-16,8,-4,2,-2,1])
+private def label21_34 : Label := (84,[4096,-4096,2048,-2048,2048,-1024,512,0,-256,256,-256,256,-192,128,-64,32,-16,0,8,-8,8,-4,2,-2,1])
+
+def factorLib21 : List Factor := [
+  ⟨label21_01,[1],[],[],[1],1⟩,
+  ⟨label21_02,[-2,0,1],[label21_01],[1],[-1],4⟩,
+  ⟨label21_03,[-2,0,1],[label21_01,label21_02],[4,0,-1],[-2,0,1],24⟩,
+  ⟨label21_04,[-8,-8,-4,0,2,2,1],[label21_01,label21_02,label21_03],[8,16,8,4,0,-2,-1,-1],[-1,1],32⟩,
+  ⟨label21_05,[-8,8,-4,0,2,-2,1],[label21_01,label21_02,label21_03,label21_04],[128,-144,96,-40,0,16,-16,10,-4,1],[0,-1],256⟩,
+  ⟨label21_06,[-2,0,1],[label21_01,label21_02,label21_03,label21_04,label21_05],[96,0,-64,0,-8,0,-4,0,2,0,3],[-16,0,4,0,-2,0,-3],2560⟩,
+  ⟨label21_07,[-16,0,-8,0,0,0,2,0,1],[label21_01,label21_02,label21_03,label21_04,label21_05,label21_06],[4096,0,2816,0,896,0,-64,0,-224,0,-128,0,-40,0,-4,0,2,0,1],[4,0,-1],12288⟩,
+  ⟨label21_08,[-2,0,1],[label21_01,label21_02,label21_04,label21_05,label21_07],[144,0,-56,0,8,0,4,0,-7,0,1],[32,0,32,0,24,0,16,0,3,0,-1],7168⟩,
+  ⟨label21_09,[-16,0,0,0,0,0,0,0,1],[label21_01,label21_02,label21_03,label21_04,label21_05,label21_06,label21_07,label21_08],[65536,0,-32768,0,-49152,0,-32768,0,-28672,0,-12288,0,-5120,0,-1536,0,256,0,384,0,320,0,192,0,80,0,32,0,12,0,2,0,1],[-4,0,2,0,-1],2097152⟩,
+  ⟨label21_10,[-8,0,0,0,0,0,1],[label21_01,label21_02,label21_03,label21_04,label21_05,label21_07,label21_08,label21_09],[32768,0,-8192,0,-8192,0,-12288,0,-4096,0,-2560,0,-768,0,-384,0,0,0,96,0,64,0,40,0,12,0,8,0,2,0,1],[-4,0,0,0,0,0,-1],3145728⟩,
+  ⟨label21_11,[-64,0,-32,0,0,0,0,0,0,0,2,0,1],[label21_01,label21_02,label21_03,label21_04,label21_05,label21_06,label21_07,label21_08,label21_09,label21_10],[536870912,0,100663296,0,-184549376,0,-150994944,0,-121634816,0,-96468992,0,-51380224,0,-23068672,0,-10485760,0,-3407872,0,-196608,0,393216,0,393216,0,311296,0,172032,0,73728,0,33792,0,14336,0,4096,0,1280,0,576,0,128,0,16,0,32,0,12,0,2,0,2,0,1],[-8,0,-2,0,4,0,-1],10737418240⟩,
+  ⟨label21_12,[-2,0,1],[label21_01,label21_02,label21_04,label21_05,label21_07],[96,0,-176,0,24,0,12,0,0,0,3],[-4096,0,-4096,0,-1664,0,64,0,128,0,-64,0,-96,0,-36,0,-12,0,-3],360448⟩,
+  ⟨label21_13,[-1024,-1024,-512,-512,-512,-256,-128,-128,-64,0,0,0,16,16,8,8,8,4,2,2,1],[label21_01,label21_02,label21_03,label21_04,label21_05,label21_06,label21_07,label21_08,label21_09,label21_10,label21_11,label21_12],[5497558138880,5497558138880,3848290697216,2748779069440,3023656976384,1099511627776,1511828488192,412316860416,824633720832,-137438953472,618475290624,-103079215104,377957122048,-85899345920,369367187456,-25769803776,253403070464,17179869184,206158430208,21474836480,136365211648,26843545600,90731184128,17716740096,54492397568,12348030976,31138512896,6710886400,16575889408,3422552064,8254390272,1476395008,3774873600,503316480,1577058304,92274688,549453824,-50331648,142606336,-75497472,-6291456,-58720256,-38797312,-38797312,-35913728,-21233664,-24641536,-11010048,-14352384,-4980736,-7864320,-2064384,-3850240,-753664,-1851392,-196608,-806912,-28672,-346112,26624,-136192,24576,-52224,17408,-18176,9472,-6272,4736,-1792,2112,-576,896,-96,336,-40,128,4,36,-2,14,1,2,0,1],[-1,0,2,-1],26388279066624⟩,
+  ⟨label21_14,[-1024,1024,-512,512,-512,256,-128,128,-64,0,0,0,16,-16,8,-8,8,-4,2,-2,1],[label21_01,label21_02,label21_03,label21_04,label21_05,label21_06,label21_07,label21_08,label21_09,label21_10,label21_11,label21_13],[137438953472,-146028888064,68719476736,-51539607552,25769803776,-4294967296,-17179869184,24696061952,-34359738368,30601641984,-30064771072,27380416512,-25232932864,18790481920,-15569256448,12482248704,-9932111872,6710886400,-5167382528,3808428032,-2684354560,1660944384,-1224736768,809500672,-494927872,278921216,-188743680,96468992,-41943040,14680064,-3145728,-7864320,11010048,-10223616,9437184,-8257536,6684672,-4915200,3866624,-2818048,2097152,-1409024,1032192,-700416,499712,-309248,217088,-141312,98304,-55808,37888,-24576,16384,-7936,5632,-3840,2176,-832,768,-496,192,-72,96,-40,8,-8,8,-1],[-16,-18,-4,1],824633720832⟩,
+  ⟨label21_15,[-256,0,-128,0,0,0,0,0,0,0,0,0,0,0,2,0,1],[label21_01,label21_02,label21_03,label21_04,label21_05,label21_06,label21_07,label21_09,label21_10,label21_11,label21_13,label21_14],[268435456,0,-134217728,0,-335544320,0,-268435456,0,-301989888,0,-192937984,0,-96468992,0,-65011712,0,-37748736,0,-16777216,0,-7340032,0,-3407872,0,-1376256,0,-425984,0,0,0,57344,0,53248,0,43008,0,26624,0,14336,0,8192,0,3712,0,1536,0,736,0,368,0,144,0,32,0,10,0,8,0,3],[-96,0,-16,0,12,0,6,0,-2,0,-3],120259084288⟩,
+  ⟨label21_16,[-128,0,-64,0,-32,0,0,0,0,0,4,0,2,0,1],[label21_01,label21_02,label21_04,label21_05,label21_07,label21_13],[-256,128,128,64,-32,-32,-16,32,24,-8,-8,-4,2,2,1,-2],[-384,-256,0,0,0,0,-32,-16,16,16,0,0,0,0,3,2],32768⟩,
+  ⟨label21_17,[-256,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[label21_01,label21_02,label21_03,label21_04,label21_05,label21_07,label21_13,label21_15],[65536,0,16384,0,8192,0,4096,0,2048,0,0,0,0,0,0,0,-128,0,0,0,0,0,0,0,-8,0,-4,0,-2,0,-1],[0,0,64,64,96,96,80,64,48,32,20,12,6,2,1],16777216⟩,
+  ⟨label21_18,[-4096,0,0,0,0,0,-512,0,0,0,0,0,0,0,0,0,0,0,8,0,0,0,0,0,1],[label21_01,label21_02,label21_03,label21_04,label21_05,label21_06,label21_07,label21_08,label21_09,label21_10,label21_11,label21_13,label21_14,label21_15,label21_17],[1407374883553280,0,140737488355328,0,-140737488355328,0,175921860444160,0,-17592186044416,0,-17592186044416,0,-17592186044416,0,-4398046511104,0,-5497558138880,0,-4947802324992,0,-1924145348608,0,-549755813888,0,-687194767360,0,-206158430208,0,-68719476736,0,-17179869184,0,-4294967296,0,-2147483648,0,8589934592,0,2684354560,0,1879048192,0,1342177280,0,872415232,0,301989888,0,201326592,0,75497472,0,54525952,0,8388608,0,7340032,0,2621440,0,524288,0,-131072,0,-65536,0,-65536,0,-65536,0,-49152,0,-16384,0,-8192,0,-7168,0,-1536,0,-1280,0,-256,0,-256,0,-64,0,-16,0,-8,0,-8,0,2,0,-1],[-16,0,8,0,0,0,-2,0,1],108086391056891904⟩,
+  ⟨label21_19,[-65536,-65536,-32768,0,0,-16384,-16384,-8192,0,0,-2048,-2048,-1024,0,0,0,0,0,0,0,64,64,32,0,0,16,16,8,0,0,2,2,1],[label21_01,label21_02,label21_03,label21_04,label21_05,label21_06,label21_07,label21_08,label21_09,label21_10,label21_11,label21_12,label21_13,label21_14,label21_15,label21_16,label21_17,label21_18],[23611832414348226068480,56668397794435742564352,37778931862957161709568,4722366482869645213696,-17708874310761169551360,14167099448608935641088,18299170121119875203072,11215620396815407382528,-7083549724304467820544,885443715538058477568,3394200909562557497344,4427218577690292387840,-2066035336255469780992,664082786653543858176,737869762948382064640,1401952549601925922816,-1125251388496282648576,295147905179352825856,221360928884514619392,636412670542979530752,-401216683603182747648,78398662313265594368,18446744073709551616,242113515967437864960,-112986307451471003648,47269781688880726016,-2305843009213693952,80704505322479288320,-36317027395115679744,22193738963681804288,-432345564227567616,28246576862867750912,-11096869481840902144,7638104968020361216,-648518346341351424,9331458427911667712,-2882303761517117440,2612087783874887680,-360287970189639680,2738188573441261568,-801640733671948288,842173130318282752,-126100789566373888,776870935721410560,-229683580995895296,230809480902737920,-48413695994232832,208854432719306752,-60798594969501696,57983845202395136,-18436610974547968,50524758319562752,-15973704928329728,13721905114644480,-5910974510923776,11153445952159744,-4327677766926336,2709196650840064,-1776810790486016,2251799813685248,-1077521395220480,400222232510464,-510173395288064,362838837166080,-245191092994048,26388279066624,-131941395333120,31336081391616,-53326313947136,-12919261626368,-29824252903424,-6184752906240,-9826885173248,-8315056685056,-6184752906240,-4776003633152,-1065151889408,-3006477107200,-1056561954816,-1915555414016,103079215104,-889058230272,-96636764160,-599147937792,115964116992,-241591910400,17179869184,-164282499072,53687091200,-59324235776,13019119616,-42815455232,18186502144,-12884901888,5301600256,-10401873920,5234491392,-2667577344,1644167168,-2357198848,1409286144,-507510784,432013312,-524288000,350224384,-78643200,108003328,-113770496,78118912,-10223616,24903680,-22937600,16711680,-917504,5177344,-4620288,3342336,147456,1048576,-917504,598016,81920,202752,-165888,100352,20480,34304,-29184,15872,5376,5888,-5248,1984,1088,960,-768,208,160,136,-104,16,24,18,-14,0,3,2,-1],[-20,28,-6,-4,2,3,-4,1],755578637259143234191360⟩,
+  ⟨label21_20,[-65536,65536,-32768,0,0,16384,-16384,8192,0,0,-2048,2048,-1024,0,0,0,0,0,0,0,64,-64,32,0,0,-16,16,-8,0,0,2,-2,1],[label21_01,label21_02,label21_03,label21_04,label21_05,label21_07,label21_09,label21_11,label21_13,label21_15,label21_18,label21_19],[171798691840,-180388626432,180388626432,-167503724544,81604378624,6442450944,-1073741824,-73014444032,63887638528,5905580032,-20132659200,-19058917376,30198988800,-2013265920,-11140071424,-1409286144,8690597888,-1509949440,-3724541952,637534208,2256535552,-855638016,-910163968,499122176,396361728,-310378496,-153092096,199229440,20971520,-88080384,-1835008,51380224,-15597568,-17825792,7864320,9568256,-7733248,-1835008,3145728,1114112,-2334720,245760,946176,-151552,-561152,237568,206848,-131072,-101888,90624,27392,-39680,-10112,19328,2944,-8640,-480,3552,-160,-1376,168,504,-116,-172,94,18,-27,6],[0,-8,64,64,32,12,-9,-6],2748779069440⟩,
+  ⟨label21_21,[-512,0,-256,0,-128,0,0,0,0,0,0,0,0,0,4,0,2,0,1],[label21_01,label21_02,label21_03,label21_04,label21_05,label21_07,label21_09,label21_13,label21_18,label21_19],[4194304000,-4789895168,4106223616,-2650800128,1816133632,-1535115264,719323136,-390070272,440401920,-397410304,298582016,-125566976,82706432,-58589184,12255232,11730944,-22511616,12845056,-4784128,3932160,-606208,-647168,1474560,-741376,-698368,423936,-121856,-102400,164352,-108032,159744,-114432,23936,22912,-43968,25088,-25120,25952,-16736,8848,-3992,4408,-4080,2316,-1904,1316,-811,268],[1009664,849920,171008,94208,53760,31744,140800,106240,14080,3840,0,-1920,12256,8576,5936,4560,-400,-800,976,648,434,320,-261,-268],240518168576⟩,
+  ⟨label21_22,[-4096,0,-2048,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,1],[label21_01,label21_02,label21_03,label21_04,label21_05,label21_07,label21_13,label21_15,label21_18,label21_19],[17012097024,-18152947712,7784628224,-905969664,3221225472,-5469372416,1124073472,1212153856,104857600,-1000341504,111149056,662700032,-166723584,-181403648,92536832,90701824,-49414144,-51118080,51576832,-15663104,557056,-15630336,18350080,-6832128,-2768896,1712128,1744896,-454656,-1527808,1652736,-467968,30720,-228352,301056,-97792,-99840,36480,38656,-28224,-27072,23712,7520,-9600,-1280,3048,2928,-3384,700,-268,752,-793,242],[253952,230912,69888,45056,91904,74624,26496,15488,24448,18656,5888,2816,4984,3608,584,0,700,484,-175,-242],377957122048⟩,
+  ⟨label21_23,[-65536,0,0,0,0,0,0,0,-4096,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,16,0,0,0,0,0,0,0,1],[label21_01,label21_02,label21_04,label21_05,label21_07,label21_13,label21_19],[-38912,50176,-22016,3584,2304,1792,-8576,8576,-3520,-192,1088,-416,-304,384,-24,-328,380,-184,18,12,10,-31,35,-13],[-2560,-1984,-1504,-1088,-768,-544,-376,-248,0,20,26,26,24,21,17,13],524288⟩,
+  ⟨label21_24,[-16384,0,-8192,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,1],[label21_01,label21_02,label21_04,label21_05,label21_07,label21_13,label21_19],[-211968,290816,-125440,20480,12800,9728,-49408,49664,-20800,-768,6208,-2496,-1856,2272,-104,-1856,2168,-1088,108,76,63,-180,201,-78],[-225280,-159744,-1024,0,-55808,-39936,-512,0,-12992,-8320,1472,1248,-2384,-1456,872,728,-276,-156,344,260,-15,0,111,78],54525952⟩,
+  ⟨label21_25,[-4194304,4194304,-2097152,0,0,0,0,-524288,524288,-262144,0,0,0,0,-32768,32768,-16384,0,0,0,0,0,0,0,0,0,0,0,256,-256,128,0,0,0,0,32,-32,16,0,0,0,0,2,-2,1],[label21_01,label21_02,label21_04,label21_05,label21_07,label21_09,label21_10,label21_11,label21_13,label21_14,label21_18,label21_19],[-1219770712064,1692217114624,197568495616,-1752346656768,1348619730944,21474836480,-725849473024,350039834624,137438953472,-209379655680,93952409600,-16642998272,-4966055936,15032385536,1879048192,-28923920384,28185722880,-3791650816,-14042529792,8774483968,3825205248,-7172259840,3468689408,213909504,-1134559232,511705088,187695104,-507510784,359661568,-1572864,-218103808,144179200,48758784,-120455168,62128128,15532032,-38600704,15663104,5685248,-8601600,2736128,1859584,-2695168,1486848,251904,-1097728,612352,320512,-671232,295424,91648,-126720,12928,46592,-31808,9728,-1792,-2496,2048,2976,-6232,3448,828,-1740,496,508,-509,139],[-4768,-3008,-624,0,1504,392,564,316,244,-140,-47,-139],3848290697216⟩,
+  ⟨label21_26,[-4194304,-4194304,-2097152,0,0,0,0,524288,524288,262144,0,0,0,0,-32768,-32768,-16384,0,0,0,0,0,0,0,0,0,0,0,256,256,128,0,0,0,0,-32,-32,-16,0,0,0,0,2,2,1],[label21_01,label21_02,label21_03,label21_04,label21_05,label21_06,label21_07,label21_09,label21_10,label21_11,label21_13,label21_14,label21_15,label21_17,label21_18,label21_19,label21_20,label21_22,label21_25],[179449926349046518120448,56668397794435742564352,-113336795588871485128704,-122781528554610775556096,40140115104391984316416,61390764277305387778048,-20070057552195992158208,-53126622932283508654080,7673845534663173472256,23611832414348226068480,-17118578500402463899648,-35712896526701691928576,-2066035336255469780992,17708874310761169551360,368934881474191032320,-12617572946417333305344,-1807780919223536058368,6714614842830276788224,627189298506124754944,-5017514388048998039552,-1383505805528216371200,2868468703461835276288,1009959238035597950976,-1664818652652287033344,-786292466141869637632,813962582252433965056,365476116960370491392,-536108499642183843840,-322241560537613729792,258254417031933722624,179279293966364704768,-146132800708917854208,-122930255428705058816,65572410574514421760,60672494179935322112,-37614064087798382592,-39307417547689689088,17509995351216488448,21473163023302524928,-8791026472627208192,-13150510911921848320,3341670923508908032,6480679863786143744,-1729382256910270464,-3801038085500698624,589971551185534976,1943303239210369024,-230809480902737920,-1095500609357873152,562949953421312,516506582264053760,13792273858822144,-275845477176442880,-32791834786791424,131308076635521024,23010579346096128,-66885491340869632,-18260689114103808,30293744368484352,10836786603360256,-14284855068065792,-6790583813144576,6183653394612224,3681164929794048,-2841138046173184,-2214416418340864,1080819930103808,1146790627770368,-404620279021568,-616276267368448,122320668590080,310337156939776,-22402549415936,-158192235446272,-7284264534016,78340203479040,15633680957440,-37005438222336,-11854109736960,17300128268288,8443905703936,-7808250544128,-4990751997952,3560527888384,3105261355008,-1488206168064,-1708323241984,598074195968,957777707008,-198642237440,-477278240768,78383153152,266556407808,-10334765056,-128714801152,-1275068416,67276636160,8086618112,-30098325504,-4680843264,15284043776,3548381184,-7025459200,-2025848832,3374317568,1283457024,-1397751808,-601882624,678952960,346554368,-280756224,-158859264,136839168,92798976,-47972352,-39714816,21757952,19890176,-8290304,-8699904,3751936,4456448,-1019904,-1781760,403456,804864,-124928,-326656,61952,160256,1280,-53248,2048,26368,4544,-7744,-864,3456,672,-1296,-608,208,184,-20,-8,52,37,8],[-288,-128,-288,0,-64,-112,4,-36,-36,0,-5,-8],16924961474604808445886464⟩,
+  ⟨label21_27,[-4194304,0,2097152,0,-1048576,0,0,0,0,0,-131072,0,65536,0,-32768,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,128,0,-64,0,32,0,0,0,0,0,4,0,-2,0,1],[label21_01,label21_02,label21_04,label21_05,label21_07,label21_13,label21_19],[-45056,59392,-24576,1024,4096,3584,-11008,9472,-3328,-512,1408,-320,-544,384,80,-384,424,-200,8,16,18,-38,38,-13],[-3456,-3200,-4160,-3328,-2528,-1888,-992,-672,-280,-168,0,32,42,42,14,13],2621440⟩,
+  ⟨label21_28,[-1073741824,0,0,-536870912,0,0,-134217728,0,0,-67108864,0,0,-33554432,0,0,-8388608,0,0,-2097152,0,0,-1048576,0,0,-262144,0,0,0,0,0,0,0,0,0,0,0,4096,0,0,2048,0,0,512,0,0,256,0,0,128,0,0,32,0,0,8,0,0,4,0,0,1],[label21_01,label21_02,label21_03,label21_04,label21_05,label21_06,label21_07,label21_08,label21_09,label21_11,label21_13,label21_14,label21_15,label21_18,label21_19,label21_25,label21_26],[432345564227567616,-72057594037927936,288230376151711744,-108086391056891904,180143985094819840,36028797018963968,-18014398509481984,0,45035996273704960,0,22517998136852480,-29273397577908224,38280596832649216,-1125899906842624,-5629499534213120,1125899906842624,7881299347898368,-2814749767106560,844424930131968,-1407374883553280,3096224743817216,-774056185954304,-422212465065984,246290604621824,598134325510144,-334251534843904,35184372088832,-26388279066624,202310139510784,-114349209288704,-8796093022208,28587302322176,24189255811072,-27487790694400,5497558138880,2748779069440,7146825580544,-7971459301376,1649267441664,1374389534720,-137438953472,-1099511627776,481036337152,-68719476736,274877906944,-360777252864,103079215104,60129542144,-60129542144,-34359738368,21474836480,-8589934592,-2147483648,-6442450944,4294967296,-1610612736,-1610612736,0,-1342177280,671088640,-671088640,-402653184,201326592,67108864,-268435456,67108864,-67108864,92274688,-117440512,12582912,16777216,0,-23068672,8388608,-2097152,7340032,-11534336,3407872,2097152,-655360,-2228224,1507328,-65536,32768,-655360,458752,16384,-90112,-65536,94208,-16384,-2048,-32768,31744,-4096,-7168,512,5120,-2304,0,-640,1088,-448,-160,128,96,-64,16,-16,32,-20,-2,6,-1,-1,1],[0,-16,48,-16,8,-8,4,0,2,1,-1,-1],27670116110564327424⟩,
+  ⟨label21_29,[-1073741824,0,0,536870912,0,0,-134217728,0,0,67108864,0,0,-33554432,0,0,8388608,0,0,-2097152,0,0,1048576,0,0,-262144,0,0,0,0,0,0,0,0,0,0,0,4096,0,0,-2048,0,0,512,0,0,-256,0,0,128,0,0,-32,0,0,8,0,0,-4,0,0,1],[label21_01,label21_02,label21_03,label21_04,label21_05,label21_07,label21_09,label21_11,label21_13,label21_14,label21_15,label21_19,label21_26],[-3401614098432,7352984010752,-2147483648000,-6167573037056,5076651343872,1666447310848,-3603477561344,107374182400,1883343159296,27917287424,-1513975971840,337154932736,959925190656,-557272006656,-369367187456,418222440448,84959821824,-224277823488,-14562623488,126768644096,-15200157696,-69256347648,25232932864,31289507840,-20199768064,-11618222080,12457082880,3296722944,-6807355392,-308281344,3381657600,-391118848,-1641021440,461373440,774111232,-401604608,-303169536,264110080,93519872,-142213120,-23560192,74252288,-294912,-37994496,7643136,17719296,-7360512,-7364608,5140480,2398208,-2913280,-439296,1359360,-24064,-610304,89088,288384,-114560,-98752,77952,16896,-31264,-816,9776,688,-4760,944,1720,-960,-200,293,-67],[-3264,320,1904,-576,-120,280,-144,68,120,-168,-25,67],6597069766656⟩,
+  ⟨label21_30,[-17179869184,-17179869184,-8589934592,0,0,0,0,0,0,0,0,-536870912,-536870912,-268435456,0,0,0,0,0,0,0,0,-8388608,-8388608,-4194304,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4096,4096,2048,0,0,0,0,0,0,0,0,128,128,64,0,0,0,0,0,0,0,0,2,2,1],[label21_01,label21_02,label21_03,label21_04,label21_05,label21_07,label21_09,label21_13,label21_14,label21_15,label21_18,label21_19,label21_26,label21_28],[483785116221440,-642114790621184,-1024744837087232,1301821767286784,402421255766016,-327654465077248,-260584255782912,182518930210816,125894081380352,-346895918563328,-2473901162496,271304494153728,-34084860461056,-94008244174848,12575664242688,46591805227008,-27453430956032,-33981781245952,33414845562880,16922171146240,-20074677141504,-4243427688448,8525510082560,1078036791296,-5903432548352,878320812032,3741990256640,-1209033293824,-1705102016512,784368402432,686657896448,-488284094464,-271254028288,358227116032,68451041280,-212533772288,-2415919104,104152956928,-11056185344,-48100278272,15476981760,21432893440,-14092861440,-8485076992,8443133952,3458203648,-4447010816,-937426944,2291138560,-163577856,-1090256896,276299776,532807680,-200540160,-236978176,132907008,76677120,-75923456,-16859136,39141376,3850240,-21684224,819200,9904128,-2119680,-3194880,1447936,1057792,-870400,-594432,577792,165888,-213120,-2304,58688,-13952,-33952,7136,20736,-6096,-4472,2192,68,-812,-278,464,277,-224],[22528,-20480,-82944,-7168,10624,2304,2752,-11200,-3200,3648,640,64,-448,1680,1008,-16,34,-122,171,224],99079191802150912⟩,
+  ⟨label21_31,[-17179869184,17179869184,-8589934592,0,0,0,0,0,0,0,0,536870912,-536870912,268435456,0,0,0,0,0,0,0,0,-8388608,8388608,-4194304,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4096,-4096,2048,0,0,0,0,0,0,0,0,-128,128,-64,0,0,0,0,0,0,0,0,2,-2,1],[label21_01,label21_02,label21_04,label21_05,label21_07,label21_13,label21_19],[22528,-53248,53248,-45056,39424,-28160,19712,-13312,8064,-4224,2112,-1152,352,224,-528,528,-504,416,-308,220,-154,88,-41,15],[0,-7680,-12544,-18176,-17536,-14976,-10624,-6400,-3904,-2240,-1648,-1120,-976,-800,-664,-468,-274,-142,-49,-15],23068672⟩,
+  ⟨label21_32,[-1099511627776,-1099511627776,-549755813888,0,0,0,0,0,0,0,0,0,0,-17179869184,-17179869184,-8589934592,0,0,0,0,0,0,0,0,0,0,-134217728,-134217728,-67108864,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,16384,16384,8192,0,0,0,0,0,0,0,0,0,0,256,256,128,0,0,0,0,0,0,0,0,0,0,2,2,1],[label21_01,label21_02,label21_04,label21_05,label21_07,label21_13,label21_19],[31744,-19456,26112,-5120,-2560,-1536,4096,-6272,2880,-256,-256,672,160,-160,184,216,-264,124,-60,-12,3,21,-21,15],[18432,-14336,5120,0,-7168,-512,-5888,-4992,-3392,-4672,-2368,-1664,-1392,-832,-408,-496,-236,-208,-204,-90,-81,-39,-9,-15],54525952⟩,
+  ⟨label21_33,[-4503599627370496,-4503599627370496,-2251799813685248,-2251799813685248,-1125899906842624,-1125899906842624,-1125899906842624,-562949953421312,-562949953421312,-281474976710656,-140737488355328,-140737488355328,-70368744177664,-70368744177664,-35184372088832,-35184372088832,-35184372088832,-17592186044416,-17592186044416,-8796093022208,-8796093022208,-8796093022208,-4398046511104,-4398046511104,-2199023255552,-1099511627776,-1099511627776,-549755813888,-549755813888,-274877906944,-137438953472,-137438953472,-68719476736,-68719476736,-34359738368,-34359738368,-34359738368,-17179869184,-17179869184,-8589934592,-4294967296,-4294967296,-2147483648,-2147483648,-1073741824,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4194304,4194304,2097152,2097152,1048576,1048576,1048576,524288,524288,262144,131072,131072,65536,65536,32768,32768,32768,16384,16384,8192,8192,8192,4096,4096,2048,1024,1024,512,512,256,128,128,64,64,32,32,32,16,16,8,4,4,2,2,1],[label21_01,label21_02,label21_03,label21_04,label21_05,label21_07,label21_13,label21_15,label21_18,label21_19,label21_26],[-96636764160,227633266688,-235149459456,130996502528,-27917287424,1610612736,1879048192,-22817013760,39594229760,-28051505152,7516192768,-67108864,2785017856,-2818572288,-1157627904,3137339392,-1686110208,293601280,-503316480,998244352,-664797184,100663296,42991616,74448896,-50331648,-83361792,126091264,-68681728,21233664,-19267584,22544384,-8388608,-6291456,7995392,-3342336,1933312,-3072000,2768896,-872448,-299008,198656,57344,73728,-234496,169984,-41984,12544,-37376,33536,-5504,-7808,3648,-96,2656,-4800,3296,-920,8,16,-160,348,-312,145,-29],[-5888,1664,-1920,1408,-1888,1728,-896,816,-536,344,-300,148,-86,22,-29,29],549755813888⟩,
+  ⟨label21_34,[-4722366482869645213696,-4722366482869645213696,-2361183241434822606848,-2361183241434822606848,-1180591620717411303424,0,0,590295810358705651712,590295810358705651712,295147905179352825856,295147905179352825856,147573952589676412928,0,0,-36893488147419103232,-36893488147419103232,-18446744073709551616,-18446744073709551616,-9223372036854775808,0,0,4611686018427387904,4611686018427387904,2305843009213693952,2305843009213693952,1152921504606846976,0,0,-576460752303423488,-576460752303423488,-288230376151711744,-288230376151711744,-144115188075855872,0,0,36028797018963968,36028797018963968,18014398509481984,18014398509481984,9007199254740992,0,0,-2251799813685248,-2251799813685248,-1125899906842624,-1125899906842624,-562949953421312,0,0,281474976710656,281474976710656,140737488355328,140737488355328,70368744177664,0,0,-17592186044416,-17592186044416,-8796093022208,-8796093022208,-4398046511104,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1073741824,1073741824,536870912,536870912,268435456,0,0,-134217728,-134217728,-67108864,-67108864,-33554432,0,0,8388608,8388608,4194304,4194304,2097152,0,0,-1048576,-1048576,-524288,-524288,-262144,0,0,131072,131072,65536,65536,32768,0,0,-8192,-8192,-4096,-4096,-2048,0,0,512,512,256,256,128,0,0,-64,-64,-32,-32,-16,0,0,4,4,2,2,1],[label21_01,label21_02,label21_03,label21_04,label21_05,label21_07,label21_13,label21_19],[65536,-106496,81920,-57344,38912,-30720,26624,-20480,14848,-9216,5632,-3584,1280,-384,-192,448,-576,512,-384,336,-224,144,-92,52,-38,30,-18,7],[14336,-14336,-2048,-10240,3584,-2560,0,-768,-1920,0,-1024,512,-640,96,-256,0,-56,-32,8,-36,14,-8,4,-7],33554432⟩]
+
+theorem factorsOK21 : factorLib21.all (Factor.valid 2 1) = true := by decide +kernel
+
+theorem chainsOK21 : support21.all (allFactors factorLib21) = true := by decide +kernel
+
+theorem complement21 (g : Grid) (hg : g ∈ support21) :
+    ∃ Q : ℚ[X], X^(2*g.E) - C (((2:ℚ)/1)^g.E) = G g.support * Q :=
+  complement (by decide) factorsOK21 chainsOK21 hg
+
+#print axioms factorsOK21
+#print axioms chainsOK21
+#print axioms complement21
+
+private def label31_01 : Label := (1,[-3,0,1])
+private def label31_02 : Label := (2,[3,0,1])
+private def label31_03 : Label := (3,[9,0,3,0,1])
+private def label31_04 : Label := (4,[9,0,0,0,1])
+private def label31_05 : Label := (5,[81,0,27,0,9,0,3,0,1])
+private def label31_06 : Label := (6,[3,-3,1])
+private def label31_07 : Label := (6,[3,3,1])
+private def label31_08 : Label := (8,[81,0,0,0,0,0,0,0,1])
+private def label31_09 : Label := (10,[81,0,-27,0,9,0,-3,0,1])
+private def label31_10 : Label := (12,[81,0,0,0,-9,0,0,0,1])
+private def label31_11 : Label := (14,[729,0,-243,0,81,0,-27,0,9,0,-3,0,1])
+private def label31_12 : Label := (18,[27,0,0,-9,0,0,1])
+private def label31_13 : Label := (18,[27,0,0,9,0,0,1])
+private def label31_14 : Label := (30,[81,-81,54,-27,9,-9,6,-3,1])
+private def label31_15 : Label := (30,[81,81,54,27,9,9,6,3,1])
+private def label31_16 : Label := (42,[729,-729,486,-243,81,0,-27,0,9,-9,6,-3,1])
+
+def factorLib31 : List Factor := [
+  ⟨label31_01,[1],[],[],[1],1⟩,
+  ⟨label31_02,[-3,0,1],[label31_01],[1],[-1],6⟩,
+  ⟨label31_03,[-3,0,1],[label31_01,label31_02],[6,0,-1],[-3,0,1],81⟩,
+  ⟨label31_04,[-9,0,0,0,1],[label31_01,label31_02,label31_03],[54,0,9,0,-3,0,-1],[0,0,1],486⟩,
+  ⟨label31_05,[-3,0,1],[label31_01,label31_02],[9,0,-2],[-54,0,9,0,-3,0,2],1215⟩,
+  ⟨label31_06,[-243,-243,-162,-81,-27,0,9,9,6,3,1],[label31_01,label31_02,label31_03,label31_04,label31_05],[177147,157464,137781,72171,45927,15309,6561,-729,-1458,-1701,-1215,-648,-405,-135,-81,-9,-9,3,0,1],[3,-1],354294⟩,
+  ⟨label31_07,[-243,243,-162,81,-27,0,9,-9,6,-3,1],[label31_01,label31_02,label31_03,label31_04,label31_06],[8019,-8019,5589,-3159,1377,-405,0,108,-99,63,-33,15,-5,1],[-1,-1],26244⟩,
+  ⟨label31_08,[-81,0,0,0,0,0,0,0,1],[label31_01,label31_02,label31_06],[-9,9,0,0,2,-1],[-81,-54,-27,-9,-3,0,1,1],1458⟩,
+  ⟨label31_09,[-729,0,-243,0,0,0,0,0,0,0,3,0,1],[label31_01,label31_02,label31_06,label31_07],[27,0,27,0,6,0,-1],[-108,0,-18,0,-6,0,1],10935⟩,
+  ⟨label31_10,[-6561,0,0,0,-729,0,0,0,0,0,0,0,9,0,0,0,1],[label31_01,label31_02,label31_06],[9,0,0,0,1],[-27,-27,-18,-9,-6,-3,-1],1458⟩,
+  ⟨label31_11,[-6561,0,-2187,0,0,0,0,0,0,0,0,0,0,0,3,0,1],[label31_01,label31_02,label31_06],[63,-9,9,0,-3,1],[0,-243,-567,-405,-189,-81,-63,-27,0,6,0,-1],45927⟩,
+  ⟨label31_12,[-14348907,0,0,-4782969,0,0,-1062882,0,0,-177147,0,0,-19683,0,0,0,0,0,729,0,0,243,0,0,54,0,0,9,0,0,1],[label31_01,label31_02,label31_03,label31_04,label31_06,label31_07,label31_09],[-177147,0,177147,-19683,-78732,26244,32805,-10935,-6561,4374,729,-729,486,0,-243,81,108,-36,-36,15,9,-5,-1,1],[-18,0,3,2,1,-1],4782969⟩,
+  ⟨label31_13,[-14348907,0,0,4782969,0,0,-1062882,0,0,177147,0,0,-19683,0,0,0,0,0,729,0,0,-243,0,0,54,0,0,-9,0,0,1],[label31_01,label31_02,label31_04,label31_06,label31_07],[729,-243,-243,-162,81,27,27,-9,-9,-3,3,1],[0,-9,-9,0,-3,-1],19683⟩,
+  ⟨label31_14,[-2541865828329,-2541865828329,-847288609443,0,0,-282429536481,-282429536481,-94143178827,0,0,-20920706406,-20920706406,-6973568802,0,0,-1162261467,-1162261467,-387420489,0,0,-43046721,-43046721,-14348907,0,0,0,0,0,0,0,177147,177147,59049,0,0,19683,19683,6561,0,0,1458,1458,486,0,0,81,81,27,0,0,3,3,1],[label31_01,label31_02,label31_03,label31_06,label31_07,label31_12,label31_13],[-59049,59049,59049,19683,-6561,0,15309,6561,-729,-1458,486,1215,648,162,27,54,72,45,3,-3,2,4,2],[-54,18,-6,3,-2,2,-2],23914845⟩,
+  ⟨label31_15,[-2541865828329,2541865828329,-847288609443,0,0,282429536481,-282429536481,94143178827,0,0,-20920706406,20920706406,-6973568802,0,0,1162261467,-1162261467,387420489,0,0,-43046721,43046721,-14348907,0,0,0,0,0,0,0,177147,-177147,59049,0,0,-19683,19683,-6561,0,0,1458,-1458,486,0,0,-81,81,-27,0,0,3,-3,1],[label31_01,label31_02,label31_06],[54,-81,60,-30,9,-1],[27,-54,-18,-18,-15,-3,-3,1],3645⟩,
+  ⟨label31_16,[-150094635296999121,-150094635296999121,-50031545098999707,0,0,0,0,-5559060566555523,-5559060566555523,-1853020188851841,0,0,0,0,-137260754729766,-137260754729766,-45753584909922,0,0,0,0,-2541865828329,-2541865828329,-847288609443,0,0,0,0,-31381059609,-31381059609,-10460353203,0,0,0,0,0,0,0,0,0,0,0,14348907,14348907,4782969,0,0,0,0,531441,531441,177147,0,0,0,0,13122,13122,4374,0,0,0,0,243,243,81,0,0,0,0,3,3,1],[label31_01,label31_02,label31_03,label31_04,label31_06,label31_07,label31_09,label31_12,label31_13,label31_14],[-617160838977,794986843428,-258022045674,-153418513644,-113901623766,163878866847,-55013709438,-41453992323,28023415371,19629304776,-8867624526,-4433812263,5050815264,545258466,-1951451352,76527504,465542316,-105225318,-158900859,85562001,36137988,-27280638,-3779136,10333575,-1003833,-3936600,1345005,951345,-454896,-220887,258795,29160,-99630,2187,22680,-5508,-6372,2430,2583,-990,75,87,87,-91],[-16038,16767,-11907,2025,-3051,-1026,432,-90,-336,186,-87,91],53379182394909⟩]
+
+theorem factorsOK31 : factorLib31.all (Factor.valid 3 1) = true := by decide +kernel
+
+theorem chainsOK31 : support31.all (allFactors factorLib31) = true := by decide +kernel
+
+theorem complement31 (g : Grid) (hg : g ∈ support31) :
+    ∃ Q : ℚ[X], X^(2*g.E) - C (((3:ℚ)/1)^g.E) = G g.support * Q :=
+  complement (by decide) factorsOK31 chainsOK31 hg
+
+#print axioms factorsOK31
+#print axioms chainsOK31
+#print axioms complement31
+
+private def label32_01 : Label := (1,[-3,0,2])
+private def label32_02 : Label := (2,[3,0,2])
+private def label32_03 : Label := (3,[9,0,6,0,4])
+private def label32_04 : Label := (4,[9,0,0,0,4])
+private def label32_05 : Label := (5,[81,0,54,0,36,0,24,0,16])
+private def label32_06 : Label := (6,[9,0,-6,0,4])
+private def label32_07 : Label := (8,[81,0,0,0,0,0,0,0,16])
+private def label32_08 : Label := (10,[81,0,-54,0,36,0,-24,0,16])
+private def label32_09 : Label := (12,[9,-18,18,-12,4])
+private def label32_10 : Label := (12,[9,18,18,12,4])
+private def label32_11 : Label := (14,[729,0,-486,0,324,0,-216,0,144,0,-96,0,64])
+private def label32_12 : Label := (36,[729,0,0,-972,0,0,648,0,0,-288,0,0,64])
+
+def factorLib32 : List Factor := [
+  ⟨label32_01,[1],[],[],[1],1⟩,
+  ⟨label32_02,[-3,0,2],[label32_01],[1],[-1],6⟩,
+  ⟨label32_03,[-3,0,2],[label32_01,label32_02],[6,0,-2],[-3,0,2],81⟩,
+  ⟨label32_04,[-9,0,0,0,4],[label32_01,label32_02],[1],[-1],18⟩,
+  ⟨label32_05,[-3,0,2],[label32_01],[1],[-108,0,-54,0,-24,0,-8],405⟩,
+  ⟨label32_06,[-81,0,-54,0,0,0,24,0,16],[label32_01,label32_02,label32_03,label32_04],[1215,0,972,0,216,0,-144,0,-144,0,-64],[-3,0,4],13122⟩,
+  ⟨label32_07,[-81,0,0,0,0,0,0,0,16],[label32_01,label32_02],[1],[-9,0,0,0,-4],162⟩,
+  ⟨label32_08,[-729,0,-486,0,0,0,0,0,0,0,96,0,64],[label32_01,label32_02,label32_03,label32_04,label32_06,label32_07],[708588,0,708588,0,236196,0,104976,0,69984,0,-46656,0,-46656,0,-20736,0,-13824,0,-13824,0,-3072,0,2048],[-27,0,36,0,24,0,-8],71744535⟩,
+  ⟨label32_09,[-59049,-118098,-118098,-78732,-52488,-52488,-52488,-34992,-11664,0,0,0,5184,10368,10368,6912,4608,4608,4608,3072,1024],[label32_01,label32_02,label32_03,label32_04,label32_05,label32_06,label32_07,label32_08],[10460353203,18596183472,18596183472,12397455648,10847773692,11364334344,11364334344,7576222896,4821232752,3214155168,3214155168,2142770112,918330048,-204073344,-204073344,-136048896,-272097792,-634894848,-634894848,-423263232,-302330880,-322486272,-322486272,-214990848,-134369280,-89579520,-89579520,-59719680,-35831808,-7962624,-7962624,-5308416,-5308416,3538944,3538944,2359296,0,1572864,1572864,1048576],[9,-6,6,-4],62762119218⟩,
+  ⟨label32_10,[-59049,118098,-118098,78732,-52488,52488,-52488,34992,-11664,0,0,0,5184,-10368,10368,-6912,4608,-4608,4608,-3072,1024],[label32_01,label32_02,label32_08,label32_09],[0,10935,-21870,21870,-8748,-7776,15552,-15552,12960,-10368,6912,-2016,-1728,2880,-1920,512],[-18,-21,-18,-8],118098⟩,
+  ⟨label32_11,[-6561,0,-4374,0,0,0,0,0,0,0,0,0,0,0,384,0,256],[label32_01,label32_09],[-81,72,-12,-24,48,-16],[-2430,-2916,-1458,-972,-1620,-1512,-648,-288,-480,-384,0,128],6561⟩,
+  ⟨label32_12,[-205891132094649,0,0,-274521509459532,0,0,-183014339639688,0,0,-81339706506528,0,0,-36150980669568,0,0,-24100653779712,0,0,-16067102519808,0,0,-7140934453248,0,0,-1586874322944,0,0,0,0,0,0,0,0,0,0,0,139314069504,0,0,185752092672,0,0,123834728448,0,0,55037657088,0,0,24461180928,0,0,16307453952,0,0,10871635968,0,0,4831838208,0,0,1073741824],[label32_01,label32_02,label32_08,label32_09],[65610,-83106,30618,17496,-34992,25272,-1944,7776,-5184,0,12096,-14400,4608,3456,-6528,4096],[6561,3888,2430,-8100,-5184,-3672,3888,2304,1440,-2112,-1440,-1024],4782969⟩]
+
+theorem factorsOK32 : factorLib32.all (Factor.valid 3 2) = true := by decide +kernel
+
+theorem chainsOK32 : support32.all (allFactors factorLib32) = true := by decide +kernel
+
+theorem complement32 (g : Grid) (hg : g ∈ support32) :
+    ∃ Q : ℚ[X], X^(2*g.E) - C (((3:ℚ)/2)^g.E) = G g.support * Q :=
+  complement (by decide) factorsOK32 chainsOK32 hg
+
+#print axioms factorsOK32
+#print axioms chainsOK32
+#print axioms complement32
+
+private def label43_01 : Label := (1,[-4,0,3])
+private def label43_02 : Label := (2,[4,0,3])
+private def label43_03 : Label := (3,[16,0,12,0,9])
+private def label43_04 : Label := (4,[16,0,0,0,9])
+private def label43_05 : Label := (6,[4,-6,3])
+private def label43_06 : Label := (6,[4,6,3])
+private def label43_07 : Label := (10,[256,0,-192,0,144,0,-108,0,81])
+private def label43_08 : Label := (14,[4096,0,-3072,0,2304,0,-1728,0,1296,0,-972,0,729])
+private def label43_09 : Label := (18,[64,0,0,-72,0,0,27])
+private def label43_10 : Label := (18,[64,0,0,72,0,0,27])
+private def label43_11 : Label := (30,[256,-384,384,-288,144,-216,216,-162,81])
+
+def factorLib43 : List Factor := [
+  ⟨label43_01,[1],[],[],[1],1⟩,
+  ⟨label43_02,[-4,0,3],[label43_01],[1],[-1],8⟩,
+  ⟨label43_03,[-4,0,3],[label43_01],[1],[-8,0,-3],48⟩,
+  ⟨label43_04,[-16,0,0,0,9],[label43_01],[1],[-4,0,-3],32⟩,
+  ⟨label43_05,[-1024,-1536,-1536,-1152,-576,0,432,648,648,486,243],[label43_01,label43_02,label43_03,label43_04],[1024,2560,2304,2304,1152,576,0,-432,-324,-486,-243,-243],[-1,1],8192⟩,
+  ⟨label43_06,[-1024,1536,-1536,1152,-576,0,432,-648,648,-486,243],[label43_01,label43_02,label43_05],[80,-96,72,-36,9],[-1],384⟩,
+  ⟨label43_07,[-4096,0,-3072,0,0,0,0,0,0,0,972,0,729],[label43_01,label43_05],[0,0,3],[-64,-96,-96,-72,-72,-54,-27],1024⟩,
+  ⟨label43_08,[-65536,0,-49152,0,0,0,0,0,0,0,0,0,0,0,8748,0,6561],[label43_01,label43_02,label43_05],[224,-48,72,0,-54,27],[0,-3072,-10752,-11520,-8064,-5184,-6048,-3888,0,1944,0,-729],917504⟩,
+  ⟨label43_09,[-1073741824,0,0,-1207959552,0,0,-905969664,0,0,-509607936,0,0,-191102976,0,0,0,0,0,80621568,0,0,90699264,0,0,68024448,0,0,38263752,0,0,14348907],[label43_01,label43_02,label43_05],[96,-64,24,24,-36,45],[64,32,24,-72,-54,-45],2048⟩,
+  ⟨label43_10,[-1073741824,0,0,1207959552,0,0,-905969664,0,0,509607936,0,0,-191102976,0,0,0,0,0,80621568,0,0,-90699264,0,0,68024448,0,0,-38263752,0,0,14348907],[label43_01,label43_05],[16,-16,0,3],[32,-16,-24,12,-18,-9],512⟩,
+  ⟨label43_11,[-4503599627370496,-6755399441055744,-3377699720527872,0,0,-3799912185593856,-5699868278390784,-2849934139195392,0,0,-2137450604396544,-3206175906594816,-1603087953297408,0,0,-901736973729792,-1352605460594688,-676302730297344,0,0,-253613523861504,-380420285792256,-190210142896128,0,0,0,0,0,0,0,60183678025728,90275517038592,45137758519296,0,0,50779978334208,76169967501312,38084983750656,0,0,28563737812992,42845606719488,21422803359744,0,0,12050326889856,18075490334784,9037745167392,0,0,3389154437772,5083731656658,2541865828329],[label43_01,label43_02,label43_05,label43_09],[43008,-32256,7680,-42624,16704,12960,9936,7128,-22032,3888,-7047,10206],[2624,-2112,2400,-1296,468,-1944,783,-1134],262144⟩]
+
+theorem factorsOK43 : factorLib43.all (Factor.valid 4 3) = true := by decide +kernel
+
+theorem chainsOK43 : support43.all (allFactors factorLib43) = true := by decide +kernel
+
+theorem complement43 (g : Grid) (hg : g ∈ support43) :
+    ∃ Q : ℚ[X], X^(2*g.E) - C (((4:ℚ)/3)^g.E) = G g.support * Q :=
+  complement (by decide) factorsOK43 chainsOK43 hg
+
+#print axioms factorsOK43
+#print axioms chainsOK43
+#print axioms complement43
+
+end BBP.Upper.Endpoint
+end
+
+-- SheetNextSupport.lean
+/-!
+# Good reduction for every support
+
+Each integral factor divides the homogeneous binomial at its order.
+Consequently every prime dividing its leading coefficient divides V.
+This remains true of products, independently of the height, the size
+of the grid, and the choice of the retained row prime.
+-/
+noncomputable section
+namespace BBP.Upper.QReduction
+open Polynomial BBP.Prime13 BBP.Prime13.Small.Orbit BBP.Upper.Endpoint
+set_option maxHeartbeats 4200000
+set_option maxRecDepth 65536
+variable {q U V E : ℕ} [Fact (Nat.Prime q)] {f : Factor} {fs : List Factor}
+
+theorem factor_leading (hu : 0 < U) (hv : (V:ZMod q) ≠ 0)
+    (hf : f.valid U V = true) (hn : 0 < f.a.1) :
+    ((pol ℤ f.a.2).leadingCoeff:ZMod q) ≠ 0 := by
+  rw [Factor.valid,Bool.and_eq_true,Bool.and_eq_true] at hf
+  have h := Arith.zero_of_check _ hf.2.1
+  rw [pol_minus,sub_eq_zero,pol_times] at h
+  have hbin : pol ℤ (Arith.step U V f.a.1 [1]) =
+      C ((V:ℤ)^f.a.1) * X^(2*f.a.1) - C ((U:ℤ)^f.a.1) := by
+    rw [Arith.step,pol_minus,Arith.pol_shift,pol_scale,pol_scale]
+    simp [pol,mul_comm]
+  rw [hbin] at h
+  have hv' : 0 < V := Nat.pos_of_ne_zero (by intro e; rw [e,Nat.cast_zero] at hv; exact hv rfl)
+  have hlt : (C ((U:ℤ)^f.a.1)).degree < (C ((V:ℤ)^f.a.1) * X^(2*f.a.1)).degree := by
+    rw [degree_C (by positivity),degree_mul,degree_C (by positivity),degree_X_pow,zero_add]
+    exact WithBot.coe_pos.mpr (by positivity)
+  have hl := congrArg Polynomial.leadingCoeff h
+  rw [leadingCoeff_sub_of_degree_lt hlt,leadingCoeff_C_mul_X_pow,leadingCoeff_mul] at hl
+  have hz := congrArg (fun i : ℤ => (i:ZMod q)) hl
+  simp only [Int.cast_mul,Int.cast_pow,Int.cast_natCast] at hz
+  intro he
+  rw [he,zero_mul] at hz
+  exact pow_ne_zero _ hv hz.symm
+
+theorem chain_leading (hu : 0 < U) (hv : (V:ZMod q) ≠ 0)
+    (hok : fs.all (Factor.valid U V) = true) (he : 0 < E)
+    {l : List Label} (hc : chain fs E l = true) :
+    ((product l).leadingCoeff:ZMod q) ≠ 0 := by
+  induction l with
+  | nil => simp [product]
+  | cons b l ih =>
+    rw [chain,Bool.and_eq_true,List.any_eq_true] at hc
+    obtain ⟨⟨w,hw,hs⟩,hl⟩ := hc
+    rw [Factor.works,Bool.and_eq_true,decide_eq_true_eq] at hs
+    obtain ⟨⟨rfl,hd⟩,_⟩ := hs
+    rw [product,leadingCoeff_mul,Int.cast_mul]
+    exact mul_ne_zero (factor_leading hu hv (List.all_eq_true.mp hok w hw)
+      (Nat.pos_of_dvd_of_pos hd he)) (ih hl)
+
+def GoodLeading (V : ℕ) (gr : List Grid) : Prop :=
+  ∀ g ∈ gr, 0 < g.E → ∀ (p : ℕ) [Fact (Nat.Prime p)], ¬ p ∣ V →
+    ((product g.support).leadingCoeff:ZMod p) ≠ 0
+
+theorem checked_leading {gr : List Grid} (hu : 0 < U)
+    (hok : fs.all (Factor.valid U V) = true)
+    (hall : gr.all (allFactors fs) = true) : GoodLeading V gr := by
+  intro g hg he p hp hv
+  have hn : (V:ZMod p) ≠ 0 := mt (ZMod.natCast_eq_zero_iff _ _).mp hv
+  have h := chain_leading hu hn hok he (l := g.support.reverse)
+    (List.all_eq_true.mp hall g hg)
+  have er : (product g.support.reverse).leadingCoeff =
+      (product g.support).leadingCoeff := by
+    have heq := congrArg Polynomial.leadingCoeff (G_reverse g.support)
+    rw [G,G,leadingCoeff_map_of_injective (FaithfulSMul.algebraMap_injective ℤ ℚ),
+      leadingCoeff_map_of_injective (FaithfulSMul.algebraMap_injective ℤ ℚ)] at heq
+    exact (FaithfulSMul.algebraMap_injective ℤ ℚ) heq
+  rwa [er] at h
+
+theorem leading21 : GoodLeading 1 support21 := checked_leading (by decide) factorsOK21 chainsOK21
+theorem leading31 : GoodLeading 1 support31 := checked_leading (by decide) factorsOK31 chainsOK31
+theorem leading32 : GoodLeading 2 support32 := checked_leading (by decide) factorsOK32 chainsOK32
+theorem leading43 : GoodLeading 3 support43 := checked_leading (by decide) factorsOK43 chainsOK43
+
+def reducedG (q : ℕ) (S : List Label) := (product S).map (algebraMap ℤ (ZMod q))
+
+theorem from_support {gr : List Grid} (hl : GoodLeading V gr)
+    {g : Grid} (hg : g ∈ gr) (he : 0 < g.E) (hv : ¬ q ∣ V)
+    {Q : ℚ[X]} (hQ : X^(2*g.E) - C (((U:ℚ)/V)^g.E) = G g.support * Q) :
+    ∃ W : (localRing q)[X],
+      W.map (localRing q).subtype = C (G g.support).leadingCoeff * Q ∧
+      reducedG q g.support * W.map (res q) =
+        C ((product g.support).leadingCoeff:ZMod q) *
+          (X^(2*g.E) - C (((U:ZMod q)/V)^g.E)) := by
+  obtain ⟨W,hW,e⟩ := integral_complement (product g.support) (hl g hg he q hv)
+    (mt (ZMod.natCast_eq_zero_iff V q).mp hv) Q hQ
+  refine ⟨W,?_,e⟩
+  rw [G,leadingCoeff_map_of_injective (FaithfulSMul.algebraMap_injective ℤ ℚ)]
+  exact hW
+
+#print axioms factor_leading
+#print axioms chain_leading
+#print axioms leading21
+#print axioms leading31
+#print axioms leading32
+#print axioms leading43
+#print axioms from_support
+end BBP.Upper.QReduction
+end
+
+-- SheetNextValue.lean
+/-! # Lifting a rational coefficient in two characteristics -/
+noncomputable section
+namespace BBP.Upper.QReduction
+open Polynomial Finset
+set_option maxHeartbeats 3200000
+set_option maxRecDepth 8192
+variable {q D : ℕ} [Fact (Nat.Prime q)]
+
+theorem simultaneous {T F : Type*} [CommRing T] [Field F]
+    (ι : T →+* ℂ) (r : T →+* F) (p : ZMod q →+* F)
+    (h : ∀ n : ℕ, ¬ q ∣ n → IsUnit (n:T)) (x : localRing q) :
+    ∃ t : T, ι t = (((localRing q).subtype x:ℚ):ℂ) ∧ r t = p (res q x) := by
+  have hn := den_nonzero x
+  have hq := mt (ZMod.natCast_eq_zero_iff _ _).mpr hn
+  obtain ⟨y,hy⟩ := (h _ hq).exists_right_inv
+  have hi : (x.val.den:ℂ) ≠ 0 := by exact_mod_cast x.val.den_ne_zero
+  have hf : (x.val.den:F) ≠ 0 := by
+    rw [← _root_.map_natCast p]
+    intro he
+    apply hn
+    apply p.injective
+    rw [he,_root_.map_zero]
+  refine ⟨(x.val.num:T) * y,?_,?_⟩
+  · have hiy := congrArg ι hy
+    rw [_root_.map_mul,_root_.map_natCast,_root_.map_one] at hiy
+    apply mul_left_cancel₀ hi
+    change _ = (x.val.den:ℂ) * (x.val:ℂ)
+    rw [_root_.map_mul,_root_.map_intCast,mul_left_comm _ (x.val.num:ℂ),hiy,mul_one,mul_comm]
+    have e := congrArg (fun z : ℚ => (z:ℂ)) (frac x.val)
+    simpa only [Rat.cast_mul,Rat.cast_natCast,Rat.cast_intCast] using e.symm
+  · have hry := congrArg r hy
+    rw [_root_.map_mul,_root_.map_natCast,_root_.map_one] at hry
+    rw [_root_.map_mul,_root_.map_intCast,res_apply,map_div₀,_root_.map_natCast,
+      _root_.map_intCast,eq_div_iff hf,mul_assoc,mul_comm (r y),hry,mul_one]
+
+theorem shift_coeff {R : Type*} [CommRing R] (W : R[X]) (j k : ℕ) :
+    (X^j * W).coeff k = if j ≤ k then W.coeff (k-j) else 0 := by
+  induction j generalizing k with
+  | zero => simp
+  | succ j ih =>
+    rw [pow_succ',mul_assoc]
+    cases k with
+    | zero => simp
+    | succ k => simp only [coeff_X_mul,ih,Nat.succ_le_succ_iff,Nat.succ_sub_succ_eq_sub]
+
+def combination {R : Type*} [CommRing R] (W : R[X]) (e : Fin D → ℤ) (k : ℕ) :=
+  ∑ i : Fin D, (if i.val ≤ k then W.coeff (k-i.val) else 0) * (e i:R)
+
+theorem combination_coeff {R : Type*} [CommRing R] (W : R[X]) (e : Fin D → ℤ) (k : ℕ) :
+    (W * ∑ i : Fin D, C (e i:R) * X^i.val).coeff k = combination W e k := by
+  rw [mul_sum,finsetSum_coeff,combination]
+  refine sum_congr rfl ?_
+  intro i _
+  rw [mul_left_comm,mul_comm W,coeff_C_mul,shift_coeff,mul_comm]
+
+theorem combination_map {R S : Type*} [CommRing R] [CommRing S]
+    (j : R →+* S) (W : R[X]) (e : Fin D → ℤ) (k : ℕ) :
+    j (combination W e k) = combination (W.map j) e k := by
+  simp only [combination,_root_.map_sum,_root_.map_mul,_root_.map_intCast,
+    apply_ite j,_root_.map_zero,Polynomial.coeff_map]
+
+#print axioms simultaneous
+#print axioms shift_coeff
+#print axioms combination_coeff
+#print axioms combination_map
+end BBP.Upper.QReduction
+end
+

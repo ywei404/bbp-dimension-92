@@ -1,0 +1,82 @@
+BBP.Period.Family.from_finite_injectivity (s : BBP.Period.Family)
+  (h :
+    ∀ (N : ℕ) (B : ℚ) (hn : 0 < N) (hb : 1 < B),
+      have f := s.frame N B hn hb;
+      Set.InjOn (fun a => a f.P) ↑(BBP.Period.periodSpan (BBP.Period.corner f.M) f.t)) :
+  BBP.Period.Conclusion
+BBP.Period.Family.classification_of_preprint (s : BBP.Period.Family) (a : s.FullData) (h : s.Preprint a) :
+  BBP.Period.Conclusion
+BBP.Period.Family.from_relative_pairs (s : BBP.Period.Family) (R : s.RelativeModels) (G : s.Groups)
+  (ho :
+    ∀ (N : ℕ) (B : ℚ) (hn : 0 < N) (hb : 1 < B),
+      BBP.Period.GridData.Presented (s.frame N B hn hb) → (G N B hn hb).DirectOrbitAssertion)
+  (hd : ∀ (N : ℕ) (B : ℚ) (hn : 0 < N) (hb : 1 < B), (G N B hn hb).DensityAssertion) : BBP.Period.Conclusion
+structure BBP.Period.Conclusion : Prop
+number of parameters: 0
+fields:
+  BBP.Period.Conclusion.field_eq : BBP.Period.actual = ↑ℚ⟮BBP.Dimension.u⟯
+  BBP.Period.Conclusion.coefficients : ∀ (x : ℝ),
+      x ∈ BBP.Period.actual ↔ ∃ a b c, ↑a + ↑b * BBP.Dimension.u + ↑c * BBP.Dimension.u ^ 2 = x
+  BBP.Period.Conclusion.vector_space : BBP.Period.V₂ = BBP.Second.cubicSpace
+  BBP.Period.Conclusion.dimension : Module.finrank ℚ ↥BBP.Period.V₂ = 3
+  BBP.Period.Conclusion.rational : ∀ (q : ℚ),
+      q ≠ 0 → ∀ (N : ℕ) (B : ℚ), BBP.Seven.Minimal (BBP.Period.Numerical ↑q) N B ↔ (N, B) ∈ BBP.Period.rationalRows
+  BBP.Period.Conclusion.rational_all : ∀ (q : ℚ),
+      q ≠ 0 → ∀ (N : ℕ) (B : ℚ), BBP.Period.Numerical (↑q) N B ↔ BBP.Seven.Supplied N B
+  BBP.Period.Conclusion.irrational : ∀ x ∈ BBP.Second.cubicSpace,
+      (¬∃ q, x = ↑q) → ∀ (N : ℕ) (B : ℚ), BBP.Seven.Minimal (BBP.Period.Numerical x) N B ↔ N = 120 ∧ B = 2 ^ 20
+  BBP.Period.Conclusion.irrational_types : ∀ x ∈ BBP.Second.cubicSpace,
+      (¬∃ q, x = ↑q) →
+        ∀ (N : ℕ) (B : ℚ), BBP.Period.Numerical x N B ↔ ∃ k m, 0 < k ∧ 0 < m ∧ N = 120 * k * m ∧ B = 2 ^ (20 * k)
+constructor:
+  BBP.Period.Conclusion.mk (field_eq : BBP.Period.actual = ↑ℚ⟮BBP.Dimension.u⟯)
+    (coefficients :
+      ∀ (x : ℝ), x ∈ BBP.Period.actual ↔ ∃ a b c, ↑a + ↑b * BBP.Dimension.u + ↑c * BBP.Dimension.u ^ 2 = x)
+    (vector_space : BBP.Period.V₂ = BBP.Second.cubicSpace) (dimension : Module.finrank ℚ ↥BBP.Period.V₂ = 3)
+    (rational :
+      ∀ (q : ℚ),
+        q ≠ 0 → ∀ (N : ℕ) (B : ℚ), BBP.Seven.Minimal (BBP.Period.Numerical ↑q) N B ↔ (N, B) ∈ BBP.Period.rationalRows)
+    (rational_all : ∀ (q : ℚ), q ≠ 0 → ∀ (N : ℕ) (B : ℚ), BBP.Period.Numerical (↑q) N B ↔ BBP.Seven.Supplied N B)
+    (irrational :
+      ∀ x ∈ BBP.Second.cubicSpace,
+        (¬∃ q, x = ↑q) → ∀ (N : ℕ) (B : ℚ), BBP.Seven.Minimal (BBP.Period.Numerical x) N B ↔ N = 120 ∧ B = 2 ^ 20)
+    (irrational_types :
+      ∀ x ∈ BBP.Second.cubicSpace,
+        (¬∃ q, x = ↑q) →
+          ∀ (N : ℕ) (B : ℚ), BBP.Period.Numerical x N B ↔ ∃ k m, 0 < k ∧ 0 < m ∧ N = 120 * k * m ∧ B = 2 ^ (20 * k)) :
+    BBP.Period.Conclusion
+'BBP.Period.GridData.canonical' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Period.GridData.finite_field' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Period.GridData.weight_in_field' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Period.linear_iff_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Period.RationalModel.descent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Period.Frame.variation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Period.GridData.test_C' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Period.GridData.test_Z' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Period.GridData.bridge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Period.GridData.obstruction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Period.local_bridge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Period.numerical_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Period.dimension_three' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Period.rational_primitive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Period.irrational_primitive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Period.irrational_all' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Period.quadratic_obstruction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Period.conditional_classification' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Period.Family.from_finite_injectivity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Period.Family.classification_of_preprint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Geometry.smooth_both' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Geometry.complex_points' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Geometry.Relative.push_chart' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Geometry.smooth_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Summand.stalk_bijective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Summand.Model.smooth_pair_summand' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Summand.System.realizations' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Summand.System.filtered_realizations' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Period.RelativeData.occurrence' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Period.linear_of_direct_orbit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Period.linear_of_twisted_orbit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Period.linear_of_ambient_orbit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Period.Family.linear_of_two_inputs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Period.Family.classification_of_two_inputs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Period.Family.from_relative_pairs' depends on axioms: [propext, Classical.choice, Quot.sound]

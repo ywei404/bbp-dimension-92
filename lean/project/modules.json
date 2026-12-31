@@ -1,0 +1,1362 @@
+[
+  {
+    "module": "SharpBasis",
+    "stage": "1-12",
+    "checks": 1299
+  },
+  {
+    "module": "AdmitDefs",
+    "stage": "14-15",
+    "checks": 0
+  },
+  {
+    "module": "AdmitPhase",
+    "stage": "14-15",
+    "checks": 1
+  },
+  {
+    "module": "Admit",
+    "stage": "14-15",
+    "checks": 5
+  },
+  {
+    "module": "AdmitTrace",
+    "stage": "14-15",
+    "checks": 2
+  },
+  {
+    "module": "MixRows",
+    "stage": "14-15",
+    "checks": 1
+  },
+  {
+    "module": "MixPeriod",
+    "stage": "14-15",
+    "checks": 1
+  },
+  {
+    "module": "AdmitTable",
+    "stage": "14-15",
+    "checks": 7
+  },
+  {
+    "module": "AdmitRows",
+    "stage": "14-15",
+    "checks": 5
+  },
+  {
+    "module": "AdmitBridge",
+    "stage": "14-15",
+    "checks": 3
+  },
+  {
+    "module": "MixSingle",
+    "stage": "14-15",
+    "checks": 2
+  },
+  {
+    "module": "MixDet",
+    "stage": "14-15",
+    "checks": 2
+  },
+  {
+    "module": "MixDyadic",
+    "stage": "14-15",
+    "checks": 1
+  },
+  {
+    "module": "MixMain",
+    "stage": "14-15",
+    "checks": 11
+  },
+  {
+    "module": "Section14",
+    "stage": "14-15",
+    "checks": 3
+  },
+  {
+    "module": "ShortRows",
+    "stage": "14-15",
+    "checks": 0
+  },
+  {
+    "module": "ShortLog",
+    "stage": "14-15",
+    "checks": 1
+  },
+  {
+    "module": "ShortCert",
+    "stage": "14-15",
+    "checks": 8
+  },
+  {
+    "module": "ShortBranch",
+    "stage": "14-15",
+    "checks": 5
+  },
+  {
+    "module": "ShortSums",
+    "stage": "14-15",
+    "checks": 8
+  },
+  {
+    "module": "PrincipalData",
+    "stage": "13",
+    "checks": 4
+  },
+  {
+    "module": "Germ",
+    "stage": "13",
+    "checks": 2
+  },
+  {
+    "module": "Regroup",
+    "stage": "13",
+    "checks": 2
+  },
+  {
+    "module": "Catalogue",
+    "stage": "13",
+    "checks": 12
+  },
+  {
+    "module": "Evaluation",
+    "stage": "13",
+    "checks": 2
+  },
+  {
+    "module": "Witness",
+    "stage": "13",
+    "checks": 6
+  },
+  {
+    "module": "Rank94",
+    "stage": "13",
+    "checks": 1
+  },
+  {
+    "module": "Dimension94",
+    "stage": "13",
+    "checks": 7
+  },
+  {
+    "module": "Radices94",
+    "stage": "13",
+    "checks": 2
+  },
+  {
+    "module": "StarIrred",
+    "stage": "13",
+    "checks": 3
+  },
+  {
+    "module": "Padding",
+    "stage": "13",
+    "checks": 1
+  },
+  {
+    "module": "LiftExact",
+    "stage": "13",
+    "checks": 2
+  },
+  {
+    "module": "Presentation",
+    "stage": "13",
+    "checks": 6
+  },
+  {
+    "module": "ClassicalRows",
+    "stage": "14-15",
+    "checks": 6
+  },
+  {
+    "module": "KernelArray",
+    "stage": "14-15",
+    "checks": 3
+  },
+  {
+    "module": "KernelBasis",
+    "stage": "14-15",
+    "checks": 0
+  },
+  {
+    "module": "KernelTests",
+    "stage": "14-15",
+    "checks": 3
+  },
+  {
+    "module": "KernelValues",
+    "stage": "14-15",
+    "checks": 3
+  },
+  {
+    "module": "SharpData",
+    "stage": "1-12",
+    "checks": 28
+  },
+  {
+    "module": "SharpThree",
+    "stage": "1-12",
+    "checks": 37
+  },
+  {
+    "module": "GroupedRanks21",
+    "stage": "1-12",
+    "checks": 107
+  },
+  {
+    "module": "GroupedDyadic",
+    "stage": "1-12",
+    "checks": 50
+  },
+  {
+    "module": "GroupedProjection21A",
+    "stage": "1-12",
+    "checks": 63
+  },
+  {
+    "module": "GroupedProjection21B",
+    "stage": "1-12",
+    "checks": 63
+  },
+  {
+    "module": "GroupedProjection21C",
+    "stage": "1-12",
+    "checks": 43
+  },
+  {
+    "module": "GroupedProjection21D",
+    "stage": "1-12",
+    "checks": 12
+  },
+  {
+    "module": "GroupedProjection21E",
+    "stage": "1-12",
+    "checks": 4
+  },
+  {
+    "module": "GroupedProjection21F",
+    "stage": "1-12",
+    "checks": 2
+  },
+  {
+    "module": "GroupedProjection21G",
+    "stage": "1-12",
+    "checks": 2
+  },
+  {
+    "module": "ProjectionFamily21",
+    "stage": "1-12",
+    "checks": 3
+  },
+  {
+    "module": "SharpConclusion",
+    "stage": "1-12",
+    "checks": 5
+  },
+  {
+    "module": "KernelModel",
+    "stage": "14-15",
+    "checks": 1
+  },
+  {
+    "module": "KernelBound",
+    "stage": "14-15",
+    "checks": 1
+  },
+  {
+    "module": "KernelSpan",
+    "stage": "14-15",
+    "checks": 6
+  },
+  {
+    "module": "KernelRestrict",
+    "stage": "14-15",
+    "checks": 4
+  },
+  {
+    "module": "Kernel",
+    "stage": "14-15",
+    "checks": 8
+  },
+  {
+    "module": "GridProjection",
+    "stage": "14-15",
+    "checks": 6
+  },
+  {
+    "module": "GridReduce",
+    "stage": "14-15",
+    "checks": 3
+  },
+  {
+    "module": "GridInputs",
+    "stage": "14-15",
+    "checks": 2
+  },
+  {
+    "module": "GridPeriods",
+    "stage": "14-15",
+    "checks": 2
+  },
+  {
+    "module": "GridDual",
+    "stage": "14-15",
+    "checks": 0
+  },
+  {
+    "module": "GridChecks",
+    "stage": "14-15",
+    "checks": 15
+  },
+  {
+    "module": "GridSeparate",
+    "stage": "14-15",
+    "checks": 2
+  },
+  {
+    "module": "Primitive15",
+    "stage": "14-15",
+    "checks": 9
+  },
+  {
+    "module": "Section15",
+    "stage": "14-15",
+    "checks": 2
+  },
+  {
+    "module": "AdmitDilog",
+    "stage": "14-15",
+    "checks": 8
+  },
+  {
+    "module": "AdmitAnalytic",
+    "stage": "14-15",
+    "checks": 1
+  },
+  {
+    "module": "AdmitSums",
+    "stage": "14-15",
+    "checks": 5
+  },
+  {
+    "module": "BBP1415",
+    "stage": "14-15",
+    "checks": 7
+  },
+  {
+    "module": "SevenTypes",
+    "stage": "15-21",
+    "checks": 3
+  },
+  {
+    "module": "SevenPeriod",
+    "stage": "15-21",
+    "checks": 2
+  },
+  {
+    "module": "CubicBasis",
+    "stage": "15-21",
+    "checks": 14
+  },
+  {
+    "module": "CubicProjections",
+    "stage": "15-21",
+    "checks": 16
+  },
+  {
+    "module": "CubicArc",
+    "stage": "15-21",
+    "checks": 16
+  },
+  {
+    "module": "CubicSeven",
+    "stage": "15-21",
+    "checks": 25
+  },
+  {
+    "module": "CubicTen",
+    "stage": "15-21",
+    "checks": 17
+  },
+  {
+    "module": "CubicAttain",
+    "stage": "15-21",
+    "checks": 5
+  },
+  {
+    "module": "CubicTable",
+    "stage": "15-21",
+    "checks": 3
+  },
+  {
+    "module": "CubicParallel",
+    "stage": "15-21",
+    "checks": 2
+  },
+  {
+    "module": "SevenCubic",
+    "stage": "15-21",
+    "checks": 1
+  },
+  {
+    "module": "CubicAngle",
+    "stage": "15-21",
+    "checks": 1
+  },
+  {
+    "module": "Coord",
+    "stage": "15-21",
+    "checks": 3
+  },
+  {
+    "module": "CubicAtoms",
+    "stage": "15-21",
+    "checks": 3
+  },
+  {
+    "module": "CubicMoments",
+    "stage": "15-21",
+    "checks": 2
+  },
+  {
+    "module": "CubicKernel",
+    "stage": "15-21",
+    "checks": 1
+  },
+  {
+    "module": "CubicResidues",
+    "stage": "15-21",
+    "checks": 3
+  },
+  {
+    "module": "CubicUnpacked",
+    "stage": "15-21",
+    "checks": 2
+  },
+  {
+    "module": "CubicCertificate",
+    "stage": "15-21",
+    "checks": 4
+  },
+  {
+    "module": "ZeroFibre",
+    "stage": "15-21",
+    "checks": 6
+  },
+  {
+    "module": "ZeroBound",
+    "stage": "15-21",
+    "checks": 2
+  },
+  {
+    "module": "ZeroLarge",
+    "stage": "15-21",
+    "checks": 13
+  },
+  {
+    "module": "ZeroOrders",
+    "stage": "15-21",
+    "checks": 8
+  },
+  {
+    "module": "ZeroExclude",
+    "stage": "15-21",
+    "checks": 4
+  },
+  {
+    "module": "SpectrumCoord",
+    "stage": "15-21",
+    "checks": 2
+  },
+  {
+    "module": "LogGridTable",
+    "stage": "15-21",
+    "checks": 1
+  },
+  {
+    "module": "LogGridMaps",
+    "stage": "15-21",
+    "checks": 2
+  },
+  {
+    "module": "LogGridBound",
+    "stage": "15-21",
+    "checks": 2
+  },
+  {
+    "module": "ZeroRefine",
+    "stage": "15-21",
+    "checks": 4
+  },
+  {
+    "module": "Normalize",
+    "stage": "15-21",
+    "checks": 1
+  },
+  {
+    "module": "CoordProject",
+    "stage": "15-21",
+    "checks": 1
+  },
+  {
+    "module": "ZeroPad",
+    "stage": "15-21",
+    "checks": 2
+  },
+  {
+    "module": "CoordPad",
+    "stage": "15-21",
+    "checks": 1
+  },
+  {
+    "module": "Split",
+    "stage": "15-21",
+    "checks": 3
+  },
+  {
+    "module": "OddCert",
+    "stage": "15-21",
+    "checks": 1
+  },
+  {
+    "module": "SevenDual",
+    "stage": "15-21",
+    "checks": 7
+  },
+  {
+    "module": "SevenDyadic",
+    "stage": "15-21",
+    "checks": 1
+  },
+  {
+    "module": "LogGridRows",
+    "stage": "15-21",
+    "checks": 2
+  },
+  {
+    "module": "SevenOther",
+    "stage": "15-21",
+    "checks": 3
+  },
+  {
+    "module": "LogGridSums",
+    "stage": "15-21",
+    "checks": 5
+  },
+  {
+    "module": "LogGridSpan",
+    "stage": "15-21",
+    "checks": 3
+  },
+  {
+    "module": "SevenCover",
+    "stage": "15-21",
+    "checks": 1
+  },
+  {
+    "module": "SevenCarried",
+    "stage": "15-21",
+    "checks": 0
+  },
+  {
+    "module": "RationalProjection",
+    "stage": "15-21",
+    "checks": 3
+  },
+  {
+    "module": "CubicReference",
+    "stage": "15-21",
+    "checks": 1
+  },
+  {
+    "module": "LogGridCRT",
+    "stage": "15-21",
+    "checks": 2
+  },
+  {
+    "module": "LogGridBridge",
+    "stage": "15-21",
+    "checks": 2
+  },
+  {
+    "module": "LogGridAtoms",
+    "stage": "15-21",
+    "checks": 3
+  },
+  {
+    "module": "LogGridHigh",
+    "stage": "15-21",
+    "checks": 8
+  },
+  {
+    "module": "LogGridOdd",
+    "stage": "15-21",
+    "checks": 0
+  },
+  {
+    "module": "LogGridTest",
+    "stage": "15-21",
+    "checks": 1
+  },
+  {
+    "module": "LogGridLinear",
+    "stage": "15-21",
+    "checks": 1
+  },
+  {
+    "module": "LogGridIntervals",
+    "stage": "15-21",
+    "checks": 6
+  },
+  {
+    "module": "LogGridEliminate",
+    "stage": "15-21",
+    "checks": 4
+  },
+  {
+    "module": "LogGridSigma",
+    "stage": "15-21",
+    "checks": 1
+  },
+  {
+    "module": "LogGridAction",
+    "stage": "15-21",
+    "checks": 1
+  },
+  {
+    "module": "LogGridFourier",
+    "stage": "15-21",
+    "checks": 1
+  },
+  {
+    "module": "LogGridLink",
+    "stage": "15-21",
+    "checks": 1
+  },
+  {
+    "module": "SevenZero",
+    "stage": "15-21",
+    "checks": 1
+  },
+  {
+    "module": "SevenPowers",
+    "stage": "15-21",
+    "checks": 1
+  },
+  {
+    "module": "SevenCert",
+    "stage": "15-21",
+    "checks": 1
+  },
+  {
+    "module": "SevenEven",
+    "stage": "15-21",
+    "checks": 4
+  },
+  {
+    "module": "SevenDyadicSpan",
+    "stage": "15-21",
+    "checks": 1
+  },
+  {
+    "module": "SevenDyadicRat",
+    "stage": "15-21",
+    "checks": 1
+  },
+  {
+    "module": "SevenLift",
+    "stage": "15-21",
+    "checks": 3
+  },
+  {
+    "module": "UnitRat",
+    "stage": "15-21",
+    "checks": 1
+  },
+  {
+    "module": "High",
+    "stage": "15-21",
+    "checks": 1
+  },
+  {
+    "module": "SevenTheorem",
+    "stage": "15-21",
+    "checks": 2
+  },
+  {
+    "module": "FullReduction",
+    "stage": "15-21",
+    "checks": 1
+  },
+  {
+    "module": "Classified",
+    "stage": "15-21",
+    "checks": 2
+  },
+  {
+    "module": "SevenProfile",
+    "stage": "15-21",
+    "checks": 1
+  },
+  {
+    "module": "SevenWeights",
+    "stage": "15-21",
+    "checks": 2
+  },
+  {
+    "module": "SevenMove",
+    "stage": "15-21",
+    "checks": 1
+  },
+  {
+    "module": "SevenTransport",
+    "stage": "15-21",
+    "checks": 2
+  },
+  {
+    "module": "Three",
+    "stage": "15-21",
+    "checks": 6
+  },
+  {
+    "module": "FieldThree",
+    "stage": "15-21",
+    "checks": 3
+  },
+  {
+    "module": "CoordinatesQ",
+    "stage": "15-21",
+    "checks": 2
+  },
+  {
+    "module": "UnitSpan",
+    "stage": "15-21",
+    "checks": 1
+  },
+  {
+    "module": "LogGridTen",
+    "stage": "15-21",
+    "checks": 2
+  },
+  {
+    "module": "LogGridResidue",
+    "stage": "15-21",
+    "checks": 1
+  },
+  {
+    "module": "LogGridTransfer",
+    "stage": "15-21",
+    "checks": 1
+  },
+  {
+    "module": "LogGridExact",
+    "stage": "15-21",
+    "checks": 2
+  },
+  {
+    "module": "CubicDisc",
+    "stage": "15-21",
+    "checks": 0
+  },
+  {
+    "module": "CubicBloch",
+    "stage": "15-21",
+    "checks": 2
+  },
+  {
+    "module": "CubicRoots",
+    "stage": "15-21",
+    "checks": 3
+  },
+  {
+    "module": "CubicCancel",
+    "stage": "15-21",
+    "checks": 1
+  },
+  {
+    "module": "CubicOddRows",
+    "stage": "15-21",
+    "checks": 6
+  },
+  {
+    "module": "CubicPhases",
+    "stage": "15-21",
+    "checks": 3
+  },
+  {
+    "module": "CubicLanden",
+    "stage": "15-21",
+    "checks": 2
+  },
+  {
+    "module": "CubicGaussian",
+    "stage": "15-21",
+    "checks": 1
+  },
+  {
+    "module": "CubicFive",
+    "stage": "15-21",
+    "checks": 1
+  },
+  {
+    "module": "CubicOddSpan",
+    "stage": "15-21",
+    "checks": 1
+  },
+  {
+    "module": "Thirteen",
+    "stage": "15-21",
+    "checks": 1
+  },
+  {
+    "module": "BlockEvaluation",
+    "stage": "15-21",
+    "checks": 3
+  },
+  {
+    "module": "PaperTest",
+    "stage": "15-21",
+    "checks": 3
+  },
+  {
+    "module": "BBPSecond",
+    "stage": "15-21",
+    "checks": 27
+  },
+  {
+    "module": "OrbitBase",
+    "stage": "22-23",
+    "checks": 0
+  },
+  {
+    "module": "PeriodCoordinates",
+    "stage": "22-23",
+    "checks": 1
+  },
+  {
+    "module": "OrbitCoordinates",
+    "stage": "22-23",
+    "checks": 2
+  },
+  {
+    "module": "PeriodMatrix",
+    "stage": "22-23",
+    "checks": 2
+  },
+  {
+    "module": "PeriodBridge",
+    "stage": "22-23",
+    "checks": 3
+  },
+  {
+    "module": "PeriodFilter",
+    "stage": "22-23",
+    "checks": 3
+  },
+  {
+    "module": "PeriodTests",
+    "stage": "22-23",
+    "checks": 5
+  },
+  {
+    "module": "PeriodNumberField",
+    "stage": "22-23",
+    "checks": 3
+  },
+  {
+    "module": "PeriodSigned",
+    "stage": "22-23",
+    "checks": 4
+  },
+  {
+    "module": "PeriodClassification",
+    "stage": "22-23",
+    "checks": 8
+  },
+  {
+    "module": "OrbitFull",
+    "stage": "22-23",
+    "checks": 3
+  },
+  {
+    "module": "PeriodPreprint",
+    "stage": "22-23",
+    "checks": 3
+  },
+  {
+    "module": "PeriodSpan",
+    "stage": "22-23",
+    "checks": 3
+  },
+  {
+    "module": "SummandExact",
+    "stage": "22-23",
+    "checks": 3
+  },
+  {
+    "module": "SummandDiagram",
+    "stage": "22-23",
+    "checks": 4
+  },
+  {
+    "module": "GeoSmooth",
+    "stage": "22-23",
+    "checks": 3
+  },
+  {
+    "module": "GeoData",
+    "stage": "22-23",
+    "checks": 0
+  },
+  {
+    "module": "SummandTheory",
+    "stage": "22-23",
+    "checks": 4
+  },
+  {
+    "module": "SummandStalk",
+    "stage": "22-23",
+    "checks": 4
+  },
+  {
+    "module": "SummandTransfer",
+    "stage": "22-23",
+    "checks": 4
+  },
+  {
+    "module": "GeoProducts",
+    "stage": "22-23",
+    "checks": 3
+  },
+  {
+    "module": "GeoDiscs",
+    "stage": "22-23",
+    "checks": 2
+  },
+  {
+    "module": "GeoFinal",
+    "stage": "22-23",
+    "checks": 3
+  },
+  {
+    "module": "SummandComparison",
+    "stage": "22-23",
+    "checks": 4
+  },
+  {
+    "module": "SummandFiltration",
+    "stage": "22-23",
+    "checks": 2
+  },
+  {
+    "module": "GeoPoints",
+    "stage": "22-23",
+    "checks": 3
+  },
+  {
+    "module": "GeoRelative",
+    "stage": "22-23",
+    "checks": 5
+  },
+  {
+    "module": "OrbitReduction",
+    "stage": "22-23",
+    "checks": 4
+  },
+  {
+    "module": "OrbitDirect",
+    "stage": "22-23",
+    "checks": 4
+  },
+  {
+    "module": "OrbitUntwist",
+    "stage": "22-23",
+    "checks": 4
+  },
+  {
+    "module": "OrbitAmbient",
+    "stage": "22-23",
+    "checks": 5
+  },
+  {
+    "module": "PeriodGeometry",
+    "stage": "22-23",
+    "checks": 4
+  },
+  {
+    "module": "PeriodTwoInputs",
+    "stage": "22-23",
+    "checks": 5
+  },
+  {
+    "module": "SummandRelative",
+    "stage": "22-23",
+    "checks": 2
+  },
+  {
+    "module": "SummandProduct",
+    "stage": "22-23",
+    "checks": 3
+  },
+  {
+    "module": "PeriodConcrete",
+    "stage": "22-23",
+    "checks": 3
+  },
+  {
+    "module": "BBPPeriod",
+    "stage": "22-23",
+    "checks": 35
+  },
+  {
+    "module": "AbelDefs",
+    "stage": "final",
+    "checks": 0
+  },
+  {
+    "module": "AbelOk",
+    "stage": "final",
+    "checks": 0
+  },
+  {
+    "module": "AbelPeriod",
+    "stage": "final",
+    "checks": 0
+  },
+  {
+    "module": "AbelTrace",
+    "stage": "final",
+    "checks": 3
+  },
+  {
+    "module": "CatalogueAudit",
+    "stage": "final",
+    "checks": 0
+  },
+  {
+    "module": "DegreeAudit",
+    "stage": "final",
+    "checks": 0
+  },
+  {
+    "module": "ForcePlace",
+    "stage": "final",
+    "checks": 3
+  },
+  {
+    "module": "LogLiftField",
+    "stage": "final",
+    "checks": 2
+  },
+  {
+    "module": "LogLiftGroup",
+    "stage": "final",
+    "checks": 2
+  },
+  {
+    "module": "OrderSines",
+    "stage": "final",
+    "checks": 3
+  },
+  {
+    "module": "OrderUpperBase",
+    "stage": "final",
+    "checks": 76
+  },
+  {
+    "module": "PentField",
+    "stage": "final",
+    "checks": 0
+  },
+  {
+    "module": "PentSym",
+    "stage": "final",
+    "checks": 0
+  },
+  {
+    "module": "PlaneFinish",
+    "stage": "final",
+    "checks": 191
+  },
+  {
+    "module": "Section13",
+    "stage": "final",
+    "checks": 7
+  },
+  {
+    "module": "AbelCircle",
+    "stage": "final",
+    "checks": 1
+  },
+  {
+    "module": "AbelDiff",
+    "stage": "final",
+    "checks": 0
+  },
+  {
+    "module": "AbelFirst",
+    "stage": "final",
+    "checks": 3
+  },
+  {
+    "module": "AbelMoments",
+    "stage": "final",
+    "checks": 3
+  },
+  {
+    "module": "AbelP",
+    "stage": "final",
+    "checks": 0
+  },
+  {
+    "module": "ForceGrid",
+    "stage": "final",
+    "checks": 2
+  },
+  {
+    "module": "LogLift",
+    "stage": "final",
+    "checks": 1
+  },
+  {
+    "module": "OrderPositive",
+    "stage": "final",
+    "checks": 6
+  },
+  {
+    "module": "PentRows",
+    "stage": "final",
+    "checks": 0
+  },
+  {
+    "module": "PentTable",
+    "stage": "final",
+    "checks": 3
+  },
+  {
+    "module": "PentWord",
+    "stage": "final",
+    "checks": 0
+  },
+  {
+    "module": "AbelBranch",
+    "stage": "final",
+    "checks": 0
+  },
+  {
+    "module": "AbelCorrection",
+    "stage": "final",
+    "checks": 0
+  },
+  {
+    "module": "AbelEuler",
+    "stage": "final",
+    "checks": 2
+  },
+  {
+    "module": "AbelLiftMoment",
+    "stage": "final",
+    "checks": 1
+  },
+  {
+    "module": "AbelSlope",
+    "stage": "final",
+    "checks": 0
+  },
+  {
+    "module": "AbelStationary",
+    "stage": "final",
+    "checks": 0
+  },
+  {
+    "module": "AbelWeights",
+    "stage": "final",
+    "checks": 2
+  },
+  {
+    "module": "ForceFactor",
+    "stage": "final",
+    "checks": 2
+  },
+  {
+    "module": "ForceSeries",
+    "stage": "final",
+    "checks": 3
+  },
+  {
+    "module": "OrderIff",
+    "stage": "final",
+    "checks": 2
+  },
+  {
+    "module": "PentBalance",
+    "stage": "final",
+    "checks": 3
+  },
+  {
+    "module": "PentLift",
+    "stage": "final",
+    "checks": 0
+  },
+  {
+    "module": "PentSeven",
+    "stage": "final",
+    "checks": 1
+  },
+  {
+    "module": "AbelFinal",
+    "stage": "final",
+    "checks": 2
+  },
+  {
+    "module": "ForceCandidates",
+    "stage": "final",
+    "checks": 3
+  },
+  {
+    "module": "ForceOrbit",
+    "stage": "final",
+    "checks": 4
+  },
+  {
+    "module": "ForceResidue",
+    "stage": "final",
+    "checks": 4
+  },
+  {
+    "module": "ForceTernary",
+    "stage": "final",
+    "checks": 9
+  },
+  {
+    "module": "ForceTwist",
+    "stage": "final",
+    "checks": 3
+  },
+  {
+    "module": "PentApply",
+    "stage": "final",
+    "checks": 3
+  },
+  {
+    "module": "PentConclusion",
+    "stage": "final",
+    "checks": 2
+  },
+  {
+    "module": "PentMembers",
+    "stage": "final",
+    "checks": 1
+  },
+  {
+    "module": "AbelLattice",
+    "stage": "final",
+    "checks": 4
+  },
+  {
+    "module": "ForceDyadic",
+    "stage": "final",
+    "checks": 9
+  },
+  {
+    "module": "ForceFraction",
+    "stage": "final",
+    "checks": 11
+  },
+  {
+    "module": "ForceProjection",
+    "stage": "final",
+    "checks": 3
+  },
+  {
+    "module": "ForceExamples",
+    "stage": "final",
+    "checks": 5
+  },
+  {
+    "module": "ForceComplete",
+    "stage": "final",
+    "checks": 4
+  },
+  {
+    "module": "BBPFinal",
+    "stage": "final",
+    "checks": 39
+  },
+  {
+    "module": "I180Defs",
+    "stage": "interval180",
+    "checks": 0
+  },
+  {
+    "module": "I180Calc",
+    "stage": "interval180",
+    "checks": 0
+  },
+  {
+    "module": "I180EmbedDefs",
+    "stage": "interval180",
+    "checks": 0
+  },
+  {
+    "module": "I180Embed",
+    "stage": "interval180",
+    "checks": 5
+  },
+  {
+    "module": "I180Mach",
+    "stage": "interval180",
+    "checks": 5
+  },
+  {
+    "module": "I180Numbers",
+    "stage": "interval180",
+    "checks": 6
+  },
+  {
+    "module": "I180Pair",
+    "stage": "interval180",
+    "checks": 3
+  },
+  {
+    "module": "I180Product",
+    "stage": "interval180",
+    "checks": 2
+  },
+  {
+    "module": "I180Tail",
+    "stage": "interval180",
+    "checks": 6
+  },
+  {
+    "module": "I180Transfer",
+    "stage": "interval180",
+    "checks": 3
+  },
+  {
+    "module": "I180Select",
+    "stage": "interval180",
+    "checks": 6
+  },
+  {
+    "module": "I180Evaluation",
+    "stage": "interval180",
+    "checks": 2
+  },
+  {
+    "module": "I180Bounds",
+    "stage": "interval180",
+    "checks": 3
+  },
+  {
+    "module": "I180Final",
+    "stage": "interval180",
+    "checks": 5
+  },
+  {
+    "module": "I180All",
+    "stage": "interval180",
+    "checks": 6
+  }
+]

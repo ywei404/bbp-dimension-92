@@ -1,0 +1,6 @@
+'BBP.Prime13.represented3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Prime13.represented5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Prime13.represented7' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Prime13.represented11' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Prime13.represented13' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Prime13.positive_orders' depends on axioms: [propext, Classical.choice, Quot.sound]

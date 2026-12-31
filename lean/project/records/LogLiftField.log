@@ -1,0 +1,2 @@
+'BBP.Abel.log_field_degree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Abel.log_field_fourth' depends on axioms: [propext, Classical.choice, Quot.sound]

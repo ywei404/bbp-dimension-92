@@ -1,0 +1,3 @@
+'BBP.Abel.distribute_log' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Abel.third_moment' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Abel.exp_third_moment' depends on axioms: [propext, Classical.choice, Quot.sound]

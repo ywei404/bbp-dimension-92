@@ -1,0 +1,7 @@
+'BBP.Pairs.row_domain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Pairs.six_iff_rows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Pairs.angle_table' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Pairs.radius_row' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Pairs.pair_period24' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Pairs.T_init' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Pairs.T_step' depends on axioms: [propext, Classical.choice, Quot.sound]

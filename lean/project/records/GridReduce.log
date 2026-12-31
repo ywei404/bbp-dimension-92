@@ -1,0 +1,3 @@
+'BBP.Grid.period_eq_pack' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Grid.period_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Grid.reduce120' depends on axioms: [propext, Classical.choice, Quot.sound]

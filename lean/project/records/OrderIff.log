@@ -1,0 +1,8 @@
+BBP.Prime13.prime_orders {p a : ℕ} (hp : Nat.Prime p) (ho : Odd p) (ha : 1 ≤ a) (hap : a < p) :
+  Represented p a ↔ p ∈ {3, 5, 7, 11, 13}
+BBP.Prime13.no_high_signed.{u_1} {p a : ℕ} {W : ℝ} (hp : Nat.Prime p) (h17 : 17 ≤ p) (ha : 1 ≤ a) (hap : a < p)
+  (hw : W ∈ sineSpace p) (hw0 : W ≠ 0) {κ : Type u_1} (I : Finset κ) (w : κ → ℚ) (x : κ → ℝ)
+  (h : ∀ i ∈ I, ∃ L k B A, 0 < L ∧ 0 < k ∧ |B| = 2 ^ k ∧ HasSum (term 1 B L A) (x i)) :
+  ∑ i ∈ I, ↑(w i) * x i ≠ target p a W
+'BBP.Prime13.prime_orders' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Prime13.no_high_signed' depends on axioms: [propext, Classical.choice, Quot.sound]

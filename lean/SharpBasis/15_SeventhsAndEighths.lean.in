@@ -1,0 +1,2528 @@
+-- TrigSeven.lean
+/-!
+# The seventh root of unity and its location
+
+The identity sin(4θ) = −sin(3θ) at θ = 2π/7 gives a cubic for cos θ.
+Its unique positive root determines rational bounds for both coordinates.
+-/
+
+noncomputable section
+namespace BBP.Sevens
+open Real
+
+def zeta : ℂ := Complex.exp (2 * (π : ℂ) * Complex.I / 7)
+
+def s (j : ℕ) : ℝ := (zeta ^ j).im
+
+def cs (j : ℕ) : ℝ := (sin ((j : ℝ) * π / 7))⁻¹
+
+theorem zetaPrim : IsPrimitiveRoot zeta 7 := by
+  convert Complex.isPrimitiveRoot_exp 7 (by decide) using 1
+  unfold zeta
+  congr 1
+
+theorem zeta7 : zeta ^ 7 = 1 := zetaPrim.pow_eq_one
+
+theorem zetaNorm : ‖zeta‖ = 1 :=
+  Complex.norm_eq_one_of_pow_eq_one zeta7 (by decide)
+
+theorem zetaExp : zeta = Complex.exp (((2 * π / 7 : ℝ) : ℂ) * Complex.I) := by
+  unfold zeta
+  congr 1
+  push_cast
+  ring
+
+theorem zetaRe : zeta.re = cos (2 * π / 7) := by
+  rw [zetaExp, Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin]
+  simp only [Complex.add_re, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im,
+    Complex.I_re, Complex.I_im, mul_zero, zero_mul, sub_zero, add_zero]
+
+theorem zetaIm : zeta.im = sin (2 * π / 7) := by
+  rw [zetaExp, Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin]
+  simp only [Complex.add_im, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im,
+    Complex.I_re, Complex.I_im, mul_one, zero_mul, add_zero, zero_add]
+
+theorem zetaCircle : zeta.re ^ 2 + zeta.im ^ 2 = 1 := by
+  rw [zetaRe, zetaIm, add_comm, Real.sin_sq_add_cos_sq]
+
+theorem zetaImPos : 0 < zeta.im := by
+  rw [zetaIm]
+  exact Real.sin_pos_of_pos_of_lt_pi (by positivity) (by linarith [Real.pi_pos])
+
+theorem zetaRePos : 0 < zeta.re := by
+  rw [zetaRe, ← Real.sin_pi_div_two_sub]
+  apply Real.sin_pos_of_pos_of_lt_pi <;> linarith [Real.pi_pos]
+
+theorem zetaCubic : 8 * zeta.re ^ 3 + 4 * zeta.re ^ 2 - 4 * zeta.re - 1 = 0 := by
+  apply mul_left_cancel₀ zetaImPos.ne'
+  rw [zetaIm, zetaRe, mul_zero]
+  let t := 2 * π / 7
+  have h : sin (2 * (2 * t)) + sin (2 * t + t) = 0 := by
+    rw [show 2 * (2 * t) = π / 7 + π by unfold t; ring,
+        show 2 * t + t = π - π / 7 by unfold t; ring,
+        Real.sin_add_pi, Real.sin_pi_sub, neg_add_cancel]
+  rw [Real.sin_two_mul, Real.sin_add, Real.sin_two_mul, Real.cos_two_mul] at h
+  unfold t at h
+  linear_combination h
+
+/-- A divided difference of the cubic has fixed sign on the interval in use. -/
+private theorem cubicFactor (t : ℝ) (ht : 3 / 5 ≤ t) :
+    0 ≤ 8 * (zeta.re ^ 2 + zeta.re * t + t ^ 2) + 4 * (zeta.re + t) - 4 := by
+  have ht₀ : 0 ≤ t := by linarith
+  have hc := zetaRePos.le
+  nlinarith only [ht, hc, sq_nonneg zeta.re, sq_nonneg (t - 3 / 5), mul_nonneg hc ht₀]
+
+theorem zetaReBounds : 62348 / 100000 < zeta.re ∧ zeta.re < 62350 / 100000 := by
+  constructor
+  · by_contra! h
+    have f := cubicFactor (62348 / 100000) (by norm_num)
+    linarith only [zetaCubic, mul_nonneg (sub_nonneg.mpr h) f]
+  · by_contra! h
+    have f := cubicFactor (62350 / 100000) (by norm_num)
+    linarith only [zetaCubic, mul_nonneg (sub_nonneg.mpr h) f]
+
+theorem zetaImBounds : 78182 / 100000 < zeta.im ∧ zeta.im < 78185 / 100000 := by
+  obtain ⟨hl, hu⟩ := zetaReBounds
+  have hi := zetaImPos
+  have hr := zetaRePos
+  have he := zetaCircle
+  constructor
+  · by_contra! h
+    nlinarith [mul_nonneg (sub_nonneg.mpr h) (show 0 ≤ 78182 / 100000 + zeta.im by positivity),
+      mul_nonneg (sub_nonneg.mpr hu.le) (show 0 ≤ 62350 / 100000 + zeta.re by positivity)]
+  · by_contra! h
+    nlinarith [sq_nonneg (zeta.im - 78185 / 100000), sq_nonneg (zeta.re - 62348 / 100000)]
+
+#print axioms zetaPrim
+#print axioms zeta7
+#print axioms zetaNorm
+#print axioms zetaCubic
+#print axioms zetaReBounds
+#print axioms zetaImBounds
+
+end BBP.Sevens
+end
+
+-- SevenProjection.lean
+/-!
+# Projection onto a nonzero residue modulo seven
+
+The finite Fourier sum acts on the convergent series at the seven
+vertices. At radius x with x⁷ = 1/16 the surviving coefficients become
+rational after division by xʳ. The common real part of the vertex values
+cancels and the opposite imaginary parts give three sine terms.
+-/
+
+noncomputable section
+namespace BBP.Sevens
+open Real
+open scoped ComplexConjugate
+
+def filter7 (b : ℕ → ℚ) (r n : ℕ) : ℚ :=
+  if n % 7 = r then b n / 16 ^ (n / 7) else 0
+
+private theorem orthogonal7 {r : ℕ} (hr7 : r < 7) (n : ℕ) :
+    (∑ j ∈ Finset.range 7, (zeta ^ n / zeta ^ r) ^ j) =
+      if n % 7 = r then (7 : ℂ) else 0 := by
+  have hr : zeta ^ r ≠ 0 := pow_ne_zero r (zetaPrim.ne_zero (by decide))
+  have hmod : zeta ^ n = zeta ^ (n % 7) := by
+    calc
+      _ = zeta ^ (n % 7 + 7 * (n / 7)) :=
+        congrArg (fun k : ℕ => zeta ^ k) (Nat.mod_add_div n 7).symm
+      _ = _ := by rw [pow_add, pow_mul, zeta7, one_pow, mul_one]
+  by_cases e : n % 7 = r
+  · rw [ite_eq_left e, hmod, e, div_self hr]
+    simp
+  · rw [ite_eq_right e]
+    have hq : zeta ^ n / zeta ^ r ≠ 1 := by
+      intro q
+      rw [div_eq_iff hr, one_mul, hmod] at q
+      exact e (zetaPrim.pow_inj (Nat.mod_lt n (by decide)) hr7 q)
+    have hp (k : ℕ) : (zeta ^ k) ^ 7 = 1 := by
+      rw [← pow_mul, Nat.mul_comm k 7, pow_mul, zeta7, one_pow]
+    have h := geom_sum_mul (zeta ^ n / zeta ^ r) 7
+    rw [div_pow, hp n, hp r, div_one, sub_self] at h
+    exact (mul_eq_zero.mp h).resolve_right (sub_ne_zero.mpr hq)
+
+private theorem series7 {b : ℕ → ℚ} {x : ℝ} {L : ℕ → ℂ}
+    (hx7 : x ^ 7 = 1 / 16)
+    (hsum : ∀ j : ℕ, HasSum (fun n : ℕ =>
+      (b n : ℂ) * ((x : ℂ) * zeta ^ j) ^ n / (n : ℂ)) (L j))
+    {r : ℕ} (hr7 : r < 7) :
+    HasSum (fun n : ℕ => ((7 * x ^ r * ((filter7 b r n : ℝ) / (n : ℝ)) : ℝ) : ℂ))
+      (∑ j ∈ Finset.range 7, (zeta ^ (r*j))⁻¹ * L j) := by
+  have H := hasSum_sum (s := Finset.range 7) (fun j _ =>
+    (hsum j).mul_left ((zeta ^ (r*j))⁻¹))
+  refine H.congr_fun ?_
+  intro n
+  symm
+  calc
+    _ = ∑ j ∈ Finset.range 7, (zeta ^ n / zeta ^ r) ^ j *
+        ((b n : ℂ) * (x : ℂ) ^ n / (n : ℂ)) := by
+      refine Finset.sum_congr rfl ?_
+      intro j _
+      have hpow : (zeta ^ j) ^ n = (zeta ^ n) ^ j := by
+        rw [← pow_mul, ← pow_mul, Nat.mul_comm j n]
+      rw [pow_mul zeta r j, mul_pow, hpow, div_pow]
+      simp only [div_eq_mul_inv]
+      ring
+    _ = _ := by
+      rw [← Finset.sum_mul, orthogonal7 hr7 n]
+      by_cases hn : n % 7 = r
+      · have hxpow : x ^ n = x ^ r * (1 / 16 ^ (n / 7)) := by
+          calc
+            _ = x ^ (n % 7 + 7 * (n / 7)) :=
+              congrArg (fun k : ℕ => x ^ k) (Nat.mod_add_div n 7).symm
+            _ = _ := by rw [pow_add, hn, pow_mul, hx7, div_pow, one_pow]
+        rw [ite_eq_left hn, filter7, ite_eq_left hn, ← Complex.ofReal_pow, hxpow]
+        push_cast
+        ring
+      · simp [hn, filter7]
+
+private theorem inverse7 (k : ℕ) : (zeta ^ k)⁻¹ = conj (zeta ^ k) := by
+  have hn := pow_ne_zero k (zetaPrim.ne_zero (by decide))
+  apply mul_left_cancel₀ hn
+  rw [mul_inv_cancel₀ hn, Complex.mul_conj, ← Complex.sq_norm, norm_pow, zetaNorm]
+  simp
+
+theorem opposite7 (r j : ℕ) (hj : j ≤ 7) :
+    s ((7-j)*r) = -s (j*r) := by
+  have hi : zeta ^ ((7-j)*r) = (zeta ^ (j*r))⁻¹ := by
+    have hn := pow_ne_zero (j*r) (zetaPrim.ne_zero (by decide))
+    apply mul_left_cancel₀ hn
+    rw [mul_inv_cancel₀ hn, ← pow_add, ← Nat.add_mul, Nat.add_sub_of_le hj,
+      pow_mul, zeta7, one_pow]
+  rw [s, s, hi, inverse7, Complex.conj_im]
+
+private theorem vertex7 {L : ℕ → ℂ} {r : ℕ} (hr : 0 < r) (hr7 : r < 7)
+    (hre : ∀ j : ℕ, j < 7 → (L j).re = (L 0).re) :
+    (∑ j ∈ Finset.range 7, (zeta ^ (r*j))⁻¹ * L j).re =
+      ∑ j ∈ Finset.range 7, s (j*r) * (L j).im := by
+  have hc : ∑ j ∈ Finset.range 7, (zeta ^ (r*j))⁻¹ = 0 := by
+    have H := orthogonal7 hr7 0
+    rw [Nat.zero_mod, ite_eq_right (ne_of_lt hr)] at H
+    simpa only [pow_zero, one_div, inv_pow, pow_mul] using H
+  let c : ℂ := ((L 0).re : ℂ)
+  have hdiff : ∑ j ∈ Finset.range 7, (zeta ^ (r*j))⁻¹ * L j =
+      ∑ j ∈ Finset.range 7, (zeta ^ (r*j))⁻¹ * (L j - c) := by
+    simp only [mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, hc, zero_mul, sub_zero]
+  rw [hdiff, ← Complex.reCLM_apply, map_sum]
+  refine Finset.sum_congr rfl ?_
+  intro j hj
+  unfold c s
+  rw [Complex.reCLM_apply, inverse7, Complex.mul_re, Complex.sub_re, Complex.ofReal_re,
+    hre j (Finset.mem_range.mp hj), sub_self, mul_zero, Complex.conj_im,
+    Complex.sub_im, Complex.ofReal_im, sub_zero, Nat.mul_comm r j]
+  ring
+
+/-- The seven-vertex case of the monomial-remainder formula, with the
+factor x⁻ʳ and the signed imaginary parts of the lifted logarithms. -/
+theorem sevenProjection {b : ℕ → ℚ} {x : ℝ} {L : ℕ → ℂ} {w1 w2 w3 : ℝ}
+    (hx : 0 < x) (hx7 : x ^ 7 = 1 / 16)
+    (hsum : ∀ j : ℕ, HasSum (fun n : ℕ =>
+      (b n : ℂ) * ((x : ℂ) * zeta ^ j) ^ n / (n : ℂ)) (L j))
+    (hre : ∀ j : ℕ, j < 7 → (L j).re = (L 0).re)
+    (h1 : (L 1).im = π / 7 * w1) (h2 : (L 2).im = π / 7 * w2)
+    (h3 : (L 3).im = π / 7 * w3) (h4 : (L 4).im = -(L 3).im)
+    (h5 : (L 5).im = -(L 2).im) (h6 : (L 6).im = -(L 1).im)
+    {r : ℕ} (hr : 0 < r) (hr7 : r < 7) :
+    HasSum (fun n : ℕ => (filter7 b r n : ℝ) / (n : ℝ))
+      (2 * π / (49 * x ^ r) * (w1 * s r + w2 * s (2*r) + w3 * s (3*r))) := by
+  have H := (series7 hx7 hsum hr7).map Complex.reCLM Complex.reCLM.continuous
+  simp only [Function.comp_def, Complex.reCLM_apply, Complex.ofReal_re,
+    vertex7 hr hr7 hre] at H
+  have h4s : s (4*r) = -s (3*r) := opposite7 r 3 (by decide)
+  have h5s : s (5*r) = -s (2*r) := opposite7 r 2 (by decide)
+  have h6s : s (6*r) = -s (1*r) := opposite7 r 1 (by decide)
+  have h0s : s 0 = 0 := by simp [s]
+  have he : (∑ j ∈ Finset.range 7, s (j*r) * (L j).im) =
+      2 * π / 7 * (w1 * s r + w2 * s (2*r) + w3 * s (3*r)) := by
+    simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty,
+      h4s, h5s, h6s, Nat.zero_mul, h0s, Nat.one_mul, h4, h5, h6, h1, h2, h3]
+    ring
+  rw [he] at H
+  have hn : 7 * x ^ r ≠ 0 := by positivity
+  have hs := H.mul_left ((7 * x ^ r)⁻¹)
+  simp only [inv_mul_cancel_left₀ hn] at hs
+  convert hs using 1
+  field_simp [hx.ne']
+  ring
+
+#print axioms sevenProjection
+
+end BBP.Sevens
+end
+
+-- TrigSevenValues.lean
+/-!
+# Seventh-angle values in the sine basis
+
+The three reciprocal identities and the square of the quadratic Gauss sum
+are polynomial consequences of the unit circle and the real cyclotomic cubic.
+The first-quadrant location fixes the sign of the square root.
+-/
+
+noncomputable section
+namespace BBP.Sevens
+open Real
+
+theorem s_one : s 1 = zeta.im := by rw [s, pow_one]
+
+theorem s_two : s 2 = 2 * zeta.re * zeta.im := by
+  rw [s, sq, Complex.mul_im]
+  ring
+
+theorem s_three : s 3 = (4 * zeta.re ^ 2 - 1) * zeta.im := by
+  rw [s, show zeta ^ 3 = zeta * zeta * zeta by ring, Complex.mul_im,
+    Complex.mul_re, Complex.mul_im]
+  linear_combination -zeta.im * zetaCircle
+
+theorem sin_one : sin (π / 7) = s 3 := by
+  rw [show π / 7 = π - (2 * (2 * π / 7) + 2 * π / 7) by ring,
+    Real.sin_pi_sub, Real.sin_add, Real.sin_two_mul, Real.cos_two_mul,
+    ← zetaIm, ← zetaRe, s_three]
+  ring
+
+theorem sin_three : sin (3 * π / 7) = s 2 := by
+  rw [show 3 * π / 7 = π - 2 * (2 * π / 7) by ring, Real.sin_pi_sub,
+    Real.sin_two_mul, ← zetaIm, ← zetaRe, s_two]
+  ring
+
+private theorem invFromProduct {a b : ℝ} (h : a * b = 1) : a⁻¹ = b := by
+  have ha : a ≠ 0 := by
+    intro e
+    simp [e] at h
+  apply mul_left_cancel₀ ha
+  rw [mul_inv_cancel₀ ha, h]
+
+theorem c1 : cs 1 = 4 / 7 * (s 1 + 2 * s 2 + 3 * s 3) := by
+  rw [cs, Nat.cast_one, one_mul, sin_one, s_one, s_two, s_three]
+  apply invFromProduct
+  linear_combination
+    (4 * (4 * zeta.re ^ 2 - 1) * (12 * zeta.re ^ 2 + 4 * zeta.re - 2) / 7) * zetaCircle +
+    ((-1 + 20 * zeta.re + 4 * zeta.re ^ 2 - 24 * zeta.re ^ 3) / 7) * zetaCubic
+
+theorem c2 : cs 2 = 4 / 7 * (3 * s 1 - s 2 + 2 * s 3) := by
+  rw [cs, Nat.cast_ofNat, ← zetaIm, s_one, s_two, s_three]
+  apply invFromProduct
+  linear_combination
+    (4 * (8 * zeta.re ^ 2 - 2 * zeta.re + 1) / 7) * zetaCircle +
+    ((3 - 4 * zeta.re) / 7) * zetaCubic
+
+theorem c3 : cs 3 = 4 / 7 * (-2 * s 1 + 3 * s 2 + s 3) := by
+  rw [cs, Nat.cast_ofNat, sin_three, s_one, s_two, s_three]
+  apply invFromProduct
+  linear_combination
+    (8 * zeta.re * (4 * zeta.re ^ 2 + 6 * zeta.re - 3) / 7) * zetaCircle +
+    ((7 - 4 * zeta.re - 4 * zeta.re ^ 2) / 7) * zetaCubic
+
+theorem gauss7 : Real.sqrt 7 = 2 * (s 1 + s 2 - s 3) := by
+  have hs : (2 * (s 1 + s 2 - s 3)) ^ 2 = 7 := by
+    rw [s_one, s_two, s_three]
+    linear_combination
+      (4 * (2 + 2 * zeta.re - 4 * zeta.re ^ 2) ^ 2) * zetaCircle +
+      (-9 + 4 * zeta.re + 12 * zeta.re ^ 2 - 8 * zeta.re ^ 3) * zetaCubic
+  have hp : 0 ≤ 2 * (s 1 + s 2 - s 3) := by
+    rw [s_one, s_two, s_three]
+    have hr := zetaRePos
+    have hi := zetaImPos
+    have hb : 0 < 1 - zeta.re := by linarith [zetaReBounds.2]
+    have h : 0 ≤ 4 * (1 - zeta.re) * (1 + 2 * zeta.re) * zeta.im := by positivity
+    linarith only [h]
+  rw [← hs, Real.sqrt_sq hp]
+
+#print axioms c1
+#print axioms c2
+#print axioms c3
+#print axioms gauss7
+
+end BBP.Sevens
+end
+
+-- SevenSeries.lean
+/-!
+# Series for the three logarithmic products at seventh roots
+
+All logarithms are expanded separately in the open unit disk. The terms
+with index zero vanish by the convention for division by zero in ℂ.
+-/
+
+namespace BBP.Sevens
+
+private theorem trace_eq (n : ℕ) :
+    (gaussTrace n : ℂ) = (1+Complex.I)^n + (1-Complex.I)^n := by
+  have hp : (1+Complex.I)^4 = -4 := by
+    linear_combination (Complex.I^2 + 4*Complex.I + 5) * Complex.I_sq
+  have hm : (1-Complex.I)^4 = -4 := by
+    linear_combination (Complex.I^2 - 4*Complex.I + 5) * Complex.I_sq
+  conv_rhs => rw [← Nat.mod_add_div n 4]
+  rw [pow_add, pow_add, pow_mul, pow_mul, hp, hm, ← add_mul,
+    gaussTrace, Rat.cast_mul, Rat.cast_pow]
+  congr 1
+  · generalize he : n%4 = m
+    have h : m < 4 := he ▸ Nat.mod_lt n (by decide : 0 < 4)
+    interval_cases m <;> apply Complex.ext <;>
+      norm_num [pow_succ, Complex.mul_re, Complex.mul_im]
+
+private theorem pieceY (X : ℂ) (k : ℕ) (c : ℚ) (hk : 0 < k)
+    {z : ℂ} (hz : ‖z‖ < 1) (ez : z = (c : ℂ) * X^k) :
+    HasSum (fun n : ℕ => (logWeight k c n : ℂ) * X^n / (n:ℂ)) (Y z) := by
+  rw [ez] at hz ⊢
+  let g : ℕ → ℕ := fun n => k*n
+  let f : ℕ → ℂ := fun n => (logWeight k c n : ℂ) * X^n / (n:ℂ)
+  have hg : Function.Injective g := fun _ _ he => Nat.eq_of_mul_eq_mul_left hk he
+  have hf : ∀ n ∉ Set.range g, f n = 0 := by
+    intro n hn
+    have hd : ¬ k ∣ n := by
+      rintro ⟨m,rfl⟩
+      exact hn ⟨m,rfl⟩
+    simp [f, logWeight, hd]
+  apply (hg.hasSum_iff hf).mp
+  have hs := (Complex.hasSum_taylorSeries_neg_log hz).neg
+  rw [neg_neg] at hs
+  refine hs.congr_fun ?_
+  intro n
+  have hne : (k : ℂ) ≠ 0 := by exact_mod_cast hk.ne'
+  simp only [Function.comp_apply, f, g, logWeight, dvd_mul_right, ite_true,
+    Nat.mul_div_cancel_left _ hk, Rat.cast_mul, Rat.cast_natCast, Rat.cast_neg,
+    Rat.cast_pow, Nat.cast_mul, mul_pow, pow_mul]
+  rw [mul_assoc (k:ℂ), mul_div_mul_left _ _ hne, neg_mul, neg_div]
+
+private theorem pairY (X : ℂ) (k : ℕ) (c : ℚ) (hk : 0 < k)
+    {z w : ℂ} (hz : ‖z‖ < 1) (hw : ‖w‖ < 1)
+    (ez : z = (c : ℂ) * (a X)^k) (ew : w = (c : ℂ) * (b X)^k) :
+    HasSum (fun n : ℕ => ((logWeight k c n * gaussTrace n : ℚ) : ℂ) * X^n / (n:ℂ))
+      (Y z + Y w) := by
+  refine ((pieceY (a X) k c hk hz ez).add (pieceY (b X) k c hk hw ew)).congr_fun ?_
+  intro n
+  rw [Rat.cast_mul, trace_eq]
+  simp only [a, b, mul_pow]
+  ring
+
+private theorem smallNeg {z : ℂ} (hz : ‖z‖ < 1) : ‖-z‖ < 1 := by
+  rwa [norm_neg]
+
+private theorem smallPow {z : ℂ} (hz : ‖z‖ < 1) (k : ℕ) (hk : 0 < k) : ‖z^k‖ < 1 := by
+  rw [norm_pow]
+  exact pow_lt_one₀ (norm_nonneg z) hz (by omega)
+
+private theorem sameSum {f g : ℕ → ℂ} {u v : ℂ} (hf : HasSum f u)
+    (he : u = v) (hfg : ∀ n, f n = g n) : HasSum g v := by
+  rw [← he]
+  exact hf.congr_fun (fun n => (hfg n).symm)
+
+theorem seriesU {X : ℂ} (h : ‖X‖^7 = 1/16) :
+    HasSum (fun n : ℕ => (bU n : ℂ) * X^n / (n:ℂ)) (LU X) := by
+  obtain ⟨ha,hb,ht⟩ := inside h
+  have h₆ := pieceY X 6 (-8) (by decide) (smallNeg (smallPow ht 3 (by decide)))
+    (by norm_num [t]; ring)
+  have h₃ := pairY X 3 (-1) (by decide) (smallNeg (smallPow ha 3 (by decide)))
+    (smallNeg (smallPow hb 3 (by decide))) (by norm_num) (by norm_num)
+  have h₂ := pieceY X 2 2 (by decide) ht (by norm_num [t])
+  have h₂' := pieceY X 2 (-2) (by decide) (smallNeg ht) (by norm_num [t])
+  have h₁ := pairY X 1 (-1) (by decide) (smallNeg ha) (smallNeg hb) (by norm_num) (by norm_num)
+  refine sameSum ((((h₆.add h₃).sub h₂).sub (h₂'.mul_left 2)).sub h₁) ?_ ?_
+  · unfold LU
+    ring
+  · intro n
+    unfold bU
+    push_cast
+    ring
+
+theorem seriesW {X : ℂ} (h : ‖X‖^7 = 1/16) :
+    HasSum (fun n : ℕ => (bW n : ℂ) * X^n / (n:ℂ)) (LW X) := by
+  obtain ⟨ha,hb,ht⟩ := inside h
+  have h₁ := pairY X 1 1 (by decide) ha hb (by norm_num) (by norm_num)
+  have h₃ := pairY X 3 (-1) (by decide) (smallNeg (smallPow ha 3 (by decide)))
+    (smallNeg (smallPow hb 3 (by decide))) (by norm_num) (by norm_num)
+  have h₁' := pairY X 1 (-1) (by decide) (smallNeg ha) (smallNeg hb) (by norm_num) (by norm_num)
+  have h₂ := pieceY X 2 2 (by decide) ht (by norm_num [t])
+  have h₆ := pieceY X 6 8 (by decide) (smallPow ht 3 (by decide)) (by norm_num [t]; ring)
+  refine sameSum (((((h₁.mul_left 2).add h₃).sub h₁').add (h₂.mul_left 3)).sub
+    (h₆.mul_left 7)) ?_ ?_
+  · unfold LW
+    ring
+  · intro n
+    unfold bW
+    push_cast
+    ring
+
+theorem seriesV {X : ℂ} (h : ‖X‖^7 = 1/16) :
+    HasSum (fun n : ℕ => (bV n : ℂ) * X^n / (n:ℂ)) (LV X) := by
+  obtain ⟨ha,hb,ht⟩ := inside h
+  have h₂ := pieceY X 2 2 (by decide) ht (by norm_num [t])
+  have h₁' := pairY X 1 (-1) (by decide) (smallNeg ha) (smallNeg hb) (by norm_num) (by norm_num)
+  have h₁ := pairY X 1 1 (by decide) ha hb (by norm_num) (by norm_num)
+  have h₅ := pairY X 5 (-1) (by decide) (smallNeg (smallPow ha 5 (by decide)))
+    (smallNeg (smallPow hb 5 (by decide))) (by norm_num) (by norm_num)
+  refine sameSum (((h₂.add (h₁'.mul_left 2)).add h₁).sub h₅) ?_ ?_
+  · unfold LV
+    ring
+  · intro n
+    unfold bV
+    push_cast
+    ring
+
+#print axioms seriesU
+#print axioms seriesW
+#print axioms seriesV
+
+end BBP.Sevens
+
+-- SevenBase.lean
+/-! The seven vertices and the intervals that fix their logarithm branches. -/
+noncomputable section
+namespace BBP.Sevens
+open Real
+
+def rho : ℝ := ((2:ℝ)^(4/7:ℝ))⁻¹
+theorem rhoPos : 0 < rho := by unfold rho; positivity
+theorem rho7 : rho^7 = 1/16 := by
+  unfold rho
+  rw [inv_pow, ← Real.rpow_mul_natCast (by norm_num : (0:ℝ) ≤ 2)]
+  norm_num
+
+def X7 (j : ℕ) : ℂ := (rho:ℂ)*zeta^j
+theorem X7pow (j : ℕ) : (X7 j)^7 = 1/16 := by
+  rw [X7, mul_pow, ← pow_mul, Nat.mul_comm j, pow_mul, zeta7, one_pow, mul_one,
+    ← Complex.ofReal_pow, rho7]
+  norm_num
+
+def Wind (F : ℂ → ℂ) (w1 w2 w3 : ℝ) : Prop :=
+  (∀ j : ℕ, j < 7 → (F (X7 j)).re = (F (X7 0)).re) ∧
+  (F (X7 1)).im = Real.pi / 7 * w1 ∧
+  (F (X7 2)).im = Real.pi / 7 * w2 ∧
+  (F (X7 3)).im = Real.pi / 7 * w3 ∧
+  (F (X7 4)).im = -(F (X7 3)).im ∧
+  (F (X7 5)).im = -(F (X7 2)).im ∧
+  (F (X7 6)).im = -(F (X7 1)).im
+
+def Near (y w : ℝ) := Real.pi/7*(w-14) < y ∧ y < Real.pi/7*(w+14)
+
+#print axioms X7pow
+end BBP.Sevens
+end
+
+-- SevenRawCore.lean
+/-!
+# Rational blocks from the seven-vertex projection
+
+A shift of M in the Taylor coefficients multiplies them by B. A shift
+of 7M after projection multiplies them by B⁷/16ᴹ, which equals 1/B
+for each of the three products.
+-/
+
+namespace BBP.Sevens
+open Real BBP.Transform
+
+theorem sFold (n : ℕ) :
+    s n = (([0, s 1, s 2, s 3, -s 3, -s 2, -s 1] : List ℝ)[n % 7]?).getD 0 := by
+  have h : s n = s (n % 7) := by
+    have hz : zeta ^ n = zeta ^ (n % 7) := by
+      calc
+        _ = zeta ^ (n % 7 + 7 * (n / 7)) :=
+          congrArg (fun k : ℕ => zeta ^ k) (Nat.mod_add_div n 7).symm
+        _ = _ := by rw [pow_add, pow_mul, zeta7, one_pow, mul_one]
+    exact congrArg Complex.im hz
+  have hneg (j : ℕ) (hj : j ≤ 7) : s (7-j) = -s j := by
+    simpa only [Nat.mul_one] using opposite7 1 j hj
+  rw [h]
+  have hm := Nat.mod_lt n (by decide : 0 < 7)
+  generalize n % 7 = m at hm ⊢
+  interval_cases m
+  · change s 0 = 0
+    rw [s, pow_zero, Complex.one_im]
+  · rfl
+  · rfl
+  · rfl
+  · exact hneg 3 (by decide)
+  · exact hneg 2 (by decide)
+  · exact hneg 1 (by decide)
+
+private theorem filterShift7 {b : ℕ → ℚ} {M : ℕ} {B : ℚ}
+    (hb : ∀ n, b (n + M) = B * b n) (hB : B ^ 7 / 16 ^ M = B⁻¹) (r j : ℕ) :
+    filter7 b r (j + 7 * M) = B⁻¹ * filter7 b r j := by
+  have shift (k : ℕ) : b (j + k * M) = B ^ k * b j := by
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      rw [Nat.succ_mul, ← Nat.add_assoc, hb, ih, pow_succ]
+      ring
+  unfold filter7
+  rw [show (j + 7 * M) % 7 = j % 7 by omega]
+  by_cases hj : j % 7 = r
+  · simp only [ite_eq_left hj, shift 7, show (j + 7 * M) / 7 = j / 7 + M by omega, pow_add]
+    rw [← hB, div_mul_div_comm, mul_comm ((16 : ℚ) ^ M)]
+  · simp [hj]
+
+private theorem projectedScale (r : ℕ) :
+    2 * π / (49 * rho ^ r) = (2 : ℝ) ^ (4 * (r : ℝ) / 7) * (2 * π / 49) := by
+  rw [show 4 * (r : ℝ) / 7 = (4 / 7 : ℝ) * r by ring,
+    Real.rpow_mul_natCast (by norm_num : (0 : ℝ) ≤ 2), rho, inv_pow,
+    div_eq_mul_inv, mul_inv_rev, inv_inv]
+  ring
+
+/-- The projected sum as a one-based block of length 7M. -/
+theorem rawBlock7 {b : ℕ → ℚ} {M : ℕ} {B : ℚ} {F : ℂ → ℂ} {w1 w2 w3 : ℝ}
+    (hM : 0 < M) (hb : ∀ n, b (n + M) = B * b n) (hB : B ^ 7 / 16 ^ M = B⁻¹)
+    (hs : ∀ {X : ℂ}, ‖X‖ ^ 7 = 1 / 16 →
+      HasSum (fun n : ℕ => (b n : ℂ) * X ^ n / (n : ℂ)) (F X))
+    (hw : Wind F w1 w2 w3) (r : ℕ) (hr : 0 < r) (hr7 : r < 7) :
+    HasSum (term 1 B (7 * M) (filter7 b r))
+      ((2 : ℝ) ^ (4 * (r : ℝ) / 7) * (2 * π / 49) *
+        (w1 * s r + w2 * s (2*r) + w3 * s (3*r))) := by
+  obtain ⟨hre,h1,h2,h3,h4,h5,h6⟩ := hw
+  have H := sevenProjection (b := b) (L := fun j => F (X7 j)) rhoPos rho7
+    (fun j => hs (normSeventh (X7pow j))) hre h1 h2 h3 h4 h5 h6 hr hr7
+  rw [projectedScale] at H
+  refine BBP.Evaluations.seriesBlock (c := fun j => (filter7 b r j : ℝ))
+    (by positivity) (by decide) ?_ ?_ (fun _ _ => rfl)
+  · simpa only [pow_one] using H
+  · intro j
+    rw [filterShift7 hb hB, Rat.cast_mul, Rat.cast_inv]
+
+#print axioms sFold
+#print axioms rawBlock7
+
+end BBP.Sevens
+
+-- SevenProduct.lean
+/-!
+# Three products at the seventh roots of 1/16
+
+The exponential of the sum of all denominator logarithms never vanishes.
+Multiplying by it lets us check each identity by polynomial arithmetic,
+without combining principal logarithms across branch cuts.
+-/
+
+noncomputable section
+namespace BBP.Sevens
+
+private lemma expY {z : ℂ} (hz : ‖z‖ < 1) : Complex.exp (Y z) = 1 - z := by
+  apply Complex.exp_log
+  apply sub_ne_zero.mpr
+  intro h
+  rw [← h, norm_one] at hz
+  exact lt_irrefl _ hz
+
+private lemma expNegY {z : ℂ} (hz : ‖z‖ < 1) : Complex.exp (Y (-z)) = 1 + z := by
+  rw [expY (show ‖-z‖ < 1 by simpa using hz), sub_neg_eq_add]
+
+private lemma insidePow {z : ℂ} (hz : ‖z‖ < 1) {n : ℕ} (hn : n ≠ 0) :
+    ‖z ^ n‖ < 1 := by
+  rw [norm_pow]
+  exact pow_lt_one₀ (norm_nonneg z) hz hn
+
+private lemma expTwo (z : ℂ) : Complex.exp (2*z) = Complex.exp z ^ 2 := by
+  rw [two_mul, Complex.exp_add, pow_two]
+
+private lemma expThree (z : ℂ) : Complex.exp (3*z) = Complex.exp z ^ 3 := by
+  rw [show 3*z = 2*z + z by ring, Complex.exp_add, expTwo]
+  ring
+
+private lemma expSeven (z : ℂ) : Complex.exp (7*z) = Complex.exp z ^ 7 := by
+  rw [show 7*z = 2*(3*z) + z by ring, Complex.exp_add, expTwo, expThree]
+  ring
+
+private lemma cancelDenom {L N D v : ℂ} (hs : L + D = N)
+    (hp : Complex.exp N = v * Complex.exp D) : Complex.exp L = v := by
+  apply mul_right_cancel₀ (Complex.exp_ne_zero D)
+  rw [← Complex.exp_add, hs, hp]
+
+private lemma pairPlus (X : ℂ) : (1+a X)*(1+b X) = 1+2*X+2*X^2 := by
+  unfold a b
+  linear_combination -X^2 * Complex.I_sq
+
+private lemma pairMinus (X : ℂ) : (1-a X)*(1-b X) = 1-2*X+2*X^2 := by
+  unfold a b
+  linear_combination -X^2 * Complex.I_sq
+
+private lemma pairMul (X : ℂ) : a X * b X = 2*X^2 := by
+  unfold a b
+  linear_combination -X^2 * Complex.I_sq
+
+private lemma pairCube (X : ℂ) :
+    (1+(a X)^3)*(1+(b X)^3) = 1-4*X^3+8*X^6 := by
+  rw [show (1+(a X)^3)*(1+(b X)^3) =
+    1 + (a X)^3 + (b X)^3 + (a X * b X)^3 by ring, pairMul]
+  unfold a b
+  linear_combination 6*X^3 * Complex.I_sq
+
+private lemma pairFifth (X : ℂ) :
+    (1+(a X)^5)*(1+(b X)^5) = 1-8*X^5+32*X^10 := by
+  rw [show (1+(a X)^5)*(1+(b X)^5) =
+    1 + (a X)^5 + (b X)^5 + (a X * b X)^5 by ring, pairMul]
+  unfold a b
+  linear_combination 10*X^5*(1+Complex.I^2) * Complex.I_sq
+
+private lemma rootEq {X : ℂ} (h : X^7 = 1/16) : 16*X^7 = 1 := by
+  rw [h]
+  norm_num
+
+set_option maxHeartbeats 1000000 in
+theorem expU {X : ℂ} (h : X^7 = 1/16) : Complex.exp (LU X) = 4*X^4 := by
+  obtain ⟨ha,hb,ht⟩ := inside (normSeventh h)
+  refine cancelDenom
+    (N := Y (-(t X)^3) + (Y (-(a X)^3) + Y (-(b X)^3)))
+    (D := Y (t X) + 2*Y (-t X) + (Y (-a X) + Y (-b X))) (by unfold LU; ring) ?_
+  simp only [Complex.exp_add, expTwo, expY ht, expNegY ht, expNegY ha, expNegY hb,
+    expNegY (insidePow (n := 3) ht (by decide)), expNegY (insidePow (n := 3) ha (by decide)),
+    expNegY (insidePow (n := 3) hb (by decide)), pairCube, pairPlus]
+  unfold t
+  linear_combination (-1 + 4*X^3 + 4*X^4 + 8*X^5) * rootEq h
+
+/-- Lower the degree of the seventh power before forming the polynomial remainder. -/
+private lemma seventhPower {X : ℂ} (h : X^7 = 1/16) :
+    8*(1-(2*X^2)^3)^7 = (2*X-1)^7 := by
+  have he : 2*X*(1-(2*X^2)^3) = 2*X-1 := by
+    linear_combination (-1) * rootEq h
+  have hp : (2*X)^7 = 8 := by rw [mul_pow, h]; norm_num
+  rw [← he, mul_pow (2*X) (1-(2*X^2)^3) 7, hp]
+
+set_option maxHeartbeats 1500000 in
+private lemma middleProduct {X : ℂ} (h : X^7 = 1/16) :
+    14*((1-2*X+2*X^2)^2*(1-4*X^3+8*X^6)*(1-2*X^2)^3) =
+      (1+2*X+2*X^2)*(2*X-1)^7 := by
+  linear_combination (-15 + 68*X - 86*X^2 - 28*X^3 + 56*X^4 + 224*X^5 -
+    336*X^6 - 112*X^7 + 448*X^8 - 224*X^9) * rootEq h
+
+set_option maxHeartbeats 1500000 in
+theorem expW {X : ℂ} (h : X^7 = 1/16) : Complex.exp (LW X) = 4/7 := by
+  obtain ⟨ha,hb,ht⟩ := inside (normSeventh h)
+  refine cancelDenom
+    (N := 2*(Y (a X)+Y (b X)) + (Y (-(a X)^3)+Y (-(b X)^3)) + 3*Y (t X))
+    (D := (Y (-a X)+Y (-b X)) + 7*Y ((t X)^3)) (by unfold LW; ring) ?_
+  simp only [Complex.exp_add, expTwo, expThree, expSeven, expY ha, expY hb, expY ht,
+    expNegY ha, expNegY hb, expNegY (insidePow (n := 3) ha (by decide)),
+    expNegY (insidePow (n := 3) hb (by decide)), expY (insidePow (n := 3) ht (by decide)),
+    pairMinus, pairCube, pairPlus]
+  unfold t
+  linear_combination (1/14)*middleProduct h - ((1+2*X+2*X^2)/14)*seventhPower h
+
+set_option maxHeartbeats 1000000 in
+theorem expV {X : ℂ} (h : X^7 = 1/16) : Complex.exp (LV X) = 8*X^5 := by
+  obtain ⟨ha,hb,ht⟩ := inside (normSeventh h)
+  refine cancelDenom
+    (N := Y (t X) + 2*(Y (-a X)+Y (-b X)) + (Y (a X)+Y (b X)))
+    (D := Y (-(a X)^5)+Y (-(b X)^5)) (by unfold LV; ring) ?_
+  simp only [Complex.exp_add, expTwo, expY ht, expNegY ha, expNegY hb, expY ha, expY hb,
+    expNegY (insidePow (n := 5) ha (by decide)), expNegY (insidePow (n := 5) hb (by decide)),
+    pairMinus, pairPlus, pairFifth]
+  unfold t
+  linear_combination (-1 - 2*X + 4*X^3 - 16*X^8) * rootEq h
+
+#print axioms expU
+#print axioms expW
+#print axioms expV
+
+end BBP.Sevens
+end
+
+-- SevenWindCore.lean
+/-!
+# Logarithm branches at the seven vertices
+
+The product identities determine each imaginary part modulo 2π. We use
+units of π/7, so the period is 14. The open intervals in `Near` fix the
+integer shifts. Conjugation of the convergent series gives the other
+three values without any branch rule for logarithms of products.
+-/
+
+noncomputable section
+namespace BBP.Sevens
+open Real
+open scoped ComplexConjugate
+
+private theorem phaseExp (k : ℕ) :
+    Complex.exp (((π / 7 * (2 * (k : ℝ)) : ℝ) : ℂ) * Complex.I) = zeta ^ k := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [pow_succ, ← ih, zetaExp, ← Complex.exp_add]
+    congr 1
+    push_cast
+    ring
+
+private theorem phaseOfProduct {x : ℂ} {m : ℝ} {k : ℕ} (hm : 0 < m)
+    (he : Complex.exp x = (m : ℂ) * zeta ^ k) :
+    x.re = Real.log m ∧ ∃ n : ℤ, x.im = π / 7 * (2 * (k : ℝ) + 14 * (n : ℝ)) := by
+  rw [← phaseExp] at he
+  generalize hu : π / 7 * (2 * (k : ℝ)) = u at he
+  have hx : Complex.exp x = Complex.exp ((Real.log m : ℂ) + (u : ℂ) * Complex.I) := by
+    rw [he, Complex.exp_add, ← Complex.ofReal_exp, Real.exp_log hm]
+  obtain ⟨n,hn⟩ := Complex.exp_eq_exp_iff_exists_int.mp hx
+  refine ⟨?_, n, ?_⟩
+  · simpa [Complex.mul_re, Complex.mul_im] using congrArg Complex.re hn
+  · have hi := congrArg Complex.im hn
+    simp [Complex.mul_im, Complex.mul_re] at hi
+    rw [← hu] at hi
+    linarith only [hi]
+
+private theorem branchOfNear {y w v : ℝ}
+    (hy : ∃ n : ℤ, y = π / 7 * (v + 14 * (n : ℝ)))
+    (hw : ∃ d : ℤ, w = v + 14 * (d : ℝ)) (hb : Near y w) : y = π / 7 * w := by
+  obtain ⟨n,hn⟩ := hy
+  obtain ⟨d,hd⟩ := hw
+  rw [hd] at hb ⊢
+  obtain ⟨hl,hu⟩ := hb
+  rcases lt_trichotomy n d with h | h | h
+  · have hr : (n : ℝ) ≤ (d : ℝ) - 1 := by exact_mod_cast (show n ≤ d - 1 by omega)
+    linarith only [hn,hl,mul_le_mul_of_nonneg_right hr Real.pi_pos.le]
+  · rw [← h, hn]
+  · have hr : (d : ℝ) + 1 ≤ (n : ℝ) := by exact_mod_cast (show d + 1 ≤ n by omega)
+    linarith only [hn,hu,mul_le_mul_of_nonneg_right hr Real.pi_pos.le]
+
+private theorem conjugateVertex (j l : ℕ) (h : j + l = 7) : X7 l = conj (X7 j) := by
+  have hn : zeta ^ j ≠ 0 := pow_ne_zero j (zetaPrim.ne_zero (by decide))
+  rw [X7, X7, map_mul, Complex.conj_ofReal, map_pow, ← Complex.inv_eq_conj zetaNorm,
+    inv_pow]
+  congr 1
+  apply mul_left_cancel₀ hn
+  rw [← pow_add, h, zeta7, mul_inv_cancel₀ hn]
+
+private theorem oppositeIm {F : ℂ → ℂ} {B : ℕ → ℚ}
+    (hs : ∀ j : ℕ, HasSum (fun n : ℕ => (B n : ℂ) * X7 j ^ n / (n : ℂ)) (F (X7 j)))
+    (j l : ℕ) (h : j + l = 7) : (F (X7 l)).im = -(F (X7 j)).im := by
+  have hc : HasSum (fun n : ℕ => conj ((B n : ℂ) * X7 j ^ n / (n : ℂ)))
+      (conj (F (X7 j))) := (hs j).map Complex.conjCLE Complex.conjCLE.continuous
+  have he : F (X7 l) = conj (F (X7 j)) := by
+    refine (hs l).unique (hc.congr_fun ?_)
+    intro n
+    rw [conjugateVertex j l h, map_div₀, map_mul, map_ratCast, map_pow, map_natCast]
+  rw [he, Complex.conj_im]
+
+private theorem windOfProduct {F : ℂ → ℂ} {B : ℕ → ℚ} {w₁ w₂ w₃ : ℝ}
+    (hs : ∀ j : ℕ, HasSum (fun n : ℕ => (B n : ℂ) * X7 j ^ n / (n : ℂ)) (F (X7 j)))
+    (m : ℝ) (hm : 0 < m) (k : ℕ)
+    (he : ∀ j : ℕ, Complex.exp (F (X7 j)) = (m : ℂ) * zeta ^ (j * k))
+    (h₁ : ∃ d : ℤ, w₁ = 2 * ((1 * k : ℕ) : ℝ) + 14 * (d : ℝ))
+    (h₂ : ∃ d : ℤ, w₂ = 2 * ((2 * k : ℕ) : ℝ) + 14 * (d : ℝ))
+    (h₃ : ∃ d : ℤ, w₃ = 2 * ((3 * k : ℕ) : ℝ) + 14 * (d : ℝ))
+    (hb : Near (F (X7 1)).im w₁ ∧ Near (F (X7 2)).im w₂ ∧ Near (F (X7 3)).im w₃) :
+    Wind F w₁ w₂ w₃ := by
+  have hp (j : ℕ) := phaseOfProduct hm (he j)
+  exact ⟨fun j _ => (hp j).1.trans (hp 0).1.symm,
+    branchOfNear (hp 1).2 h₁ hb.1, branchOfNear (hp 2).2 h₂ hb.2.1,
+    branchOfNear (hp 3).2 h₃ hb.2.2, oppositeIm hs 3 4 rfl,
+    oppositeIm hs 2 5 rfl, oppositeIm hs 1 6 rfl⟩
+
+theorem windUOfNear (hb : Near (LU (X7 1)).im (-6) ∧
+    Near (LU (X7 2)).im 2 ∧ Near (LU (X7 3)).im (-4)) : Wind LU (-6) 2 (-4) := by
+  have hr := rhoPos
+  refine windOfProduct (B := bU) (fun j => seriesU (normSeventh (X7pow j)))
+    (4 * rho ^ 4) (by positivity) 4 ?_ ⟨-1, by norm_num⟩ ⟨-1, by norm_num⟩
+    ⟨-2, by norm_num⟩ hb
+  intro j
+  rw [expU (X7pow j), X7, mul_pow, pow_mul]
+  push_cast
+  ring
+
+theorem windWOfNear (hb : Near (LW (X7 1)).im (-28) ∧
+    Near (LW (X7 2)).im (-14) ∧ Near (LW (X7 3)).im 0) : Wind LW (-28) (-14) 0 := by
+  refine windOfProduct (B := bW) (fun j => seriesW (normSeventh (X7pow j)))
+    (4 / 7) (by norm_num) 0 ?_ ⟨-2, by norm_num⟩ ⟨-1, by norm_num⟩
+    ⟨0, by norm_num⟩ hb
+  intro j
+  rw [expW (X7pow j)]
+  norm_num
+
+theorem windVOfNear (hb : Near (LV (X7 1)).im (-4) ∧
+    Near (LV (X7 2)).im 6 ∧ Near (LV (X7 3)).im 2) : Wind LV (-4) 6 2 := by
+  have hr := rhoPos
+  refine windOfProduct (B := bV) (fun j => seriesV (normSeventh (X7pow j)))
+    (8 * rho ^ 5) (by positivity) 5 ?_ ⟨-1, by norm_num⟩ ⟨-1, by norm_num⟩
+    ⟨-2, by norm_num⟩ hb
+  intro j
+  rw [expV (X7pow j), X7, mul_pow, pow_mul]
+  push_cast
+  ring
+
+#print axioms windUOfNear
+#print axioms windWOfNear
+#print axioms windVOfNear
+
+end BBP.Sevens
+end
+
+-- SevenArg.lean
+/-!
+# Rational tests for sectors in the right half-plane
+
+We measure angles in units of π/12. A strict rational inequality on the
+slope suffices at each of the boundaries used in the three products.
+-/
+
+noncomputable section
+namespace BBP.Sevens
+open Real
+open scoped ComplexConjugate
+
+def under (k : ℤ) (z : ℂ) : Prop :=
+  if k = 6 then True
+  else if k = 4 then 1000*z.im < 1732*z.re
+  else if k = 3 then z.im < z.re
+  else if k = 2 then 1000*z.im < 577*z.re
+  else if k = 0 then z.im < 0
+  else if k = -2 then 1000*z.im < -578*z.re
+  else if k = -3 then z.im < -z.re
+  else if k = -4 then 1000*z.im < -1733*z.re
+  else False
+
+private lemma argSlope {z : ℂ} (hr : 0 < z.re) :
+    z.arg = Real.arctan (z.im/z.re) := by
+  obtain ⟨ha,hb⟩ := abs_lt.mp (Complex.abs_arg_lt_pi_div_two_iff.mpr (Or.inl hr))
+  rw [← Real.arctan_tan ha hb, Complex.tan_arg]
+
+private lemma slopeSixth : Real.arctan (Real.sqrt 3 / 3) = π/6 := by
+  have h : Real.tan (π/6) = Real.sqrt 3 / 3 := by
+    rw [Real.tan_eq_sin_div_cos, Real.sin_pi_div_six, Real.cos_pi_div_six,
+      div_eq_iff (by positivity)]
+    nlinarith [Real.sq_sqrt (show (0:ℝ) ≤ 3 by norm_num)]
+  rw [← h, Real.arctan_tan (by linarith [Real.pi_pos]) (by linarith [Real.pi_pos])]
+
+private lemma slopeThird : Real.arctan (Real.sqrt 3) = π/3 := by
+  have h : Real.tan (π/3) = Real.sqrt 3 := by
+    rw [Real.tan_eq_sin_div_cos, Real.sin_pi_div_three, Real.cos_pi_div_three]
+    ring
+  rw [← h, Real.arctan_tan (by linarith [Real.pi_pos]) (by linarith [Real.pi_pos])]
+
+private lemma slopeBounds : 1732/1000 < Real.sqrt 3 ∧ Real.sqrt 3 < 1733/1000 := by
+  have he := Real.sq_sqrt (show (0:ℝ) ≤ 3 by norm_num)
+  constructor
+  · by_contra! h
+    nlinarith [mul_nonneg (sub_nonneg.mpr h) (Real.sqrt_nonneg 3)]
+  · nlinarith [sq_nonneg (Real.sqrt 3 - 1733/1000)]
+
+set_option maxHeartbeats 1000000 in
+theorem argUnder {k : ℤ} {z : ℂ} (hr : 0 < z.re) (h : under k z) :
+    z.arg < (k:ℝ)*Real.pi/12 := by
+  have ltSlope (s : ℝ) (hs : z.im < s*z.re) : z.arg < Real.arctan s := by
+    rw [argSlope hr]
+    exact Real.arctan_strictMono ((div_lt_iff₀ hr).mpr hs)
+  have hlo := mul_lt_mul_of_pos_right slopeBounds.1 hr
+  have hhi := mul_lt_mul_of_pos_right slopeBounds.2 hr
+  unfold under at h
+  split_ifs at h <;> subst k
+  · have hb := (abs_lt.mp (Complex.abs_arg_lt_pi_div_two_iff.mpr (Or.inl hr))).2
+    norm_num
+    linarith
+  · have hb := ltSlope (Real.sqrt 3) (by linarith)
+    rw [slopeThird] at hb
+    norm_num
+    linarith
+  · have hb := ltSlope 1 (by linarith)
+    rw [Real.arctan_one] at hb
+    norm_num
+    linarith
+  · have hb := ltSlope (Real.sqrt 3 / 3) (by linarith)
+    rw [slopeSixth] at hb
+    norm_num
+    linarith
+  · have hb := Complex.arg_neg_iff.mpr h
+    norm_num
+    linarith
+  · have hb := ltSlope (-(Real.sqrt 3 / 3)) (by linarith)
+    rw [Real.arctan_neg, slopeSixth] at hb
+    norm_num
+    linarith
+  · have hb := ltSlope (-1) (by linarith)
+    rw [Real.arctan_neg, Real.arctan_one] at hb
+    norm_num
+    linarith
+  · have hb := ltSlope (-Real.sqrt 3) (by linarith)
+    rw [Real.arctan_neg, slopeThird] at hb
+    norm_num
+    linarith
+
+theorem argAbove {k : ℤ} {z : ℂ} (hr : 0 < z.re) (h : under (-k) (conj z)) :
+    (k:ℝ)*Real.pi/12 < z.arg := by
+  have hc : 0 < (conj z).re := by simpa using hr
+  have he := argUnder hc h
+  rw [argSlope hc, Complex.conj_im, Complex.conj_re, neg_div,
+    Real.arctan_neg, Int.cast_neg] at he
+  rw [argSlope hr]
+  linarith
+
+#print axioms argUnder
+#print axioms argAbove
+
+end BBP.Sevens
+end
+
+-- SevenBox.lean
+/-!
+# Certified rectangular enclosures
+
+Each real coordinate is enclosed in a rational interval about a midpoint.
+The radius of a product includes the product of the two input errors.
+A strict rational slope test then places a logarithm in an open sector.
+-/
+namespace BBP.Sevens
+open scoped ComplexConjugate
+
+namespace CBox
+variable {p q : CBox} {z w : ℂ}
+
+def vertex (j : ℕ) : CBox :=
+  mul ⟨⟨6729501/10000000,1/10000000⟩,⟨0,0⟩⟩
+    (pow ⟨⟨62349/100000,1/100000⟩,⟨156367/200000,3/200000⟩⟩ j)
+
+theorem vertex_ok (j : ℕ) : (vertex j).Holds (X7 j) := by
+  have h1 : (6729500/10000000:ℝ) < rho := by
+    by_contra! h
+    have e := pow_le_pow_left₀ rhoPos.le h 7
+    rw [rho7] at e
+    norm_num at e
+  have h2 : rho < 6729502/10000000 := by
+    by_contra! h
+    have e := pow_le_pow_left₀ (by norm_num : (0:ℝ) ≤ 6729502/10000000) h 7
+    rw [rho7] at e
+    norm_num at e
+  have hr : (⟨⟨6729501/10000000,1/10000000⟩,⟨0,0⟩⟩ : CBox).Holds (rho:ℂ) := by
+    norm_num [Holds, RBox.Holds, abs_le]
+    constructor <;> linarith
+  have hz : (⟨⟨62349/100000,1/100000⟩,⟨156367/200000,3/200000⟩⟩ : CBox).Holds zeta := by
+    obtain ⟨hl,hu⟩ := zetaReBounds
+    obtain ⟨il,iu⟩ := zetaImBounds
+    norm_num [Holds, RBox.Holds, abs_le]
+    constructor <;> constructor <;> linarith
+  exact hr.mul (hz.pow j)
+
+def test (k : ℤ) (p : CBox) : Bool :=
+  if k = 6 then true
+  else if k = 4 then decide (1000*p.i.hi < 1732*p.r.lo)
+  else if k = 3 then decide (p.i.hi < p.r.lo)
+  else if k = 2 then decide (1000*p.i.hi < 577*p.r.lo)
+  else if k = 0 then decide (p.i.hi < 0)
+  else if k = -2 then decide (1000*p.i.hi < -578*p.r.hi)
+  else if k = -3 then decide (p.i.hi < -p.r.hi)
+  else if k = -4 then decide (1000*p.i.hi < -1733*p.r.hi)
+  else false
+
+theorem under_of_test {k : ℤ} (h : p.Holds z) (ht : test k p = true) : under k z := by
+  obtain ⟨hl,hu⟩ := h.1.bounds
+  have hi := h.2.bounds.2
+  unfold test at ht
+  unfold under
+  split_ifs at ht ⊢
+  all_goals (have he := of_decide_eq_true ht; rify at he; linarith)
+
+def sector (l u : ℤ) (b : CBox) : Bool :=
+  decide (0 < b.r.lo) && test u b && test (-l) ⟨b.r,b.i.neg⟩
+
+theorem logSector {l u : ℤ} (h : p.Holds z)
+    (hc : sector l u ((exactQ 1 0).add p.neg) = true) :
+    (l:ℝ)*Real.pi/12 < (Y z).im ∧ (Y z).im < (u:ℝ)*Real.pi/12 := by
+  simp only [sector, Bool.and_eq_true, decide_eq_true_eq] at hc
+  have hg := one.add h.neg
+  have hr : 0 < (1 + -z).re :=
+    lt_of_lt_of_le (by exact_mod_cast hc.1.1) hg.1.bounds.1
+  have hcon : (⟨((exactQ 1 0).add p.neg).r,((exactQ 1 0).add p.neg).i.neg⟩ : CBox).Holds
+      (conj (1 + -z)) := ⟨hg.1,hg.2.neg⟩
+  rw [Y,Complex.log_im,sub_eq_add_neg]
+  exact ⟨argAbove hr (under_of_test hcon hc.2),argUnder hr (under_of_test hg hc.1.2)⟩
+
+#print axioms logSector
+#print axioms vertex_ok
+end CBox
+end BBP.Sevens
+
+-- SevenBounds.lean
+/-!
+# Selecting the logarithm branches
+
+For every needed factor we enclose the principal argument in an open sector.
+Adding these inequalities with the product multiplicities isolates the
+unique lift of the argument of each monomial remainder.
+-/
+noncomputable section
+namespace BBP.Sevens
+open Real
+
+namespace Sectors
+
+def A (j : ℕ) := (CBox.exactQ 1 1).mul (CBox.vertex j)
+def B (j : ℕ) := (CBox.exactQ 1 (-1)).mul (CBox.vertex j)
+def T (j : ℕ) := (CBox.exactQ 2 0).mul ((CBox.vertex j).pow 2)
+
+theorem okA (j : ℕ) : (A j).Holds (a (X7 j)) := by
+  have h : (CBox.exactQ 1 1).Holds (1+Complex.I) := by
+    norm_num [CBox.exactQ, CBox.Holds, RBox.Holds]
+  exact h.mul (CBox.vertex_ok j)
+
+theorem okB (j : ℕ) : (B j).Holds (b (X7 j)) := by
+  have h : (CBox.exactQ 1 (-1)).Holds (1-Complex.I) := by
+    norm_num [CBox.exactQ, CBox.Holds, RBox.Holds]
+  exact h.mul (CBox.vertex_ok j)
+
+theorem okT (j : ℕ) : (T j).Holds (t (X7 j)) := by
+  have h : (CBox.exactQ 2 0).Holds 2 := by
+    norm_num [CBox.exactQ, CBox.Holds, RBox.Holds]
+  exact h.mul ((CBox.vertex_ok j).pow 2)
+
+set_option maxRecDepth 12000
+set_option maxHeartbeats 3200000
+
+theorem bound1_0 : (-3:ℝ)*π/12 < (Y (a (X7 1))).im ∧
+    (Y (a (X7 1))).im < (-2:ℝ)*π/12 := by
+  simpa only [Int.cast_neg, Int.cast_ofNat, Int.cast_zero] using
+    (CBox.logSector (l:=-3) (u:=-2) (okA 1) (by decide +kernel))
+
+theorem bound1_1 : (-6:ℝ)*π/12 < (Y (b (X7 1))).im ∧
+    (Y (b (X7 1))).im < (-4:ℝ)*π/12 := by
+  simpa only [Int.cast_neg, Int.cast_ofNat, Int.cast_zero] using
+    (CBox.logSector (l:=-6) (u:=-4) (okB 1) (by decide +kernel))
+
+theorem bound1_2 : (3:ℝ)*π/12 < (Y (-a (X7 1))).im ∧
+    (Y (-a (X7 1))).im < (4:ℝ)*π/12 := by
+  simpa only [Int.cast_neg, Int.cast_ofNat, Int.cast_zero] using
+    (CBox.logSector (l:=3) (u:=4) (okA 1).neg (by decide +kernel))
+
+theorem bound1_3 : (0:ℝ)*π/12 < (Y (-b (X7 1))).im ∧
+    (Y (-b (X7 1))).im < (2:ℝ)*π/12 := by
+  simpa only [Int.cast_neg, Int.cast_ofNat, Int.cast_zero] using
+    (CBox.logSector (l:=0) (u:=2) (okB 1).neg (by decide +kernel))
+
+theorem bound1_4 : (-3:ℝ)*π/12 < (Y (-(a (X7 1))^3)).im ∧
+    (Y (-(a (X7 1))^3)).im < (-2:ℝ)*π/12 := by
+  simpa only [Int.cast_neg, Int.cast_ofNat, Int.cast_zero] using
+    (CBox.logSector (l:=-3) (u:=-2) ((okA 1).pow 3).neg (by decide +kernel))
+
+theorem bound1_5 : (0:ℝ)*π/12 < (Y (-(b (X7 1))^3)).im ∧
+    (Y (-(b (X7 1))^3)).im < (2:ℝ)*π/12 := by
+  simpa only [Int.cast_neg, Int.cast_ofNat, Int.cast_zero] using
+    (CBox.logSector (l:=0) (u:=2) ((okB 1).pow 3).neg (by decide +kernel))
+
+theorem bound1_6 : (3:ℝ)*π/12 < (Y (-(a (X7 1))^5)).im ∧
+    (Y (-(a (X7 1))^5)).im < (4:ℝ)*π/12 := by
+  simpa only [Int.cast_neg, Int.cast_ofNat, Int.cast_zero] using
+    (CBox.logSector (l:=3) (u:=4) ((okA 1).pow 5).neg (by decide +kernel))
+
+theorem bound1_7 : (0:ℝ)*π/12 < (Y (-(b (X7 1))^5)).im ∧
+    (Y (-(b (X7 1))^5)).im < (2:ℝ)*π/12 := by
+  simpa only [Int.cast_neg, Int.cast_ofNat, Int.cast_zero] using
+    (CBox.logSector (l:=0) (u:=2) ((okB 1).pow 5).neg (by decide +kernel))
+
+theorem bound1_8 : (-3:ℝ)*π/12 < (Y (t (X7 1))).im ∧
+    (Y (t (X7 1))).im < (-2:ℝ)*π/12 := by
+  simpa only [Int.cast_neg, Int.cast_ofNat, Int.cast_zero] using
+    (CBox.logSector (l:=-3) (u:=-2) (okT 1) (by decide +kernel))
+
+theorem bound1_9 : (3:ℝ)*π/12 < (Y (-t (X7 1))).im ∧
+    (Y (-t (X7 1))).im < (4:ℝ)*π/12 := by
+  simpa only [Int.cast_neg, Int.cast_ofNat, Int.cast_zero] using
+    (CBox.logSector (l:=3) (u:=4) (okT 1).neg (by decide +kernel))
+
+theorem bound1_10 : (3:ℝ)*π/12 < (Y ((t (X7 1))^3)).im ∧
+    (Y ((t (X7 1))^3)).im < (4:ℝ)*π/12 := by
+  simpa only [Int.cast_neg, Int.cast_ofNat, Int.cast_zero] using
+    (CBox.logSector (l:=3) (u:=4) ((okT 1).pow 3) (by decide +kernel))
+
+theorem bound1_11 : (-2:ℝ)*π/12 < (Y (-(t (X7 1))^3)).im ∧
+    (Y (-(t (X7 1))^3)).im < (0:ℝ)*π/12 := by
+  simpa only [Int.cast_neg, Int.cast_ofNat, Int.cast_zero] using
+    (CBox.logSector (l:=-2) (u:=0) ((okT 1).pow 3).neg (by decide +kernel))
+
+theorem U1 : Near (LU (X7 1)).im (-6) := by
+  norm_num [Near, LU, Complex.mul_im]
+  constructor
+  · linarith only [Real.pi_pos, bound1_2.2, bound1_3.2, bound1_4.1, bound1_5.1, bound1_8.2, bound1_9.2, bound1_11.1]
+  · linarith only [Real.pi_pos, bound1_2.1, bound1_3.1, bound1_4.2, bound1_5.2, bound1_8.1, bound1_9.1, bound1_11.2]
+
+theorem W1 : Near (LW (X7 1)).im (-28) := by
+  norm_num [Near, LW, Complex.mul_im]
+  constructor
+  · linarith only [Real.pi_pos, bound1_0.1, bound1_1.1, bound1_2.2, bound1_3.2, bound1_4.1, bound1_5.1, bound1_8.1, bound1_10.2]
+  · linarith only [Real.pi_pos, bound1_0.2, bound1_1.2, bound1_2.1, bound1_3.1, bound1_4.2, bound1_5.2, bound1_8.2, bound1_10.1]
+
+theorem V1 : Near (LV (X7 1)).im (-4) := by
+  norm_num [Near, LV, Complex.mul_im]
+  constructor
+  · linarith only [Real.pi_pos, bound1_0.1, bound1_1.1, bound1_2.1, bound1_3.1, bound1_6.2, bound1_7.2, bound1_8.1]
+  · linarith only [Real.pi_pos, bound1_0.2, bound1_1.2, bound1_2.2, bound1_3.2, bound1_6.1, bound1_7.1, bound1_8.2]
+
+theorem bound2_0 : (-2:ℝ)*π/12 < (Y (a (X7 2))).im ∧
+    (Y (a (X7 2))).im < (0:ℝ)*π/12 := by
+  simpa only [Int.cast_neg, Int.cast_ofNat, Int.cast_zero] using
+    (CBox.logSector (l:=-2) (u:=0) (okA 2) (by decide +kernel))
+
+theorem bound2_1 : (-4:ℝ)*π/12 < (Y (b (X7 2))).im ∧
+    (Y (b (X7 2))).im < (-3:ℝ)*π/12 := by
+  simpa only [Int.cast_neg, Int.cast_ofNat, Int.cast_zero] using
+    (CBox.logSector (l:=-4) (u:=-3) (okB 2) (by decide +kernel))
+
+theorem bound2_2 : (4:ℝ)*π/12 < (Y (-a (X7 2))).im ∧
+    (Y (-a (X7 2))).im < (6:ℝ)*π/12 := by
+  simpa only [Int.cast_neg, Int.cast_ofNat, Int.cast_zero] using
+    (CBox.logSector (l:=4) (u:=6) (okA 2).neg (by decide +kernel))
+
+theorem bound2_3 : (0:ℝ)*π/12 < (Y (-b (X7 2))).im ∧
+    (Y (-b (X7 2))).im < (2:ℝ)*π/12 := by
+  simpa only [Int.cast_neg, Int.cast_ofNat, Int.cast_zero] using
+    (CBox.logSector (l:=0) (u:=2) (okB 2).neg (by decide +kernel))
+
+theorem bound2_4 : (2:ℝ)*π/12 < (Y (-(a (X7 2))^3)).im ∧
+    (Y (-(a (X7 2))^3)).im < (3:ℝ)*π/12 := by
+  simpa only [Int.cast_neg, Int.cast_ofNat, Int.cast_zero] using
+    (CBox.logSector (l:=2) (u:=3) ((okA 2).pow 3).neg (by decide +kernel))
+
+theorem bound2_5 : (2:ℝ)*π/12 < (Y (-(b (X7 2))^3)).im ∧
+    (Y (-(b (X7 2))^3)).im < (3:ℝ)*π/12 := by
+  simpa only [Int.cast_neg, Int.cast_ofNat, Int.cast_zero] using
+    (CBox.logSector (l:=2) (u:=3) ((okB 2).pow 3).neg (by decide +kernel))
+
+theorem bound2_6 : (0:ℝ)*π/12 < (Y (-(a (X7 2))^5)).im ∧
+    (Y (-(a (X7 2))^5)).im < (2:ℝ)*π/12 := by
+  simpa only [Int.cast_neg, Int.cast_ofNat, Int.cast_zero] using
+    (CBox.logSector (l:=0) (u:=2) ((okA 2).pow 5).neg (by decide +kernel))
+
+theorem bound2_7 : (-3:ℝ)*π/12 < (Y (-(b (X7 2))^5)).im ∧
+    (Y (-(b (X7 2))^5)).im < (-2:ℝ)*π/12 := by
+  simpa only [Int.cast_neg, Int.cast_ofNat, Int.cast_zero] using
+    (CBox.logSector (l:=-3) (u:=-2) ((okB 2).pow 5).neg (by decide +kernel))
+
+theorem bound2_8 : (0:ℝ)*π/12 < (Y (t (X7 2))).im ∧
+    (Y (t (X7 2))).im < (2:ℝ)*π/12 := by
+  simpa only [Int.cast_neg, Int.cast_ofNat, Int.cast_zero] using
+    (CBox.logSector (l:=0) (u:=2) (okT 2) (by decide +kernel))
+
+theorem bound2_9 : (-6:ℝ)*π/12 < (Y (-t (X7 2))).im ∧
+    (Y (-t (X7 2))).im < (-4:ℝ)*π/12 := by
+  simpa only [Int.cast_neg, Int.cast_ofNat, Int.cast_zero] using
+    (CBox.logSector (l:=-6) (u:=-4) (okT 2).neg (by decide +kernel))
+
+theorem bound2_10 : (2:ℝ)*π/12 < (Y ((t (X7 2))^3)).im ∧
+    (Y ((t (X7 2))^3)).im < (3:ℝ)*π/12 := by
+  simpa only [Int.cast_neg, Int.cast_ofNat, Int.cast_zero] using
+    (CBox.logSector (l:=2) (u:=3) ((okT 2).pow 3) (by decide +kernel))
+
+theorem bound2_11 : (-3:ℝ)*π/12 < (Y (-(t (X7 2))^3)).im ∧
+    (Y (-(t (X7 2))^3)).im < (-2:ℝ)*π/12 := by
+  simpa only [Int.cast_neg, Int.cast_ofNat, Int.cast_zero] using
+    (CBox.logSector (l:=-3) (u:=-2) ((okT 2).pow 3).neg (by decide +kernel))
+
+theorem U2 : Near (LU (X7 2)).im 2 := by
+  norm_num [Near, LU, Complex.mul_im]
+  constructor
+  · linarith only [Real.pi_pos, bound2_2.2, bound2_3.2, bound2_4.1, bound2_5.1, bound2_8.2, bound2_9.2, bound2_11.1]
+  · linarith only [Real.pi_pos, bound2_2.1, bound2_3.1, bound2_4.2, bound2_5.2, bound2_8.1, bound2_9.1, bound2_11.2]
+
+theorem W2 : Near (LW (X7 2)).im (-14) := by
+  norm_num [Near, LW, Complex.mul_im]
+  constructor
+  · linarith only [Real.pi_pos, bound2_0.1, bound2_1.1, bound2_2.2, bound2_3.2, bound2_4.1, bound2_5.1, bound2_8.1, bound2_10.2]
+  · linarith only [Real.pi_pos, bound2_0.2, bound2_1.2, bound2_2.1, bound2_3.1, bound2_4.2, bound2_5.2, bound2_8.2, bound2_10.1]
+
+theorem V2 : Near (LV (X7 2)).im 6 := by
+  norm_num [Near, LV, Complex.mul_im]
+  constructor
+  · linarith only [Real.pi_pos, bound2_0.1, bound2_1.1, bound2_2.1, bound2_3.1, bound2_6.2, bound2_7.2, bound2_8.1]
+  · linarith only [Real.pi_pos, bound2_0.2, bound2_1.2, bound2_2.2, bound2_3.2, bound2_6.1, bound2_7.1, bound2_8.2]
+
+theorem bound3_0 : (0:ℝ)*π/12 < (Y (a (X7 3))).im ∧
+    (Y (a (X7 3))).im < (2:ℝ)*π/12 := by
+  simpa only [Int.cast_neg, Int.cast_ofNat, Int.cast_zero] using
+    (CBox.logSector (l:=0) (u:=2) (okA 3) (by decide +kernel))
+
+theorem bound3_1 : (-3:ℝ)*π/12 < (Y (b (X7 3))).im ∧
+    (Y (b (X7 3))).im < (-2:ℝ)*π/12 := by
+  simpa only [Int.cast_neg, Int.cast_ofNat, Int.cast_zero] using
+    (CBox.logSector (l:=-3) (u:=-2) (okB 3) (by decide +kernel))
+
+theorem bound3_2 : (-6:ℝ)*π/12 < (Y (-a (X7 3))).im ∧
+    (Y (-a (X7 3))).im < (-4:ℝ)*π/12 := by
+  simpa only [Int.cast_neg, Int.cast_ofNat, Int.cast_zero] using
+    (CBox.logSector (l:=-6) (u:=-4) (okA 3).neg (by decide +kernel))
+
+theorem bound3_3 : (3:ℝ)*π/12 < (Y (-b (X7 3))).im ∧
+    (Y (-b (X7 3))).im < (4:ℝ)*π/12 := by
+  simpa only [Int.cast_neg, Int.cast_ofNat, Int.cast_zero] using
+    (CBox.logSector (l:=3) (u:=4) (okB 3).neg (by decide +kernel))
+
+theorem bound3_4 : (-4:ℝ)*π/12 < (Y (-(a (X7 3))^3)).im ∧
+    (Y (-(a (X7 3))^3)).im < (-3:ℝ)*π/12 := by
+  simpa only [Int.cast_neg, Int.cast_ofNat, Int.cast_zero] using
+    (CBox.logSector (l:=-4) (u:=-3) ((okA 3).pow 3).neg (by decide +kernel))
+
+theorem bound3_5 : (-2:ℝ)*π/12 < (Y (-(b (X7 3))^3)).im ∧
+    (Y (-(b (X7 3))^3)).im < (0:ℝ)*π/12 := by
+  simpa only [Int.cast_neg, Int.cast_ofNat, Int.cast_zero] using
+    (CBox.logSector (l:=-2) (u:=0) ((okB 3).pow 3).neg (by decide +kernel))
+
+theorem bound3_6 : (-3:ℝ)*π/12 < (Y (-(a (X7 3))^5)).im ∧
+    (Y (-(a (X7 3))^5)).im < (-2:ℝ)*π/12 := by
+  simpa only [Int.cast_neg, Int.cast_ofNat, Int.cast_zero] using
+    (CBox.logSector (l:=-3) (u:=-2) ((okA 3).pow 5).neg (by decide +kernel))
+
+theorem bound3_7 : (-2:ℝ)*π/12 < (Y (-(b (X7 3))^5)).im ∧
+    (Y (-(b (X7 3))^5)).im < (0:ℝ)*π/12 := by
+  simpa only [Int.cast_neg, Int.cast_ofNat, Int.cast_zero] using
+    (CBox.logSector (l:=-2) (u:=0) ((okB 3).pow 5).neg (by decide +kernel))
+
+theorem bound3_8 : (3:ℝ)*π/12 < (Y (t (X7 3))).im ∧
+    (Y (t (X7 3))).im < (4:ℝ)*π/12 := by
+  simpa only [Int.cast_neg, Int.cast_ofNat, Int.cast_zero] using
+    (CBox.logSector (l:=3) (u:=4) (okT 3) (by decide +kernel))
+
+theorem bound3_9 : (-2:ℝ)*π/12 < (Y (-t (X7 3))).im ∧
+    (Y (-t (X7 3))).im < (0:ℝ)*π/12 := by
+  simpa only [Int.cast_neg, Int.cast_ofNat, Int.cast_zero] using
+    (CBox.logSector (l:=-2) (u:=0) (okT 3).neg (by decide +kernel))
+
+theorem bound3_10 : (0:ℝ)*π/12 < (Y ((t (X7 3))^3)).im ∧
+    (Y ((t (X7 3))^3)).im < (2:ℝ)*π/12 := by
+  simpa only [Int.cast_neg, Int.cast_ofNat, Int.cast_zero] using
+    (CBox.logSector (l:=0) (u:=2) ((okT 3).pow 3) (by decide +kernel))
+
+theorem bound3_11 : (-3:ℝ)*π/12 < (Y (-(t (X7 3))^3)).im ∧
+    (Y (-(t (X7 3))^3)).im < (-2:ℝ)*π/12 := by
+  simpa only [Int.cast_neg, Int.cast_ofNat, Int.cast_zero] using
+    (CBox.logSector (l:=-3) (u:=-2) ((okT 3).pow 3).neg (by decide +kernel))
+
+theorem U3 : Near (LU (X7 3)).im (-4) := by
+  norm_num [Near, LU, Complex.mul_im]
+  constructor
+  · linarith only [Real.pi_pos, bound3_2.2, bound3_3.2, bound3_4.1, bound3_5.1, bound3_8.2, bound3_9.2, bound3_11.1]
+  · linarith only [Real.pi_pos, bound3_2.1, bound3_3.1, bound3_4.2, bound3_5.2, bound3_8.1, bound3_9.1, bound3_11.2]
+
+theorem W3 : Near (LW (X7 3)).im 0 := by
+  norm_num [Near, LW, Complex.mul_im]
+  constructor
+  · linarith only [Real.pi_pos, bound3_0.1, bound3_1.1, bound3_2.2, bound3_3.2, bound3_4.1, bound3_5.1, bound3_8.1, bound3_10.2]
+  · linarith only [Real.pi_pos, bound3_0.2, bound3_1.2, bound3_2.1, bound3_3.1, bound3_4.2, bound3_5.2, bound3_8.2, bound3_10.1]
+
+theorem V3 : Near (LV (X7 3)).im 2 := by
+  norm_num [Near, LV, Complex.mul_im]
+  constructor
+  · linarith only [Real.pi_pos, bound3_0.1, bound3_1.1, bound3_2.1, bound3_3.1, bound3_6.2, bound3_7.2, bound3_8.1]
+  · linarith only [Real.pi_pos, bound3_0.2, bound3_1.2, bound3_2.2, bound3_3.2, bound3_6.1, bound3_7.1, bound3_8.2]
+
+end Sectors
+
+theorem nearU : Near (LU (X7 1)).im (-6) ∧
+    Near (LU (X7 2)).im 2 ∧
+    Near (LU (X7 3)).im (-4) :=
+  ⟨Sectors.U1, Sectors.U2, Sectors.U3⟩
+
+theorem nearW : Near (LW (X7 1)).im (-28) ∧
+    Near (LW (X7 2)).im (-14) ∧
+    Near (LW (X7 3)).im 0 :=
+  ⟨Sectors.W1, Sectors.W2, Sectors.W3⟩
+
+theorem nearV : Near (LV (X7 1)).im (-4) ∧
+    Near (LV (X7 2)).im 6 ∧
+    Near (LV (X7 3)).im 2 :=
+  ⟨Sectors.V1, Sectors.V2, Sectors.V3⟩
+
+#print axioms nearU
+#print axioms nearW
+#print axioms nearV
+end BBP.Sevens
+end
+
+-- SevenWind.lean
+/-! # Exact winding numbers for the three seventh-root products -/
+
+namespace BBP.Sevens
+
+theorem windU : Wind LU (-6) 2 (-4) := windUOfNear nearU
+
+theorem windW : Wind LW (-28) (-14) 0 := windWOfNear nearW
+
+theorem windV : Wind LV (-4) 6 2 := windVOfNear nearV
+
+#print axioms windU
+#print axioms windW
+#print axioms windV
+
+end BBP.Sevens
+
+-- SevenRaw.lean
+/-! The three products before taking rational linear combinations of the blocks. -/
+
+namespace BBP.Sevens
+open Real BBP.Transform
+
+theorem rawU (r : ℕ) (hr : 0 < r) (hr7 : r < 7) :
+    HasSum (term 1 4096 168 (filter7 bU r))
+      ((2 : ℝ) ^ (4 * (r : ℝ) / 7) * (2 * π / 49) *
+        (-6 * s r + 2 * s (2*r) + -4 * s (3*r))) :=
+  rawBlock7 (M := 24) (B := 4096) (b := bU) (F := LU)
+    (by decide) shiftU (by norm_num) seriesU windU r hr hr7
+
+theorem rawW (r : ℕ) (hr : 0 < r) (hr7 : r < 7) :
+    HasSum (term 1 4096 168 (filter7 bW r))
+      ((2 : ℝ) ^ (4 * (r : ℝ) / 7) * (2 * π / 49) *
+        (-28 * s r + -14 * s (2*r) + 0 * s (3*r))) :=
+  rawBlock7 (M := 24) (B := 4096) (b := bW) (F := LW)
+    (by decide) shiftW (by norm_num) seriesW windW r hr hr7
+
+theorem rawV (r : ℕ) (hr : 0 < r) (hr7 : r < 7) :
+    HasSum (term 1 1048576 280 (filter7 bV r))
+      ((2 : ℝ) ^ (4 * (r : ℝ) / 7) * (2 * π / 49) *
+        (-4 * s r + 6 * s (2*r) + 2 * s (3*r))) :=
+  rawBlock7 (M := 40) (B := 1048576) (b := bV) (F := LV)
+    (by decide) shiftV (by norm_num) seriesV windV r hr hr7
+
+#print axioms rawU
+#print axioms rawW
+#print axioms rawV
+
+end BBP.Sevens
+
+-- SevenRows.lean
+/-!
+# The twenty-four seventh-root evaluations
+
+All coefficients are rational and include the normalization of the printed
+vectors. At offset j the projection retains exactly the residue j ≡ r
+modulo seven. The length-168 rows use U and U³/W. The length-280 rows use V.
+The last six rows are signed averages after grouping into length 840.
+-/
+
+namespace BBP.Sevens
+open BBP.Transform
+
+private theorem scaleRow {D : ℚ} {L : ℕ} {A : ℕ → ℚ} {x y : ℝ}
+    (q : ℚ) (h : HasSum (term 1 D L A) x) (e : (q : ℝ) * x = y) :
+    HasSum (term 1 D L (fun j => q * A j)) y := by
+  rw [← e]
+  refine (h.mul_left (q : ℝ)).congr_fun ?_
+  intro n
+  simp only [term, Rat.cast_mul, mul_div_assoc, ← Finset.mul_sum]
+  ring
+
+private theorem combineRows {D : ℚ} {L : ℕ} {A B : ℕ → ℚ} {x y z : ℝ}
+    (p q : ℚ) (hx : HasSum (term 1 D L A) x) (hy : HasSum (term 1 D L B) y)
+    (e : (p : ℝ) * x + (q : ℝ) * y = z) :
+    HasSum (term 1 D L (fun j => p * A j + q * B j)) z := by
+  rw [← e]
+  refine ((scaleRow p hx rfl).add (scaleRow q hy rfl)).congr_fun ?_
+  intro n
+  simp only [term, Rat.cast_add, add_div, Finset.sum_add_distrib, mul_add]
+
+/-- Coefficients of the projected logarithm of U³/W. -/
+def projUW (r j : ℕ) : ℚ :=
+  3 * filter7 bU r j + (-1) * filter7 bW r j
+
+private theorem rawUW (r : ℕ) (hr : 0 < r) (hr7 : r < 7) :
+    HasSum (term 1 4096 168 (projUW r))
+      ((2 : ℝ) ^ (4 * (r : ℝ) / 7) * (2 * Real.pi / 49) *
+        (10 * s r + 20 * s (2 * r) - 12 * s (3 * r))) := by
+  refine combineRows 3 (-1) (rawU r hr hr7) (rawW r hr hr7) ?_
+  push_cast
+  ring
+
+private theorem splitExponent (r v i : ℕ) (h : 4 * r = 7 * v + i) :
+    (2 : ℝ) ^ (4 * (r : ℝ) / 7) = (2 : ℝ) ^ v * (2 : ℝ) ^ ((i : ℝ) / 7) := by
+  have he : (4 : ℝ) * r = (7 : ℝ) * v + i := by exact_mod_cast h
+  rw [he, show (7 * (v : ℝ) + i) / 7 = (v : ℝ) + (i : ℝ) / 7 by ring,
+    Real.rpow_add (by norm_num : (0 : ℝ) < 2), Real.rpow_natCast]
+
+private theorem fold4 : s 4 = -s 3 := sFold 4
+private theorem fold5 : s 5 = -s 2 := sFold 5
+private theorem fold6 : s 6 = -s 1 := sFold 6
+private theorem fold8 : s 8 = s 1 := sFold 8
+private theorem fold9 : s 9 = s 2 := sFold 9
+private theorem fold10 : s 10 = s 3 := sFold 10
+private theorem fold12 : s 12 = -s 2 := sFold 12
+private theorem fold15 : s 15 = s 1 := sFold 15
+private theorem fold18 : s 18 = -s 3 := sFold 18
+
+/-! ## Length 168 -/
+
+def A43 (j : ℕ) : ℚ := -7 / 2 * filter7 bU 2 j
+
+theorem r43 : HasSum (term 1 4096 168 A43)
+    ((2 : ℝ) ^ (1 / 7 : ℝ) * cs 3 * Real.pi) := by
+  refine scaleRow (-7 / 2) (rawU 2 (by decide) (by decide)) ?_
+  rw [splitExponent 2 1 1 (by decide), c3]
+  norm_num [fold4, fold6]; ring
+
+def A44 (j : ℕ) : ℚ := 7 / 2 * projUW 2 j
+
+theorem r44 : HasSum (term 1 4096 168 A44)
+    ((2 : ℝ) ^ (1 / 7 : ℝ) * (2 * Real.sqrt 7 - cs 1) * Real.pi) := by
+  refine scaleRow (7 / 2) (rawUW 2 (by decide) (by decide)) ?_
+  rw [splitExponent 2 1 1 (by decide), c1, gauss7]
+  norm_num [fold4, fold6]; ring
+
+def A45 (j : ℕ) : ℚ := 7 / 4 * filter7 bU 4 j
+
+theorem r45 : HasSum (term 1 4096 168 A45)
+    ((2 : ℝ) ^ (2 / 7 : ℝ) * cs 1 * Real.pi) := by
+  refine scaleRow (7 / 4) (rawU 4 (by decide) (by decide)) ?_
+  rw [splitExponent 4 2 2 (by decide), c1]
+  norm_num [fold4, fold8, fold12]; ring
+
+def A46 (j : ℕ) : ℚ := 7 / 4 * projUW 4 j
+
+theorem r46 : HasSum (term 1 4096 168 A46)
+    ((2 : ℝ) ^ (2 / 7 : ℝ) * (2 * Real.sqrt 7 + cs 2) * Real.pi) := by
+  refine scaleRow (7 / 4) (rawUW 4 (by decide) (by decide)) ?_
+  rw [splitExponent 4 2 2 (by decide), c2, gauss7]
+  norm_num [fold4, fold8, fold12]; ring
+
+def A47 (j : ℕ) : ℚ := 7 / 8 * filter7 bU 6 j
+
+theorem r47 : HasSum (term 1 4096 168 A47)
+    ((2 : ℝ) ^ (3 / 7 : ℝ) * cs 2 * Real.pi) := by
+  refine scaleRow (7 / 8) (rawU 6 (by decide) (by decide)) ?_
+  rw [splitExponent 6 3 3 (by decide), c2]
+  norm_num [fold6, fold12, fold18]; ring
+
+def A48 (j : ℕ) : ℚ := -7 / 8 * projUW 6 j
+
+theorem r48 : HasSum (term 1 4096 168 A48)
+    ((2 : ℝ) ^ (3 / 7 : ℝ) * (2 * Real.sqrt 7 + cs 3) * Real.pi) := by
+  refine scaleRow (-7 / 8) (rawUW 6 (by decide) (by decide)) ?_
+  rw [splitExponent 6 3 3 (by decide), c3, gauss7]
+  norm_num [fold6, fold12, fold18]; ring
+
+def A49 (j : ℕ) : ℚ := -7 * filter7 bU 1 j
+
+theorem r49 : HasSum (term 1 4096 168 A49)
+    ((2 : ℝ) ^ (4 / 7 : ℝ) * cs 2 * Real.pi) := by
+  refine scaleRow (-7) (rawU 1 (by decide) (by decide)) ?_
+  rw [splitExponent 1 0 4 (by decide), c2]
+  norm_num; ring
+
+def A50 (j : ℕ) : ℚ := 7 * projUW 1 j
+
+theorem r50 : HasSum (term 1 4096 168 A50)
+    ((2 : ℝ) ^ (4 / 7 : ℝ) * (2 * Real.sqrt 7 + cs 3) * Real.pi) := by
+  refine scaleRow (7) (rawUW 1 (by decide) (by decide)) ?_
+  rw [splitExponent 1 0 4 (by decide), c3, gauss7]
+  norm_num; ring
+
+def A51 (j : ℕ) : ℚ := -7 / 2 * filter7 bU 3 j
+
+theorem r51 : HasSum (term 1 4096 168 A51)
+    ((2 : ℝ) ^ (5 / 7 : ℝ) * cs 1 * Real.pi) := by
+  refine scaleRow (-7 / 2) (rawU 3 (by decide) (by decide)) ?_
+  rw [splitExponent 3 1 5 (by decide), c1]
+  norm_num [fold6, fold9]; ring
+
+def A52 (j : ℕ) : ℚ := -7 / 2 * projUW 3 j
+
+theorem r52 : HasSum (term 1 4096 168 A52)
+    ((2 : ℝ) ^ (5 / 7 : ℝ) * (2 * Real.sqrt 7 + cs 2) * Real.pi) := by
+  refine scaleRow (-7 / 2) (rawUW 3 (by decide) (by decide)) ?_
+  rw [splitExponent 3 1 5 (by decide), c2, gauss7]
+  norm_num [fold6, fold9]; ring
+
+def A53 (j : ℕ) : ℚ := 7 / 4 * filter7 bU 5 j
+
+theorem r53 : HasSum (term 1 4096 168 A53)
+    ((2 : ℝ) ^ (6 / 7 : ℝ) * cs 3 * Real.pi) := by
+  refine scaleRow (7 / 4) (rawU 5 (by decide) (by decide)) ?_
+  rw [splitExponent 5 2 6 (by decide), c3]
+  norm_num [fold5, fold10, fold15]; ring
+
+def A54 (j : ℕ) : ℚ := -7 / 4 * projUW 5 j
+
+theorem r54 : HasSum (term 1 4096 168 A54)
+    ((2 : ℝ) ^ (6 / 7 : ℝ) * (2 * Real.sqrt 7 - cs 1) * Real.pi) := by
+  refine scaleRow (-7 / 4) (rawUW 5 (by decide) (by decide)) ?_
+  rw [splitExponent 5 2 6 (by decide), c1, gauss7]
+  norm_num [fold5, fold10, fold15]; ring
+
+/-! ## Length 280 -/
+
+def A59 (j : ℕ) : ℚ := -7 / 2 * filter7 bV 2 j
+
+theorem r59 : HasSum (term 1 1048576 280 A59)
+    ((2 : ℝ) ^ (1 / 7 : ℝ) * cs 1 * Real.pi) := by
+  refine scaleRow (-7 / 2) (rawV 2 (by decide) (by decide)) ?_
+  rw [splitExponent 2 1 1 (by decide), c1]
+  norm_num [fold4, fold6]; ring
+
+def A60 (j : ℕ) : ℚ := 7 / 4 * filter7 bV 4 j
+
+theorem r60 : HasSum (term 1 1048576 280 A60)
+    ((2 : ℝ) ^ (2 / 7 : ℝ) * cs 2 * Real.pi) := by
+  refine scaleRow (7 / 4) (rawV 4 (by decide) (by decide)) ?_
+  rw [splitExponent 4 2 2 (by decide), c2]
+  norm_num [fold4, fold8, fold12]; ring
+
+def A61 (j : ℕ) : ℚ := -7 / 8 * filter7 bV 6 j
+
+theorem r61 : HasSum (term 1 1048576 280 A61)
+    ((2 : ℝ) ^ (3 / 7 : ℝ) * cs 3 * Real.pi) := by
+  refine scaleRow (-7 / 8) (rawV 6 (by decide) (by decide)) ?_
+  rw [splitExponent 6 3 3 (by decide), c3]
+  norm_num [fold6, fold12, fold18]; ring
+
+def A62 (j : ℕ) : ℚ := 7 * filter7 bV 1 j
+
+theorem r62 : HasSum (term 1 1048576 280 A62)
+    ((2 : ℝ) ^ (4 / 7 : ℝ) * cs 3 * Real.pi) := by
+  refine scaleRow (7) (rawV 1 (by decide) (by decide)) ?_
+  rw [splitExponent 1 0 4 (by decide), c3]
+  norm_num; ring
+
+def A63 (j : ℕ) : ℚ := -7 / 2 * filter7 bV 3 j
+
+theorem r63 : HasSum (term 1 1048576 280 A63)
+    ((2 : ℝ) ^ (5 / 7 : ℝ) * cs 2 * Real.pi) := by
+  refine scaleRow (-7 / 2) (rawV 3 (by decide) (by decide)) ?_
+  rw [splitExponent 3 1 5 (by decide), c2]
+  norm_num [fold6, fold9]; ring
+
+def A64 (j : ℕ) : ℚ := 7 / 4 * filter7 bV 5 j
+
+theorem r64 : HasSum (term 1 1048576 280 A64)
+    ((2 : ℝ) ^ (6 / 7 : ℝ) * cs 1 * Real.pi) := by
+  refine scaleRow (7 / 4) (rawV 5 (by decide) (by decide)) ?_
+  rw [splitExponent 5 2 6 (by decide), c1]
+  norm_num [fold5, fold10, fold15]; ring
+
+/-! ## The six starred rows at length 840 -/
+
+private theorem pack168 {A : ℕ → ℚ} {x : ℝ}
+    (h : HasSum (term 1 4096 168 A) x) :
+    HasSum (term 1 1152921504606846976 840 (pack 4096 168 A)) x := by
+  rw [show (1152921504606846976 : ℚ) = 4096 ^ 5 by norm_num,
+    show (840 : ℕ) = 5 * 168 by decide,
+    funext (pack_term 1 4096 (by decide : 0 < (168 : ℕ)) A 5)]
+  exact group_hasSum (by decide : 0 < (5 : ℕ)) h
+
+private theorem pack280 {A : ℕ → ℚ} {x : ℝ}
+    (h : HasSum (term 1 1048576 280 A) x) :
+    HasSum (term 1 1152921504606846976 840 (pack 1048576 280 A)) x := by
+  rw [show (1152921504606846976 : ℚ) = 1048576 ^ 3 by norm_num,
+    show (840 : ℕ) = 3 * 280 by decide,
+    funext (pack_term 1 1048576 (by decide : 0 < (280 : ℕ)) A 3)]
+  exact group_hasSum (by decide : 0 < (3 : ℕ)) h
+
+def A99 (j : ℕ) : ℚ :=
+  1 / 2 * pack 4096 168 A44 j + (1 / 2) * pack 1048576 280 A59 j
+
+theorem r99 : HasSum (term 1 1152921504606846976 840 A99)
+    ((2 : ℝ) ^ (1 / 7 : ℝ) * Real.sqrt 7 * Real.pi) := by
+  refine combineRows (1 / 2) (1 / 2) (pack168 r44) (pack280 r59) ?_
+  push_cast
+  ring
+
+def A100 (j : ℕ) : ℚ :=
+  1 / 2 * pack 4096 168 A46 j + (-1 / 2) * pack 1048576 280 A60 j
+
+theorem r100 : HasSum (term 1 1152921504606846976 840 A100)
+    ((2 : ℝ) ^ (2 / 7 : ℝ) * Real.sqrt 7 * Real.pi) := by
+  refine combineRows (1 / 2) (-1 / 2) (pack168 r46) (pack280 r60) ?_
+  push_cast
+  ring
+
+def A101 (j : ℕ) : ℚ :=
+  1 / 2 * pack 4096 168 A48 j + (-1 / 2) * pack 1048576 280 A61 j
+
+theorem r101 : HasSum (term 1 1152921504606846976 840 A101)
+    ((2 : ℝ) ^ (3 / 7 : ℝ) * Real.sqrt 7 * Real.pi) := by
+  refine combineRows (1 / 2) (-1 / 2) (pack168 r48) (pack280 r61) ?_
+  push_cast
+  ring
+
+def A102 (j : ℕ) : ℚ :=
+  1 / 2 * pack 4096 168 A50 j + (-1 / 2) * pack 1048576 280 A62 j
+
+theorem r102 : HasSum (term 1 1152921504606846976 840 A102)
+    ((2 : ℝ) ^ (4 / 7 : ℝ) * Real.sqrt 7 * Real.pi) := by
+  refine combineRows (1 / 2) (-1 / 2) (pack168 r50) (pack280 r62) ?_
+  push_cast
+  ring
+
+def A103 (j : ℕ) : ℚ :=
+  1 / 2 * pack 4096 168 A52 j + (-1 / 2) * pack 1048576 280 A63 j
+
+theorem r103 : HasSum (term 1 1152921504606846976 840 A103)
+    ((2 : ℝ) ^ (5 / 7 : ℝ) * Real.sqrt 7 * Real.pi) := by
+  refine combineRows (1 / 2) (-1 / 2) (pack168 r52) (pack280 r63) ?_
+  push_cast
+  ring
+
+def A104 (j : ℕ) : ℚ :=
+  1 / 2 * pack 4096 168 A54 j + (1 / 2) * pack 1048576 280 A64 j
+
+theorem r104 : HasSum (term 1 1152921504606846976 840 A104)
+    ((2 : ℝ) ^ (6 / 7 : ℝ) * Real.sqrt 7 * Real.pi) := by
+  refine combineRows (1 / 2) (1 / 2) (pack168 r54) (pack280 r64) ?_
+  push_cast
+  ring
+
+#print axioms r43
+#print axioms r44
+#print axioms r45
+#print axioms r46
+#print axioms r47
+#print axioms r48
+#print axioms r49
+#print axioms r50
+#print axioms r51
+#print axioms r52
+#print axioms r53
+#print axioms r54
+#print axioms r59
+#print axioms r60
+#print axioms r61
+#print axioms r62
+#print axioms r63
+#print axioms r64
+#print axioms r99
+#print axioms r100
+#print axioms r101
+#print axioms r102
+#print axioms r103
+#print axioms r104
+
+end BBP.Sevens
+
+-- R93.lean
+/-! Formula 1 in the companion note, R93 in the catalogue.
+The three upper-half-plane Cayley arguments have a product of −1.
+Their lifted logarithms add to iπ. The two length-eight blocks then
+combine by grouping and dilation, both at the signed base −64. -/
+
+noncomputable section
+namespace BBP.Evaluations
+open Real BBP.Transform
+
+/-- The factor 1/16 of the displayed formula is included. -/
+def A93 (j : ℕ) : ℚ :=
+  1/16 * (([64,0,32,0,0,0,16,0,8,0,-8,0,0,0,8,0,4,0,2,0,3,0,1,0] :
+    List ℚ)[j-1]?).getD 0
+
+namespace Nested
+
+def H (z : ℂ) := Complex.log (1 + z) - Complex.log (1 - z)
+
+private lemma halfPlane {z : ℂ} (hz : ‖z‖ < 1) :
+    0 < (1+z).re ∧ 0 < (1-z).re := by
+  have h₁ := (Complex.re_le_norm z).trans_lt hz
+  have h₂ := Complex.re_le_norm (-z)
+  rw [norm_neg,Complex.neg_re] at h₂
+  simp only [Complex.add_re,Complex.sub_re,Complex.one_re]
+  constructor <;> linarith
+
+private lemma ne_of_re {z : ℂ} (h : 0 < z.re) : z ≠ 0 := by
+  intro e
+  rw [e, Complex.zero_re] at h
+  exact lt_irrefl _ h
+
+private lemma expH {z : ℂ} (hz : ‖z‖ < 1) :
+    Complex.exp (H z) = (1+z)/(1-z) := by
+  obtain ⟨hp,hm⟩ := halfPlane hz
+  rw [H, Complex.exp_sub, Complex.exp_log (ne_of_re hp), Complex.exp_log (ne_of_re hm)]
+
+private lemma hBounds {z : ℂ} (hz : ‖z‖ < 1) (hi : 0 < z.im) :
+    0 ≤ (H z).im ∧ (H z).im < π := by
+  obtain ⟨hp,hm⟩ := halfPlane hz
+  have ep := abs_lt.mp (Complex.abs_arg_lt_pi_div_two_iff.mpr (Or.inl hp))
+  have em := abs_lt.mp (Complex.abs_arg_lt_pi_div_two_iff.mpr (Or.inl hm))
+  have hap : 0 ≤ (1+z).arg := Complex.arg_nonneg_iff.mpr (by simpa using hi.le)
+  have ham : (1-z).arg < 0 := Complex.arg_neg_iff.mpr (by simpa using hi)
+  rw [H, Complex.sub_im, Complex.log_im, Complex.log_im]
+  constructor <;> linarith [ep.2, em.1]
+
+lemma exactLift {x y z : ℂ} (hx : ‖x‖ < 1) (hy : ‖y‖ < 1) (hz : ‖z‖ < 1)
+    (ix : 0 < x.im) (iy : 0 < y.im) (iz : 0 < z.im)
+    (hprod : (1+x)*(1+y)*(1+z) + (1-x)*(1-y)*(1-z) = 0) :
+    H x + H y + H z = (π : ℂ) * Complex.I := by
+  have he : Complex.exp (H x + H y + H z) = Complex.exp ((π : ℂ) * Complex.I) := by
+    rw [Complex.exp_add,Complex.exp_add,expH hx,expH hy,expH hz,
+      div_mul_div_comm,div_mul_div_comm,Complex.exp_pi_mul_I]
+    rw [div_eq_iff (mul_ne_zero (mul_ne_zero (ne_of_re (halfPlane hx).2)
+      (ne_of_re (halfPlane hy).2)) (ne_of_re (halfPlane hz).2))]
+    linear_combination hprod
+  obtain ⟨k,hk⟩ := Complex.exp_eq_exp_iff_exists_int.mp he
+  have hm := congrArg Complex.im hk
+  norm_num [Complex.mul_im,Complex.mul_re] at hm
+  obtain ⟨ax,bx⟩ := hBounds hx ix
+  obtain ⟨ay',by'⟩ := hBounds hy iy
+  obtain ⟨az,bz⟩ := hBounds hz iz
+  have kn : (-1 : ℝ) < (k : ℝ) := by
+    apply lt_of_mul_lt_mul_right _ Real.pi_pos.le
+    linarith [Real.pi_pos]
+  have kp : (k : ℝ) < 1 := by
+    apply lt_of_mul_lt_mul_right _ Real.pi_pos.le
+    linarith
+  have hkn : (-1 : ℤ) < k := by exact_mod_cast kn
+  have hkp : k < (1 : ℤ) := by exact_mod_cast kp
+  have k0 : k = 0 := by omega
+  simpa [k0] using hk
+
+private def coeff (t z : ℂ) (m : ℕ) : ℝ :=
+  (2*t*(z^m - (-z)^m)).im
+
+private lemma taylor (t z : ℂ) (hz : ‖z‖ < 1) :
+    HasSum (fun n : ℕ => coeff t z (n+1) / ((n:ℝ)+1)) (2*t*H z).im := by
+  have h := (((Complex.hasSum_taylorSeries_neg_log' hz).sub
+    (Complex.hasSum_taylorSeries_neg_log' (show ‖-z‖ < 1 by simpa using hz))).mul_left
+      (2*t)).map Complex.imCLM Complex.imCLM.continuous
+  rw [show 1 - -z = 1+z by ring, show -Complex.log (1-z) - -Complex.log (1+z) = H z by
+    unfold H; ring, Complex.imCLM_apply] at h
+  refine h.congr_fun ?_
+  intro n
+  simp only [Function.comp_apply, Complex.imCLM_apply, ← sub_div, ← mul_div_assoc]
+  rw [show ((n : ℂ) + 1) = (((n : ℝ) + 1 : ℝ) : ℂ) by simp]
+  rw [div_eq_mul_inv, div_eq_mul_inv, ← Complex.ofReal_inv, Complex.mul_im,
+    Complex.ofReal_re, Complex.ofReal_im, mul_zero, zero_add]
+  rfl
+
+private lemma values (t z : ℂ) (k : ℕ) :
+    coeff t z (2*k) = 0 ∧ coeff t z (2*k+1) = (4*(t*z)*(z^2)^k).im := by
+  unfold coeff
+  constructor
+  · rw [pow_mul,pow_mul,neg_sq,sub_self,mul_zero,Complex.zero_im]
+  · rw [pow_succ,pow_succ,pow_mul,pow_mul,neg_sq]
+    congr 1
+    ring
+
+lemma piece (t z : ℂ) (B : ℚ) (A : ℕ → ℚ) (hz : ‖z‖ < 1)
+    (hp : z^8 = (((B:ℝ)⁻¹:ℝ):ℂ))
+    (he : ∀ k : ℕ, 1 ≤ k → k ≤ 4 → A (2*k) = 0)
+    (ho : ∀ k : ℕ, k < 4 → (4*(t*z)*(z^2)^k).im = (A (2*k+1):ℝ)) :
+    HasSum (term 1 B 8 A) (2*t*H z).im := by
+  have ha (j : ℕ) (hj : j ∈ Finset.Icc 1 8) : coeff t z j = (A j:ℝ) := by
+    obtain ⟨lo,hi⟩ := Finset.mem_Icc.mp hj
+    rcases Nat.even_or_odd' j with ⟨k,h|h⟩
+    · rw [h,(values t z k).1,he k (by omega) (by omega),Rat.cast_zero]
+    · rw [h,(values t z k).2,ho k (by omega)]
+  have shift (n j : ℕ) : coeff t z (8*n+j) = ((B:ℝ)⁻¹)^n * coeff t z j := by
+    have hn : (-z)^8 = z^8 := by rw [neg_pow]; norm_num
+    have h : 2*t*(z^(8*n+j) - (-z)^(8*n+j)) =
+        ((((B:ℝ)⁻¹)^n : ℝ):ℂ) * (2*t*(z^j - (-z)^j)) := by
+      rw [pow_add,pow_add,pow_mul,pow_mul,hn,hp,Complex.ofReal_pow]
+      ring
+    rw [coeff,h,Complex.mul_im,Complex.ofReal_re,Complex.ofReal_im,zero_mul,add_zero]
+    rfl
+  refine (group_hasSum (by decide : 0 < 8) (taylor t z hz)).congr_fun ?_
+  intro n
+  rw [term, Finset.mul_sum]
+  symm
+  refine Finset.sum_bij (fun j _ => j+1) ?_ ?_ ?_ ?_
+  · intro j hj
+    exact Finset.mem_Icc.mpr ⟨by omega,Finset.mem_range.mp hj⟩
+  · intro i _ j _ h
+    exact Nat.add_right_cancel h
+  · intro j hj
+    obtain ⟨l,u⟩ := Finset.mem_Icc.mp hj
+    exact ⟨j-1,Finset.mem_range.mpr (by omega),Nat.sub_add_cancel l⟩
+  · intro j hj
+    have hk : j+1 ∈ Finset.Icc 1 8 :=
+      Finset.mem_Icc.mpr ⟨by omega,Finset.mem_range.mp hj⟩
+    simp only [Nat.add_assoc,shift,ha (j+1) hk,pow_one]
+    push_cast
+    ring
+
+def q : ℂ := ⟨1/2,-1/2⟩
+def p : ℂ := ⟨1/2,1/2⟩
+private def E (j : ℕ) : ℚ :=
+  if j = 1 then 2 else if j = 3 then 2 else if j = 5 then 1 else 0
+private def F (j : ℕ) : ℚ :=
+  if j = 1 then 2 else if j = 5 then -1 else if j = 7 then 1 else 0
+private def G (j : ℕ) : ℚ :=
+  if j = 3 then 1/2 else if j = 5 then 1/4 else if j = 7 then 1/16 else 0
+
+lemma inside8 {z : ℂ} {r : ℝ} (h : z^8 = (r:ℂ)) (hr : |r| < 1) :
+    ‖z‖ < 1 := by
+  have hb : ‖z‖ ^ 8 < 1 := by
+    rw [← norm_pow,h,Complex.norm_real,Real.norm_eq_abs]
+    exact hr
+  exact lt_of_not_ge (fun e => (not_le.mpr hb) (one_le_pow₀ e))
+
+private lemma packed {A : ℕ → ℚ} {v : ℝ} (h : HasSum (term 1 (-4) 8 A) v) :
+    HasSum (term 1 (-64) 24 (pack (-4) 8 A)) v := by
+  have h' : HasSum (term 1 ((-4:ℚ)^3) (3*8) (pack (-4) 8 A)) v := by
+    rw [funext (pack_term 1 (-4) (by decide : 0 < 8) A 3)]
+    exact group_hasSum (by decide : 0 < 3) h
+  rw [show (-4:ℚ)^3 = -64 by norm_num] at h'
+  exact h'
+
+set_option maxHeartbeats 1200000 in
+private lemma table :
+    ∀ j : Fin 24, A93 (j.val+1) = pad 1 3 G (j.val+1) +
+      pack (-4) 8 E (j.val+1) + pack (-4) 8 F (j.val+1) := by
+  decide +kernel
+
+private lemma merge {a b c : ℝ} (hg : HasSum (term 1 (-64) 8 G) a)
+    (he : HasSum (term 1 (-4) 8 E) b) (hf : HasSum (term 1 (-4) 8 F) c) :
+    HasSum (term 1 (-64) 24 A93) (a+b+c) := by
+  have h' : HasSum (term 1 (-64) 24 (pad 1 3 G)) a :=
+    (pad_iff 1 (-64) 8 G (by decide : 0 < 3) a).mpr hg
+  refine ((h'.add (packed he)).add (packed hf)).congr_fun ?_
+  intro n
+  unfold term
+  rw [← mul_add, ← mul_add, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
+  apply congrArg (fun u : ℝ => (((-64:ℚ):ℝ)⁻¹)^n * u)
+  refine Finset.sum_congr rfl ?_
+  intro j hj
+  obtain ⟨lo,hi⟩ := Finset.mem_Icc.mp hj
+  have ht := table ⟨j-1,by omega⟩
+  simp only [Nat.sub_add_cancel lo] at ht
+  rw [ht, Rat.cast_add, Rat.cast_add, add_div, add_div]
+
+set_option maxHeartbeats 1400000 in
+private lemma twoBlocks (t : ℂ) (ht : t^2 = q)
+    (hi : t.im < 0) (hr : 0 < t.re) (hs : 0 < t.re + t.im) :
+    HasSum (term 1 (-64) 24 A93) (2*t*((π:ℂ)*Complex.I)).im := by
+  let x := p*t
+  let y := -t
+  let z := Complex.I*t
+  have hx : x^2 = (⟨1/4,1/4⟩:ℂ) := by
+    rw [show x = p*t by rfl, mul_pow, ht]
+    apply Complex.ext <;> norm_num [p,q,pow_two,Complex.mul_re,Complex.mul_im]
+  have hy : y^2 = q := by simp [y,ht]
+  have hz : z^2 = -q := by rw [show z = Complex.I*t by rfl,mul_pow,ht,Complex.I_sq,neg_one_mul]
+  have px : t*x = (⟨1/2,0⟩:ℂ) := by
+    rw [show t*x = p*t^2 by unfold x; ring, ht]
+    apply Complex.ext <;> norm_num [p,q,Complex.mul_re,Complex.mul_im]
+  have py : t*y = -q := by rw [show t*y = -t^2 by unfold y; ring,ht]
+  have pz : t*z = p := by
+    rw [show t*z = Complex.I*t^2 by unfold z; ring, ht]
+    apply Complex.ext <;> norm_num [p,q,Complex.mul_re,Complex.mul_im]
+  have x8 : x ^ 8 = ((((-64:ℚ):ℝ)⁻¹ : ℝ) : ℂ) := by
+    rw [show (8:ℕ) = 2*4 by decide, pow_mul,hx]
+    apply Complex.ext <;> norm_num [pow_succ,Complex.mul_re,Complex.mul_im]
+  have y8 : y ^ 8 = ((((-4:ℚ):ℝ)⁻¹ : ℝ) : ℂ) := by
+    rw [show (8:ℕ) = 2*4 by decide, pow_mul,hy]
+    apply Complex.ext <;> norm_num [q,pow_succ,Complex.mul_re,Complex.mul_im]
+  have z8 : z ^ 8 = ((((-4:ℚ):ℝ)⁻¹ : ℝ) : ℂ) := by
+    rw [show (8:ℕ) = 2*4 by decide, pow_mul,hz,neg_pow]
+    apply Complex.ext <;> norm_num [q,pow_succ,Complex.mul_re,Complex.mul_im]
+  have xn := inside8 x8 (by norm_num)
+  have yn := inside8 y8 (by norm_num)
+  have zn := inside8 z8 (by norm_num)
+  have ix : 0 < x.im := by
+    norm_num [x,p,Complex.mul_im]
+    linarith
+  have iy : 0 < y.im := by simpa [y] using hi
+  have iz : 0 < z.im := by simpa [z,Complex.mul_im] using hr
+  have hprod : (1+x)*(1+y)*(1+z)+(1-x)*(1-y)*(1-z) = 0 := by
+    rw [show (1+x)*(1+y)*(1+z)+(1-x)*(1-y)*(1-z) =
+      2 + 2*t^2*(p*Complex.I - p - Complex.I) by unfold x y z; ring, ht]
+    apply Complex.ext <;> norm_num [p,q,Complex.mul_re,Complex.mul_im]
+  rw [← exactLift xn yn zn ix iy iz hprod, mul_add, mul_add, Complex.add_im, Complex.add_im]
+  apply merge
+  · apply piece t x (-64) G xn x8
+    · intro k hk hu
+      interval_cases k <;> norm_num [G]
+    · intro k hk
+      rw [px,hx]
+      interval_cases k <;> norm_num [G,pow_succ,Complex.mul_re,Complex.mul_im]
+  · apply piece t y (-4) E yn y8
+    · intro k hk hu
+      interval_cases k <;> norm_num [E]
+    · intro k hk
+      rw [py,hy]
+      interval_cases k <;> norm_num [E,q,pow_succ,Complex.mul_re,Complex.mul_im]
+  · apply piece t z (-4) F zn z8
+    · intro k hk hu
+      interval_cases k <;> norm_num [F]
+    · intro k hk
+      rw [pz,hz]
+      interval_cases k <;> norm_num [F,p,q,pow_succ,Complex.mul_re,Complex.mul_im]
+
+lemma radical (s d : ℝ) (hs : s^2 = 1 + Real.sqrt 2) (hd : d^2 = Real.sqrt 2 - 1)
+    (hs' : 0 < s) (hd' : 0 < d) :
+    HasSum (term 1 (-64) 24 A93) (s*π) := by
+  have hsd : s*d = 1 := by
+    have hu : (s*d)^2 = 1 := by
+      rw [mul_pow,hs,hd]
+      nlinarith [Real.sq_sqrt (show (0:ℝ) ≤ 2 by norm_num)]
+    nlinarith [mul_pos hs' hd']
+  have hlt : d < s := by nlinarith
+  let t : ℂ := ⟨s/2,-d/2⟩
+  have ht : t^2 = q := by
+    rw [pow_two]
+    apply Complex.ext <;> norm_num [t,q,Complex.mul_re,Complex.mul_im] <;> nlinarith
+  have he := twoBlocks t ht (by dsimp [t]; linarith) (by dsimp [t]; linarith)
+    (by dsimp [t]; linarith)
+  have hval : (2*t*((π:ℂ)*Complex.I)).im = s*π := by
+    norm_num [t, Complex.mul_re,Complex.mul_im]
+    ring
+  rwa [hval] at he
+
+end Nested
+
+/-- Exact HasSum statement for formula 1, including the displayed prefactor. -/
+theorem r93 : HasSum (term 1 (-64) 24 A93) (Real.sqrt (1 + Real.sqrt 2) * π) := by
+  have h : 1 < Real.sqrt 2 := by
+    nlinarith [Real.sq_sqrt (show (0:ℝ) ≤ 2 by norm_num), Real.sqrt_nonneg 2]
+  exact Nested.radical _ (Real.sqrt (Real.sqrt 2 - 1))
+    (Real.sq_sqrt (by positivity)) (Real.sq_sqrt (by linarith)) (by positivity)
+    (Real.sqrt_pos_of_pos (by linarith))
+
+#print axioms r93
+end BBP.Evaluations
+end
+
+-- SumEighth.lean
+/-!
+# The companions of R93
+
+We use the same lifted logarithm as in R93. Multiplying its weight by
+`Complex.I` extracts the second real component. At length 40 the three
+arguments of the lift are −t/2, it, it. The last step at both lengths
+checks coefficient identities over ℚ before taking half-sums and
+half-differences of the convergent real series.
+-/
+
+noncomputable section
+namespace BBP.Evaluations
+open Real BBP.Transform
+
+def A17 (j : ℕ) : ℚ :=
+  1/8 * (([16,0,-8,0,-8,0,0,0,-4,0,-4,0,2,0,3,0,1,0,1,0,
+    1,0,0,0] :
+    List ℚ)[j-1]?).getD 0
+
+def A18 (j : ℕ) : ℚ :=
+  1/16 * (([32,0,48,0,16,0,16,0,16,0,0,0,-4,0,2,0,2,0,0,0,
+    1,0,1,0] :
+    List ℚ)[j-1]?).getD 0
+
+def A94 (j : ℕ) : ℚ :=
+  1/16 * (([0,0,64,0,32,0,16,0,24,0,8,0,-8,0,-4,0,0,0,-2,0,
+    -1,0,1,0] :
+    List ℚ)[j-1]?).getD 0
+
+def A95 (j : ℕ) : ℚ :=
+  1/128 * (([512,0,-512,0,-384,0,0,0,-128,0,128,0,-64,0,0,0,32,0,-32,0,
+    16,0,0,0,12,0,8,0,-4,0,0,0,2,0,3,0,1,0,0,0] :
+    List ℚ)[j-1]?).getD 0
+
+def A96 (j : ℕ) : ℚ :=
+  1/256 * (([1024,0,-512,0,0,0,256,0,-256,0,128,0,0,0,96,0,64,0,-32,0,
+    0,0,16,0,24,0,8,0,0,0,-4,0,4,0,3,0,0,0,1,0] :
+    List ℚ)[j-1]?).getD 0
+
+def A97 (j : ℕ) : ℚ :=
+  1/128 * (([512,0,0,0,384,0,256,0,-128,0,0,0,64,0,96,0,32,0,0,0,
+    -16,0,16,0,12,0,0,0,4,0,-4,0,2,0,0,0,-1,0,1,0] :
+    List ℚ)[j-1]?).getD 0
+
+def A98 (j : ℕ) : ℚ :=
+  1/256 * (([0,0,512,0,768,0,256,0,0,0,-128,0,128,0,96,0,0,0,32,0,
+    -32,0,16,0,0,0,-8,0,8,0,-4,0,0,0,-3,0,-2,0,1,0] :
+    List ℚ)[j-1]?).getD 0
+
+namespace Eighth
+open Nested (H q exactLift piece inside8)
+
+-- At base −4 these describe the contributions from −t and it.
+private def E (j : ℕ) : ℚ :=
+  if j = 1 then -2 else if j = 5 then 1 else if j = 7 then 1 else 0
+private def F (j : ℕ) : ℚ :=
+  if j = 1 then 2 else if j = 3 then -2 else if j = 5 then 1 else 0
+private def J (j : ℕ) : ℚ :=
+  if j = 1 then 2 else if j = 5 then -1 else if j = 7 then 1 else 0
+
+-- The separate arguments pt at base −64 and −t/2 at base −1024.
+private def G (j : ℕ) : ℚ :=
+  if j = 1 then 2 else if j = 3 then 1/2 else if j = 7 then -1/16 else 0
+private def D (j : ℕ) : ℚ :=
+  if j = 1 then -1 else if j = 5 then 1/32 else if j = 7 then 1/128 else 0
+private def S (j : ℕ) : ℚ :=
+  if j = 1 then 1 else if j = 3 then 1/4 else if j = 5 then 1/32 else 0
+
+set_option maxHeartbeats 3000000 in
+private lemma table94 :
+    ∀ j : Fin 24, A94 (j.val+1) = pad 1 3 G (j.val+1) +
+      pack (-4) 8 E (j.val+1) + pack (-4) 8 F (j.val+1) := by
+  decide +kernel
+
+set_option maxHeartbeats 3000000 in
+private lemma table95 :
+    ∀ j : Fin 40, A95 (j.val+1) = pad 1 5 D (j.val+1) +
+      pack (-4) 8 F (j.val+1) + pack (-4) 8 F (j.val+1) := by
+  decide +kernel
+
+set_option maxHeartbeats 3000000 in
+private lemma table97 :
+    ∀ j : Fin 40, A97 (j.val+1) = pad 1 5 S (j.val+1) +
+      pack (-4) 8 J (j.val+1) + pack (-4) 8 J (j.val+1) := by
+  decide +kernel
+
+private lemma merge {k : ℕ} {B : ℚ} {A U V W : ℕ → ℚ} {a b c : ℝ}
+    (hk : 0 < k) (hb : (-4:ℚ)^k = B)
+    (table : ∀ j : Fin (k*8), A (j.val+1) = pad 1 k U (j.val+1) +
+      pack (-4) 8 V (j.val+1) + pack (-4) 8 W (j.val+1))
+    (hu : HasSum (term 1 B 8 U) a)
+    (hv : HasSum (term 1 (-4) 8 V) b) (hw : HasSum (term 1 (-4) 8 W) c) :
+    HasSum (term 1 B (k*8) A) (a+b+c) := by
+  have packed {T : ℕ → ℚ} {v : ℝ} (h : HasSum (term 1 (-4) 8 T) v) :
+      HasSum (term 1 B (k*8) (pack (-4) 8 T)) v := by
+    rw [← hb, funext (pack_term 1 (-4) (by decide : 0 < 8) T k)]
+    exact group_hasSum hk h
+  have h' : HasSum (term 1 B (k*8) (pad 1 k U)) a :=
+    (pad_iff 1 B 8 U hk a).mpr hu
+  refine ((h'.add (packed hv)).add (packed hw)).congr_fun ?_
+  intro n
+  unfold term
+  rw [← mul_add, ← mul_add, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
+  apply congrArg (fun u : ℝ => ((B:ℝ)⁻¹)^n * u)
+  refine Finset.sum_congr rfl ?_
+  intro j hj
+  obtain ⟨lo,hi⟩ := Finset.mem_Icc.mp hj
+  have ht := table ⟨j-1,by omega⟩
+  simp only [Nat.sub_add_cancel lo] at ht
+  rw [ht, Rat.cast_add, Rat.cast_add, add_div, add_div]
+
+-- Fix the rational blocks and the regrouping factor before elaborating
+-- the analytic arguments of the three summation identities.
+set_option maxHeartbeats 6000000 in
+private lemma merge94 {a b c : ℝ} (hg : HasSum (term 1 (-64) 8 G) a)
+    (he : HasSum (term 1 (-4) 8 E) b) (hf : HasSum (term 1 (-4) 8 F) c) :
+    HasSum (term 1 (-64) 24 A94) (a+b+c) :=
+  @merge 3 (-64) A94 G E F a b c (by decide) (by norm_num) table94 hg he hf
+
+set_option maxHeartbeats 6000000 in
+private lemma merge95 {a b : ℝ} (hd : HasSum (term 1 (-1024) 8 D) a)
+    (hf : HasSum (term 1 (-4) 8 F) b) :
+    HasSum (term 1 (-1024) 40 A95) (a+b+b) :=
+  @merge 5 (-1024) A95 D F F a b b (by decide) (by norm_num) table95 hd hf hf
+
+set_option maxHeartbeats 6000000 in
+private lemma merge97 {a b : ℝ} (hs : HasSum (term 1 (-1024) 8 S) a)
+    (hj : HasSum (term 1 (-4) 8 J) b) :
+    HasSum (term 1 (-1024) 40 A97) (a+b+b) :=
+  @merge 5 (-1024) A97 S J J a b b (by decide) (by norm_num) table97 hs hj hj
+
+set_option maxHeartbeats 1000000 in
+private lemma commonBlock (t : ℂ) (ht : t^2 = q) :
+    ‖Complex.I*t‖ < 1 ∧
+    HasSum (term 1 (-4) 8 F) (2*(Complex.I*t)*H (Complex.I*t)).im ∧
+    HasSum (term 1 (-4) 8 J) (2*t*H (Complex.I*t)).im := by
+  let z := Complex.I*t
+  have hz : z^2 = -q := by
+    rw [show z = Complex.I*t by rfl,mul_pow,ht,Complex.I_sq,neg_one_mul]
+  have pz : t*z = Nested.p := by
+    rw [show t*z = Complex.I*t^2 by unfold z; ring, ht]
+    apply Complex.ext <;> norm_num [Nested.p,q,Complex.mul_re,Complex.mul_im]
+  have iz : (Complex.I*t)*z = -q := by
+    rw [show (Complex.I*t)*z = z^2 by unfold z; ring,hz]
+  have z8 : z ^ 8 = ((((-4:ℚ):ℝ)⁻¹ : ℝ) : ℂ) := by
+    rw [show (8:ℕ) = 2*4 by decide,pow_mul,hz,neg_pow]
+    apply Complex.ext <;> norm_num [q,pow_succ,Complex.mul_re,Complex.mul_im]
+  have zn := inside8 z8 (by norm_num)
+  refine ⟨zn, piece (Complex.I*t) z (-4) F zn z8 ?_ ?_, piece t z (-4) J zn z8 ?_ ?_⟩
+  · intro k hk hu
+    interval_cases k <;> norm_num [F]
+  · intro k hk
+    rw [iz,hz]
+    interval_cases k <;> norm_num [F,q,pow_succ,Complex.mul_re,Complex.mul_im]
+  · intro k hk hu
+    interval_cases k <;> norm_num [J]
+  · intro k hk
+    rw [pz,hz]
+    interval_cases k <;> norm_num [J,Nested.p,q,pow_succ,Complex.mul_re,Complex.mul_im]
+
+set_option maxHeartbeats 6000000 in
+private lemma companion (t : ℂ) (ht : t^2 = q)
+    (hi : t.im < 0) (hr : 0 < t.re) (hs : 0 < t.re + t.im) :
+    HasSum (term 1 (-64) 24 A94) (2*(Complex.I*t)*((π:ℂ)*Complex.I)).im := by
+  let x := Nested.p*t
+  let y := -t
+  let z := Complex.I*t
+  obtain ⟨zn,hf,_⟩ := commonBlock t ht
+  have hx : x^2 = (⟨1/4,1/4⟩:ℂ) := by
+    rw [show x = Nested.p*t by rfl, mul_pow, ht]
+    apply Complex.ext <;> norm_num [Nested.p,q,pow_two,Complex.mul_re,Complex.mul_im]
+  have hy : y^2 = q := by simp [y,ht]
+  have px : (Complex.I*t)*x = (⟨0,1/2⟩:ℂ) := by
+    rw [show (Complex.I*t)*x = Complex.I*Nested.p*t^2 by unfold x; ring, ht]
+    apply Complex.ext <;> norm_num [Nested.p,q,Complex.mul_re,Complex.mul_im]
+  have py : (Complex.I*t)*y = -Nested.p := by
+    rw [show (Complex.I*t)*y = -Complex.I*t^2 by unfold y; ring,ht]
+    apply Complex.ext <;> norm_num [Nested.p,q,Complex.mul_re,Complex.mul_im]
+  have x8 : x ^ 8 = ((((-64:ℚ):ℝ)⁻¹ : ℝ) : ℂ) := by
+    rw [show (8:ℕ) = 2*4 by decide, pow_mul,hx]
+    apply Complex.ext <;> norm_num [pow_succ,Complex.mul_re,Complex.mul_im]
+  have y8 : y ^ 8 = ((((-4:ℚ):ℝ)⁻¹ : ℝ) : ℂ) := by
+    rw [show (8:ℕ) = 2*4 by decide, pow_mul,hy]
+    apply Complex.ext <;> norm_num [q,pow_succ,Complex.mul_re,Complex.mul_im]
+  have xn := inside8 x8 (by norm_num)
+  have yn := inside8 y8 (by norm_num)
+  have ix : 0 < x.im := by
+    norm_num [x,Nested.p,Complex.mul_im]
+    linarith
+  have iy : 0 < y.im := by simpa [y] using hi
+  have iz : 0 < z.im := by simpa [z,Complex.mul_im] using hr
+  have hprod : (1+x)*(1+y)*(1+z)+(1-x)*(1-y)*(1-z) = 0 := by
+    rw [show (1+x)*(1+y)*(1+z)+(1-x)*(1-y)*(1-z) =
+      2 + 2*t^2*(Nested.p*Complex.I - Nested.p - Complex.I) by unfold x y z; ring, ht]
+    apply Complex.ext <;> norm_num [Nested.p,q,Complex.mul_re,Complex.mul_im]
+  rw [← exactLift xn yn zn ix iy iz hprod, mul_add, mul_add, Complex.add_im, Complex.add_im]
+  refine @merge94 (2*(Complex.I*t)*H x).im (2*(Complex.I*t)*H y).im
+    (2*(Complex.I*t)*H z).im ?_ ?_ hf
+  · apply piece (Complex.I*t) x (-64) G xn x8
+    · intro k hk hu
+      interval_cases k <;> norm_num [G]
+    · intro k hk
+      rw [px,hx]
+      interval_cases k <;> norm_num [G,pow_succ,Complex.mul_re,Complex.mul_im]
+  · apply piece (Complex.I*t) y (-4) E yn y8
+    · intro k hk hu
+      interval_cases k <;> norm_num [E]
+    · intro k hk
+      rw [py,hy]
+      interval_cases k <;> norm_num [E,Nested.p,q,pow_succ,Complex.mul_re,Complex.mul_im]
+
+private def m : ℂ := ⟨-1/2,0⟩
+
+set_option maxHeartbeats 6000000 in
+private lemma forty (t : ℂ) (ht : t^2 = q)
+    (hi : t.im < 0) (hr : 0 < t.re) :
+    HasSum (term 1 (-1024) 40 A95) (2*(Complex.I*t)*((π:ℂ)*Complex.I)).im ∧
+    HasSum (term 1 (-1024) 40 A97) (2*t*((π:ℂ)*Complex.I)).im := by
+  let x := m*t
+  let y := Complex.I*t
+  obtain ⟨yn,hf,hj⟩ := commonBlock t ht
+  have hx : x^2 = (⟨1/8,-1/8⟩:ℂ) := by
+    rw [show x = m*t by rfl,mul_pow,ht]
+    apply Complex.ext <;> norm_num [m,q,pow_two,Complex.mul_re,Complex.mul_im]
+  have px : (Complex.I*t)*x = (⟨-1/4,-1/4⟩:ℂ) := by
+    rw [show (Complex.I*t)*x = Complex.I*m*t^2 by unfold x; ring,ht]
+    apply Complex.ext <;> norm_num [m,q,Complex.mul_re,Complex.mul_im]
+  have tx : t*x = (⟨-1/4,1/4⟩:ℂ) := by
+    rw [show t*x = m*t^2 by unfold x; ring,ht]
+    apply Complex.ext <;> norm_num [m,q,Complex.mul_re,Complex.mul_im]
+  have x8 : x ^ 8 = ((((-1024:ℚ):ℝ)⁻¹ : ℝ) : ℂ) := by
+    rw [show (8:ℕ) = 2*4 by decide,pow_mul,hx]
+    apply Complex.ext <;> norm_num [pow_succ,Complex.mul_re,Complex.mul_im]
+  have xn := inside8 x8 (by norm_num)
+  have ix : 0 < x.im := by
+    norm_num [x,m,Complex.mul_im]
+    linarith
+  have iy : 0 < y.im := by simpa [y,Complex.mul_im] using hr
+  have hprod : (1+x)*(1+y)*(1+y)+(1-x)*(1-y)*(1-y) = 0 := by
+    rw [show (1+x)*(1+y)*(1+y)+(1-x)*(1-y)*(1-y) =
+      2 + 2*t^2*(2*m*Complex.I + Complex.I^2) by unfold x y; ring,ht,Complex.I_sq]
+    apply Complex.ext <;> norm_num [m,q,Complex.mul_re,Complex.mul_im]
+  have lift := exactLift xn yn yn ix iy iy hprod
+  constructor
+  · rw [← lift,mul_add,mul_add,Complex.add_im,Complex.add_im]
+    refine @merge95 (2*(Complex.I*t)*H x).im (2*(Complex.I*t)*H y).im ?_ hf
+    apply piece (Complex.I*t) x (-1024) D xn x8
+    · intro k hk hu
+      interval_cases k <;> norm_num [D]
+    · intro k hk
+      rw [px,hx]
+      interval_cases k <;> norm_num [D,pow_succ,Complex.mul_re,Complex.mul_im]
+  · rw [← lift,mul_add,mul_add,Complex.add_im,Complex.add_im]
+    refine @merge97 (2*t*H x).im (2*t*H y).im ?_ hj
+    apply piece t x (-1024) S xn x8
+    · intro k hk hu
+      interval_cases k <;> norm_num [S]
+    · intro k hk
+      rw [tx,hx]
+      interval_cases k <;> norm_num [S,pow_succ,Complex.mul_re,Complex.mul_im]
+
+private lemma fromRadicals (s d : ℝ) (hs : s^2 = 1 + Real.sqrt 2)
+    (hd : d^2 = Real.sqrt 2 - 1) (hs' : 0 < s) (hd' : 0 < d) :
+    HasSum (term 1 (-64) 24 A94) (d*π) ∧
+    HasSum (term 1 (-1024) 40 A95) (d*π) ∧
+    HasSum (term 1 (-1024) 40 A97) (s*π) := by
+  have hsd : s*d = 1 := by
+    have hu : (s*d)^2 = 1 := by
+      rw [mul_pow,hs,hd]
+      nlinarith [Real.sq_sqrt (show (0:ℝ) ≤ 2 by norm_num)]
+    nlinarith [mul_pos hs' hd']
+  have hlt : d < s := by nlinarith
+  let t : ℂ := ⟨s/2,-d/2⟩
+  have ht : t^2 = q := by
+    rw [pow_two]
+    apply Complex.ext <;> norm_num [t,q,Complex.mul_re,Complex.mul_im] <;> nlinarith
+  have hi : t.im < 0 := by dsimp [t]; linarith
+  have hr : 0 < t.re := by dsimp [t]; linarith
+  have h94 := companion t ht hi hr (by dsimp [t]; linarith)
+  obtain ⟨h95,h97⟩ := forty t ht hi hr
+  have hsval : (2*t*((π:ℂ)*Complex.I)).im = s*π := by
+    norm_num [t,Complex.mul_re,Complex.mul_im]
+    ring
+  have hdval : (2*(Complex.I*t)*((π:ℂ)*Complex.I)).im = d*π := by
+    norm_num [t,Complex.mul_re,Complex.mul_im]
+    ring
+  rw [hdval] at h94 h95
+  rw [hsval] at h97
+  exact ⟨h94,h95,h97⟩
+
+lemma radical :
+    HasSum (term 1 (-64) 24 A94) (Real.sqrt (Real.sqrt 2 - 1)*π) ∧
+    HasSum (term 1 (-1024) 40 A95) (Real.sqrt (Real.sqrt 2 - 1)*π) ∧
+    HasSum (term 1 (-1024) 40 A97) (Real.sqrt (1 + Real.sqrt 2)*π) := by
+  have h : 1 < Real.sqrt 2 := by
+    nlinarith [Real.sq_sqrt (show (0:ℝ) ≤ 2 by norm_num), Real.sqrt_nonneg 2]
+  exact fromRadicals _ _ (Real.sq_sqrt (by positivity))
+    (Real.sq_sqrt (by linarith)) (by positivity) (Real.sqrt_pos_of_pos (by linarith))
+
+lemma half {B : ℚ} {L : ℕ} {X Y A : ℕ → ℚ} {x y : ℝ} (c : ℚ)
+    (table : ∀ j : Fin L, A (j.val+1) = (X (j.val+1) + c * Y (j.val+1)) / 2)
+    (hx : HasSum (term 1 B L X) (x*π))
+    (hy : HasSum (term 1 B L Y) (y*π)) :
+    HasSum (term 1 B L A) ((x + (c:ℝ) * y) / 2 * π) := by
+  rw [show (x + (c:ℝ) * y) / 2 * π = (1/2) * (x*π + (c:ℝ) * (y*π)) by ring]
+  refine ((hx.add (hy.mul_left (c:ℝ))).mul_left (1/2:ℝ)).congr_fun ?_
+  intro n
+  unfold term
+  rw [mul_left_comm (c:ℝ) (((B:ℝ)⁻¹)^n), ← mul_add,
+    mul_left_comm (1/2:ℝ) (((B:ℝ)⁻¹)^n)]
+  apply congrArg (fun u : ℝ => ((B:ℝ)⁻¹)^n * u)
+  rw [Finset.mul_sum, ← Finset.sum_add_distrib, Finset.mul_sum]
+  refine Finset.sum_congr rfl ?_
+  intro j hj
+  obtain ⟨lo,hi⟩ := Finset.mem_Icc.mp hj
+  have ht := table ⟨j-1,by omega⟩
+  simp only [Nat.sub_add_cancel lo] at ht
+  rw [ht]
+  push_cast
+  ring
+
+end Eighth
+
+theorem r94 : HasSum (term 1 (-64) 24 A94) (Real.sqrt (Real.sqrt 2 - 1) * π) :=
+  Eighth.radical.1
+
+theorem r95 : HasSum (term 1 (-1024) 40 A95) (Real.sqrt (Real.sqrt 2 - 1) * π) :=
+  Eighth.radical.2.1
+
+theorem r97 : HasSum (term 1 (-1024) 40 A97) (Real.sqrt (1 + Real.sqrt 2) * π) :=
+  Eighth.radical.2.2
+
+set_option maxHeartbeats 3000000 in
+theorem r17 : HasSum (term 1 (-64) 24 A17)
+    ((Real.sqrt (1 + Real.sqrt 2) - Real.sqrt (Real.sqrt 2 - 1)) / 2 * π) := by
+  have h : ∀ j : Fin 24, A17 (j.val+1) =
+      (A93 (j.val+1) + (-1) * A94 (j.val+1)) / 2 := by
+    decide +kernel
+  simpa [sub_eq_add_neg] using Eighth.half (-1) h r93 r94
+
+set_option maxHeartbeats 3000000 in
+theorem r18 : HasSum (term 1 (-64) 24 A18)
+    ((Real.sqrt (1 + Real.sqrt 2) + Real.sqrt (Real.sqrt 2 - 1)) / 2 * π) := by
+  have h : ∀ j : Fin 24, A18 (j.val+1) =
+      (A93 (j.val+1) + 1 * A94 (j.val+1)) / 2 := by
+    decide +kernel
+  simpa [sub_eq_add_neg] using Eighth.half 1 h r93 r94
+
+set_option maxHeartbeats 3000000 in
+theorem r96 : HasSum (term 1 (-1024) 40 A96)
+    ((Real.sqrt (1 + Real.sqrt 2) + Real.sqrt (Real.sqrt 2 - 1)) / 2 * π) := by
+  have h : ∀ j : Fin 40, A96 (j.val+1) =
+      (A97 (j.val+1) + 1 * A95 (j.val+1)) / 2 := by
+    decide +kernel
+  simpa [sub_eq_add_neg] using Eighth.half 1 h r97 r95
+
+set_option maxHeartbeats 3000000 in
+theorem r98 : HasSum (term 1 (-1024) 40 A98)
+    ((Real.sqrt (1 + Real.sqrt 2) - Real.sqrt (Real.sqrt 2 - 1)) / 2 * π) := by
+  have h : ∀ j : Fin 40, A98 (j.val+1) =
+      (A97 (j.val+1) + (-1) * A95 (j.val+1)) / 2 := by
+    decide +kernel
+  simpa [sub_eq_add_neg] using Eighth.half (-1) h r97 r95
+
+#print axioms r17
+#print axioms r18
+#print axioms r94
+#print axioms r95
+#print axioms r96
+#print axioms r97
+#print axioms r98
+
+end BBP.Evaluations
+end
+
+-- EighthAngles.lean
+/-!
+# Conversion to the catalogue's trigonometric multipliers
+
+The double-angle formulas give the two equations for the squares.
+Both signs are fixed in the first quadrant. Reflecting the angle
+about π/8 gives the two half-sum identities.
+-/
+
+noncomputable section
+namespace BBP.Evaluations
+open Real BBP.Transform
+
+set_option maxHeartbeats 1000000 in
+theorem eighthMultipliers :
+    Real.sqrt (1 + Real.sqrt 2) = (2:ℝ)^(3/4:ℝ) * cos (π/8) ∧
+    Real.sqrt (Real.sqrt 2 - 1) = (2:ℝ)^(3/4:ℝ) * sin (π/8) ∧
+    (Real.sqrt (1 + Real.sqrt 2) + Real.sqrt (Real.sqrt 2 - 1)) / 2 =
+      (2:ℝ)^(1/4:ℝ) * cos (π/8) ∧
+    (Real.sqrt (1 + Real.sqrt 2) - Real.sqrt (Real.sqrt 2 - 1)) / 2 =
+      (2:ℝ)^(1/4:ℝ) * sin (π/8) := by
+  let x := π/8
+  let s := Real.sqrt (1 + Real.sqrt 2)
+  let d := Real.sqrt (Real.sqrt 2 - 1)
+  let u := (2:ℝ)^(1/4:ℝ)
+  let v := (2:ℝ)^(3/4:ℝ)
+  have h₂ := Real.sq_sqrt (show (0:ℝ) ≤ 2 by norm_num)
+  have h : 1 < Real.sqrt 2 := by nlinarith [Real.sqrt_nonneg 2]
+  have hs : s^2 = 1 + Real.sqrt 2 := Real.sq_sqrt (by positivity)
+  have hd : d^2 = Real.sqrt 2 - 1 := Real.sq_sqrt (by linarith)
+  have hu : u^2 = Real.sqrt 2 := by
+    unfold u
+    rw [← Real.rpow_mul_natCast (by norm_num : (0:ℝ) ≤ 2),Real.sqrt_eq_rpow]
+    norm_num
+  have hv : v = Real.sqrt 2 * u := by
+    unfold v u
+    rw [Real.sqrt_eq_rpow, ← Real.rpow_add (by norm_num : (0:ℝ) < 2)]
+    norm_num
+  have hv₂ : v^2 = 2 * Real.sqrt 2 := by rw [hv,mul_pow,hu,h₂]
+  have hvp : 0 < v := by unfold v; positivity
+  have hx : 2*x = π/4 := by unfold x; ring
+  have ht := Real.cos_two_mul x
+  rw [hx, Real.cos_pi_div_four] at ht
+  have hsin : 4 * sin x ^ 2 = 2 - Real.sqrt 2 := by
+    linarith [Real.sin_sq_add_cos_sq x]
+  have hcos : 4 * cos x ^ 2 = 2 + Real.sqrt 2 := by
+    linarith [Real.sin_sq_add_cos_sq x]
+  have hsp : 0 < sin x := by
+    unfold x
+    exact Real.sin_pos_of_pos_of_lt_pi (by positivity) (by linarith [Real.pi_pos])
+  have hcp : 0 < cos x := by
+    rw [← Real.sin_pi_div_two_sub]
+    unfold x
+    apply Real.sin_pos_of_pos_of_lt_pi <;> linarith [Real.pi_pos]
+  have sc : s = v * cos x := by
+    have he : (v * cos x)^2 = s^2 := by
+      rw [mul_pow,hv₂,hs]
+      linear_combination (Real.sqrt 2 / 2) * hcos + (1/2) * h₂
+    rcases sq_eq_sq_iff_eq_or_eq_neg.mp he with e | e
+    · exact e.symm
+    · have hs₀ : 0 ≤ s := Real.sqrt_nonneg _
+      linarith [mul_pos hvp hcp]
+  have ds : d = v * sin x := by
+    have he : (v * sin x)^2 = d^2 := by
+      rw [mul_pow,hv₂,hd]
+      linear_combination (Real.sqrt 2 / 2) * hsin - (1/2) * h₂
+    rcases sq_eq_sq_iff_eq_or_eq_neg.mp he with e | e
+    · exact e.symm
+    · have hd₀ : 0 ≤ d := Real.sqrt_nonneg _
+      linarith [mul_pos hvp hsp]
+  have href : π/4 - x = x := by unfold x; ring
+  have hc := Real.cos_sub (π/4) x
+  have hn := Real.sin_sub (π/4) x
+  rw [href,Real.cos_pi_div_four,Real.sin_pi_div_four] at hc hn
+  refine ⟨sc,ds,?_,?_⟩
+  · change (s+d)/2 = u * cos x
+    rw [sc,ds,hv]
+    linear_combination -u * hc
+  · change (s-d)/2 = u * sin x
+    rw [sc,ds,hv]
+    linear_combination -u * hn
+
+#print axioms eighthMultipliers
+
+theorem r17_angle : HasSum (term 1 (-64) 24 A17)
+    ((2:ℝ)^(1/4:ℝ) * sin (π/8) * π) := by
+  rw [← eighthMultipliers.2.2.2]
+  exact r17
+
+theorem r18_angle : HasSum (term 1 (-64) 24 A18)
+    ((2:ℝ)^(1/4:ℝ) * cos (π/8) * π) := by
+  rw [← eighthMultipliers.2.2.1]
+  exact r18
+
+theorem r93_angle : HasSum (term 1 (-64) 24 A93)
+    ((2:ℝ)^(3/4:ℝ) * cos (π/8) * π) := by
+  rw [← eighthMultipliers.1]
+  exact r93
+
+theorem r94_angle : HasSum (term 1 (-64) 24 A94)
+    ((2:ℝ)^(3/4:ℝ) * sin (π/8) * π) := by
+  rw [← eighthMultipliers.2.1]
+  exact r94
+
+theorem r95_angle : HasSum (term 1 (-1024) 40 A95)
+    ((2:ℝ)^(3/4:ℝ) * sin (π/8) * π) := by
+  rw [← eighthMultipliers.2.1]
+  exact r95
+
+theorem r96_angle : HasSum (term 1 (-1024) 40 A96)
+    ((2:ℝ)^(1/4:ℝ) * cos (π/8) * π) := by
+  rw [← eighthMultipliers.2.2.1]
+  exact r96
+
+theorem r97_angle : HasSum (term 1 (-1024) 40 A97)
+    ((2:ℝ)^(3/4:ℝ) * cos (π/8) * π) := by
+  rw [← eighthMultipliers.1]
+  exact r97
+
+theorem r98_angle : HasSum (term 1 (-1024) 40 A98)
+    ((2:ℝ)^(1/4:ℝ) * sin (π/8) * π) := by
+  rw [← eighthMultipliers.2.2.2]
+  exact r98
+
+#print axioms r17_angle
+#print axioms r18_angle
+#print axioms r93_angle
+#print axioms r94_angle
+#print axioms r95_angle
+#print axioms r96_angle
+#print axioms r97_angle
+#print axioms r98_angle
+
+end BBP.Evaluations
+end
+
+-- StarCatalogue.lean
+/-! All twelve starred rows, the eighteen seventh-root basis rows,
+and the two eighth-angle rows linked to the opening formula. -/
+namespace BBP
+open Real Transform Evaluations Sevens
+
+set_option maxRecDepth 8000
+set_option maxHeartbeats 3200000
+
+theorem stars_catalogue :
+    HasSum (term 1 (-64) 24 A93) ((2:ℝ)^(3/4:ℝ) * cos (π/8) * π) ∧
+    HasSum (term 1 (-64) 24 A94) ((2:ℝ)^(3/4:ℝ) * sin (π/8) * π) ∧
+    HasSum (term 1 (-1024) 40 A95) ((2:ℝ)^(3/4:ℝ) * sin (π/8) * π) ∧
+    HasSum (term 1 (-1024) 40 A96) ((2:ℝ)^(1/4:ℝ) * cos (π/8) * π) ∧
+    HasSum (term 1 (-1024) 40 A97) ((2:ℝ)^(3/4:ℝ) * cos (π/8) * π) ∧
+    HasSum (term 1 (-1024) 40 A98) ((2:ℝ)^(1/4:ℝ) * sin (π/8) * π) ∧
+    HasSum (term 1 1152921504606846976 840 A99) ((2 : ℝ) ^ (1 / 7 : ℝ) * Real.sqrt 7 * Real.pi) ∧
+    HasSum (term 1 1152921504606846976 840 A100) ((2 : ℝ) ^ (2 / 7 : ℝ) * Real.sqrt 7 * Real.pi) ∧
+    HasSum (term 1 1152921504606846976 840 A101) ((2 : ℝ) ^ (3 / 7 : ℝ) * Real.sqrt 7 * Real.pi) ∧
+    HasSum (term 1 1152921504606846976 840 A102) ((2 : ℝ) ^ (4 / 7 : ℝ) * Real.sqrt 7 * Real.pi) ∧
+    HasSum (term 1 1152921504606846976 840 A103) ((2 : ℝ) ^ (5 / 7 : ℝ) * Real.sqrt 7 * Real.pi) ∧
+    HasSum (term 1 1152921504606846976 840 A104) ((2 : ℝ) ^ (6 / 7 : ℝ) * Real.sqrt 7 * Real.pi) :=
+  ⟨r93_angle, r94_angle, r95_angle, r96_angle, r97_angle, r98_angle, r99, r100, r101, r102, r103, r104⟩
+
+#print axioms stars_catalogue
+
+theorem sevenths_catalogue :
+    HasSum (term 1 4096 168 A43) ((2 : ℝ) ^ (1 / 7 : ℝ) * cs 3 * Real.pi) ∧
+    HasSum (term 1 4096 168 A44) ((2 : ℝ) ^ (1 / 7 : ℝ) * (2 * Real.sqrt 7 - cs 1) * Real.pi) ∧
+    HasSum (term 1 4096 168 A45) ((2 : ℝ) ^ (2 / 7 : ℝ) * cs 1 * Real.pi) ∧
+    HasSum (term 1 4096 168 A46) ((2 : ℝ) ^ (2 / 7 : ℝ) * (2 * Real.sqrt 7 + cs 2) * Real.pi) ∧
+    HasSum (term 1 4096 168 A47) ((2 : ℝ) ^ (3 / 7 : ℝ) * cs 2 * Real.pi) ∧
+    HasSum (term 1 4096 168 A48) ((2 : ℝ) ^ (3 / 7 : ℝ) * (2 * Real.sqrt 7 + cs 3) * Real.pi) ∧
+    HasSum (term 1 4096 168 A49) ((2 : ℝ) ^ (4 / 7 : ℝ) * cs 2 * Real.pi) ∧
+    HasSum (term 1 4096 168 A50) ((2 : ℝ) ^ (4 / 7 : ℝ) * (2 * Real.sqrt 7 + cs 3) * Real.pi) ∧
+    HasSum (term 1 4096 168 A51) ((2 : ℝ) ^ (5 / 7 : ℝ) * cs 1 * Real.pi) ∧
+    HasSum (term 1 4096 168 A52) ((2 : ℝ) ^ (5 / 7 : ℝ) * (2 * Real.sqrt 7 + cs 2) * Real.pi) ∧
+    HasSum (term 1 4096 168 A53) ((2 : ℝ) ^ (6 / 7 : ℝ) * cs 3 * Real.pi) ∧
+    HasSum (term 1 4096 168 A54) ((2 : ℝ) ^ (6 / 7 : ℝ) * (2 * Real.sqrt 7 - cs 1) * Real.pi) ∧
+    HasSum (term 1 1048576 280 A59) ((2 : ℝ) ^ (1 / 7 : ℝ) * cs 1 * Real.pi) ∧
+    HasSum (term 1 1048576 280 A60) ((2 : ℝ) ^ (2 / 7 : ℝ) * cs 2 * Real.pi) ∧
+    HasSum (term 1 1048576 280 A61) ((2 : ℝ) ^ (3 / 7 : ℝ) * cs 3 * Real.pi) ∧
+    HasSum (term 1 1048576 280 A62) ((2 : ℝ) ^ (4 / 7 : ℝ) * cs 3 * Real.pi) ∧
+    HasSum (term 1 1048576 280 A63) ((2 : ℝ) ^ (5 / 7 : ℝ) * cs 2 * Real.pi) ∧
+    HasSum (term 1 1048576 280 A64) ((2 : ℝ) ^ (6 / 7 : ℝ) * cs 1 * Real.pi) :=
+  ⟨r43, r44, r45, r46, r47, r48, r49, r50, r51, r52, r53, r54, r59, r60, r61, r62, r63, r64⟩
+
+#print axioms sevenths_catalogue
+
+theorem eighths_catalogue :
+    HasSum (term 1 (-64) 24 A17) ((2:ℝ)^(1/4:ℝ) * sin (π/8) * π) ∧
+    HasSum (term 1 (-64) 24 A18) ((2:ℝ)^(1/4:ℝ) * cos (π/8) * π) :=
+  ⟨r17_angle, r18_angle⟩
+
+#print axioms eighths_catalogue
+
+end BBP
+

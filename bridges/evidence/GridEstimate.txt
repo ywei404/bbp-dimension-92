@@ -1,0 +1,8 @@
+'BBP.GridEstimate.inversion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.GridEstimate.parseval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.GridEstimate.support' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.GridEstimate.multiplicities' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.GridEstimate.estimate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Prime13.retained_constants' does not depend on any axioms
+'BBP.Prime13.paper_fourier' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Prime13.endpoint_form' depends on axioms: [propext, Classical.choice, Quot.sound]

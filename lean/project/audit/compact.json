@@ -1,0 +1,160 @@
+{
+  "baseRelease": "BBP_Lean_v13r2_interval180.zip",
+  "baseSHA256": "b07b365735a3b37494c5bce302aed10e219191e208ba53492283ad2d9c4e655b",
+  "proofEdits": [
+    "OrderPositive",
+    "PlaneFinish"
+  ],
+  "affected": [
+    "BBPFinal",
+    "I180All",
+    "OrderIff",
+    "OrderPositive",
+    "PlaneFinish"
+  ],
+  "runs": [
+    {
+      "first": {
+        "module": "BBPFinal",
+        "threads": 4,
+        "seconds": 7.235,
+        "source": "5ba9d9476fb43d14cce9ec5a9b39721b5c1bab1d595525a9fba50fd0c88ff6a6",
+        "object": "6e5b6c192a8c9ce58bd73711d0c92ab0097d772efbde10995e2b955f764598ec",
+        "log": "2860119003222d01d92d922b92e14b856bfaf4d649aafa4a402e452cd5a79917",
+        "timestamp": 1798355216.4284766
+      },
+      "second": {
+        "module": "BBPFinal",
+        "threads": 4,
+        "seconds": 8.472,
+        "source": "5ba9d9476fb43d14cce9ec5a9b39721b5c1bab1d595525a9fba50fd0c88ff6a6",
+        "object": "6e5b6c192a8c9ce58bd73711d0c92ab0097d772efbde10995e2b955f764598ec",
+        "log": "2860119003222d01d92d922b92e14b856bfaf4d649aafa4a402e452cd5a79917",
+        "timestamp": 1798355378.2902627
+      }
+    },
+    {
+      "first": {
+        "module": "I180All",
+        "threads": 4,
+        "seconds": 6.986,
+        "source": "f0efe15abcd310d543d36939cbbf767d10d5f05612bfe8e7806edf6d64dd14cb",
+        "object": "ae77e0bc348bf228fdb93b79516c4cab75b7fdd86d99e8cbefc0df84ce980af2",
+        "log": "e22f70063a8336e79b6cbb919c2727e2458b318c075379095434af1d856cde91",
+        "timestamp": 1798355223.4234781
+      },
+      "second": {
+        "module": "I180All",
+        "threads": 4,
+        "seconds": 8.099,
+        "source": "f0efe15abcd310d543d36939cbbf767d10d5f05612bfe8e7806edf6d64dd14cb",
+        "object": "ae77e0bc348bf228fdb93b79516c4cab75b7fdd86d99e8cbefc0df84ce980af2",
+        "log": "e22f70063a8336e79b6cbb919c2727e2458b318c075379095434af1d856cde91",
+        "timestamp": 1798355386.3943477
+      }
+    },
+    {
+      "first": {
+        "module": "OrderIff",
+        "threads": 4,
+        "seconds": 7.306,
+        "source": "1aeec209a42d13fccbdd70339342538e4fe6e2b4ae1cd0921de9465e8220741a",
+        "object": "ef6cbde28ba400cb8000c27b130e99a4ff1f79a370afb73bd6d213889ddda111",
+        "log": "1511491e153f82d72739af5b9c7f8978f582ed24e37ff52a3e159d20d34ae57f",
+        "timestamp": 1798355209.1744788
+      },
+      "second": {
+        "module": "OrderIff",
+        "threads": 4,
+        "seconds": 7.223,
+        "source": "1aeec209a42d13fccbdd70339342538e4fe6e2b4ae1cd0921de9465e8220741a",
+        "object": "ef6cbde28ba400cb8000c27b130e99a4ff1f79a370afb73bd6d213889ddda111",
+        "log": "1511491e153f82d72739af5b9c7f8978f582ed24e37ff52a3e159d20d34ae57f",
+        "timestamp": 1798355369.8062606
+      }
+    },
+    {
+      "first": {
+        "module": "OrderPositive",
+        "threads": 4,
+        "seconds": 23.52,
+        "source": "7fd02808a8f4da034f6688898bed48767d7ec134cc92b08590042be70221b621",
+        "object": "e161358ae507c95478bc70ffc9c8f899a9ad86465a2684eabf44d5ad46a1f03e",
+        "log": "5724cada9deaea1526cbb774fb3c4a249aa117a7c3c0925bfe3e7a060a31bed5",
+        "timestamp": 1798355150.7579126
+      },
+      "second": {
+        "module": "OrderPositive",
+        "threads": 4,
+        "seconds": 7.797,
+        "source": "7fd02808a8f4da034f6688898bed48767d7ec134cc92b08590042be70221b621",
+        "object": "e161358ae507c95478bc70ffc9c8f899a9ad86465a2684eabf44d5ad46a1f03e",
+        "log": "5724cada9deaea1526cbb774fb3c4a249aa117a7c3c0925bfe3e7a060a31bed5",
+        "timestamp": 1798355313.9562607
+      }
+    },
+    {
+      "first": {
+        "module": "PlaneFinish",
+        "threads": 4,
+        "seconds": 51.067,
+        "source": "83a3d6b8e1c37ecea7c3cd5e47a78406d787614b0d8284d633820e749c65c030",
+        "object": "1ac85809a8ca6c72690a76edca32f29d037e6ad6ab6f5857b8d7fac6352fc35a",
+        "log": "c2d36eef3cf1efd3bcfb7fe177219531a588747772652d2a762fa1afcb91c4fb",
+        "timestamp": 1798355201.8596096
+      },
+      "second": {
+        "module": "PlaneFinish",
+        "threads": 4,
+        "seconds": 48.578,
+        "source": "83a3d6b8e1c37ecea7c3cd5e47a78406d787614b0d8284d633820e749c65c030",
+        "object": "1ac85809a8ca6c72690a76edca32f29d037e6ad6ab6f5857b8d7fac6352fc35a",
+        "log": "c2d36eef3cf1efd3bcfb7fe177219531a588747772652d2a762fa1afcb91c4fb",
+        "timestamp": 1798355362.5752604
+      }
+    }
+  ],
+  "regeneratedAsInParent": {
+    "GroupedDyadic.lean": "600d570ccb246f84a118ea773c0db2b8faa9f5009ccc8208540f2582d6513d2c",
+    "GroupedProjection21A.lean": "aa825fc8a413ea5ee4eb1be34390ed933bc10024d9727a1c566194013ec90c0a",
+    "GroupedProjection21B.lean": "7ab91f2d9b2caa968f5210e4293fa2c9d50813dc7d198fec7d34dbe43e0fa5e7",
+    "GroupedProjection21C.lean": "ec10774b24a31c4cf4f9b3e42aa10cf007067ff456a3b1bfba7df5fecc7f2722",
+    "GroupedProjection21D.lean": "792448cbcd41b04eff9f403b456f18c785e1071e3345d7d7d63355183159a026",
+    "GroupedProjection21E.lean": "2e593fb1301ae1147fddebfbe660a7ec8cc2cec69e040acc041ff56435c2f0d7",
+    "GroupedProjection21F.lean": "8426a2f9afd37ad62a5113c7de31e3ce13fab6829bba9b121ed41607adb0a04b",
+    "GroupedProjection21G.lean": "1e06e4dd5a475f7d110b782f68ad4d27dddc2a695e17b5ad7f1814d352245e1d",
+    "GroupedRanks21.lean": "6b32fe9f1a958a7fd5a55a2904f4aeee2c23e379c9db784e0b09ee8ccfb83928",
+    "SharpBasis.lean": "94d7220566ed13f4f8722c006b293383e21ba371b4a94806fdeb8dd6be53b16f",
+    "SharpData.lean": "18663205aac598f7ebfc172c3d0a8b65ea5c4de8e49546c40437488fd8353804",
+    "SharpThree.lean": "b4fe388df8659e15742ae6fcb453aad672b0a5a49ade334da768359c4df3b578"
+  },
+  "recompiledCertificates": [
+    {
+      "module": "SharpData",
+      "threads": 4,
+      "seconds": 18.68,
+      "source": "18663205aac598f7ebfc172c3d0a8b65ea5c4de8e49546c40437488fd8353804",
+      "object": "3257dbe2d99516b01617297d11505d820f70d15e351f985f240708242d4b99c4",
+      "log": "34d6e4ce29da24c641338d1eb9f5210ff659d46a24475295e9be99e4ed2af9bf",
+      "timestamp": 1798355457.5903664
+    },
+    {
+      "module": "GroupedRanks21",
+      "threads": 4,
+      "seconds": 105.574,
+      "source": "6b32fe9f1a958a7fd5a55a2904f4aeee2c23e379c9db784e0b09ee8ccfb83928",
+      "object": "2c732ca2e0119bd428b28469dbbf03ff30818e82560c1287a1a5b2a7884db544",
+      "log": "a30d236fbf6e5bd11b08cb31450eedc0d40ddd11501d3acefad2b0b69f048330",
+      "timestamp": 1798355563.2369683
+    },
+    {
+      "module": "GroupedDyadic",
+      "threads": 4,
+      "seconds": 70.361,
+      "source": "600d570ccb246f84a118ea773c0db2b8faa9f5009ccc8208540f2582d6513d2c",
+      "object": "47e9ad5fda1d7f01e85cfb8a7ef44541962d791a24411dec01b23416c44fb824",
+      "log": "b16b346e6987859f2e01884433df5236dbcd98ff42e6e4abf53f33e44f55f9de",
+      "timestamp": 1798355633.636052
+    }
+  ]
+}

@@ -1,0 +1,2 @@
+'BBP.Formal94.eval_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Formal94.germ_sum' depends on axioms: [propext, Classical.choice, Quot.sound]

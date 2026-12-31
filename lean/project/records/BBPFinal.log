@@ -1,0 +1,191 @@
+BBP.Forced.forced_factors {p N d ν L : ℕ} {B : ℚ} {f H A : Polynomial ℚ} {z t : ℂ} (hN : 0 < N) (hB : 1 < |B|)
+  (hNL : N = d * L) (hA : A = Polynomial.X ^ ν * H.comp (Polynomial.X ^ d)) (hm : f.Monic) (hi : Irreducible f)
+  (hdiv : f ∣ Polynomial.X ^ L - Polynomial.C B) (hp : Nat.Prime p) (hpN : ¬p ∣ N) (hpB : ¬p ∣ B.num.natAbs)
+  (hpD : ¬p ∣ B.den) (hp1 : p ∣ (Polynomial.eval 1 f).num.natAbs) (hz : IsPrimitiveRoot z N) (ht : t ^ N = (↑B)⁻¹)
+  (hc :
+    BBP.Forced.Products (fun j => BBP.Forced.weight N A (BBP.Forced.node t z j)) fun j => 1 - BBP.Forced.node t z j) :
+  f ∣ H
+BBP.Forced.forced_factors_of_sum {p N d ν L : ℕ} {B : ℚ} {f H : Polynomial ℚ} {A : ℕ → ℚ} {x : ℝ} (hN : 0 < N)
+  (hB : 1 < |B|) (hNL : N = d * L) (hA : BBP.Forced.numerator N A = Polynomial.X ^ ν * H.comp (Polynomial.X ^ d))
+  (hm : f.Monic) (hi : Irreducible f) (hdiv : f ∣ Polynomial.X ^ L - Polynomial.C B) (hp : Nat.Prime p) (hpN : ¬p ∣ N)
+  (hpB : ¬p ∣ B.num.natAbs) (hpD : ¬p ∣ B.den) (hp1 : p ∣ (Polynomial.eval 1 f).num.natAbs) (hx : IsAlgebraic ℚ ↑x)
+  (hs : HasSum (BBP.Transform.term 1 B N A) (x * Real.pi)) : f ∣ H
+BBP.Forced.three_complete :
+  BBP.Forced.Complete 3 2 BBP.Forced.D2 ∧
+    BBP.Forced.Complete 5 3 BBP.Forced.D3 ∧ BBP.Forced.Complete 5 (3 / 2) BBP.Forced.D32
+BBP.Forced.shift_basis {D : Polynomial ℚ} (hn : D ≠ 0) :
+  ∃ b, ∀ (j : Fin (24 - D.natDegree)), ↑(b j) = Polynomial.X ^ ↑j * D
+BBP.Forced.exact_projection {d p a : ℕ} {c : ℚ} {u T : ℝ} {A : ℕ → ℚ} (hd : Nat.Prime d) (hc : 1 < c) (hp : Nat.Prime p)
+  (hc1 : c.num.natAbs.factorization p = 1) (hc2 : ¬p ∣ c.den) (hu : u ^ (2 * d) = ↑c)
+  (hT : BBP.Prime13.CyclotomicCoefficient ↑T)
+  (hs : HasSum (BBP.Transform.term 1 (c ^ 12) (d * 24) A) (u ^ (2 * a) * T * Real.pi)) :
+  HasSum (BBP.Transform.term 1 (c ^ 12) (d * 24) (BBP.Prime13.filterResidue d (2 * a) A)) (u ^ (2 * a) * T * Real.pi)
+BBP.Forced.three_applications :
+  BBP.Forced.Application 3 2 BBP.Forced.D2 ∧
+    BBP.Forced.Application 5 3 BBP.Forced.D3 ∧ BBP.Forced.Application 5 (3 / 2) BBP.Forced.D32
+BBP.Forced.degree_dimension_table :
+  BBP.Forced.D2.natDegree = 10 ∧
+    BBP.Forced.D3.natDegree = 14 ∧
+      BBP.Forced.D32.natDegree = 16 ∧
+        Module.finrank ℚ ↥(BBP.Forced.candidates BBP.Forced.D2) = 14 ∧
+          Module.finrank ℚ ↥(BBP.Forced.candidates BBP.Forced.D3) = 10 ∧
+            Module.finrank ℚ ↥(BBP.Forced.candidates BBP.Forced.D32) = 8
+BBP.Forced.complement_values :
+  Polynomial.eval 1 BBP.Forced.G2 = -9 ∧
+    Polynomial.eval 1 BBP.Forced.G3 = -80 ∧ Polynomial.eval 1 BBP.Forced.G32 = -5 / 16
+BBP.Forced.dyadic_expansion :
+  BBP.Forced.D2 =
+    Polynomial.C 32 + Polynomial.C 64 * Polynomial.X + Polynomial.C 80 * Polynomial.X ^ 2 +
+                    Polynomial.C 80 * Polynomial.X ^ 3 +
+                  Polynomial.C 72 * Polynomial.X ^ 4 +
+                Polynomial.C 56 * Polynomial.X ^ 5 +
+              Polynomial.C 36 * Polynomial.X ^ 6 +
+            Polynomial.C 20 * Polynomial.X ^ 7 +
+          Polynomial.C 10 * Polynomial.X ^ 8 +
+        Polynomial.C 4 * Polynomial.X ^ 9 +
+      Polynomial.X ^ 10
+BBP.Prime13.prime_orders {p a : ℕ} (hp : Nat.Prime p) (ho : Odd p) (ha : 1 ≤ a) (hap : a < p) :
+  BBP.Prime13.Represented p a ↔ p ∈ {3, 5, 7, 11, 13}
+BBP.Prime13.no_high_signed.{u_1} {p a : ℕ} {W : ℝ} (hp : Nat.Prime p) (h17 : 17 ≤ p) (ha : 1 ≤ a) (hap : a < p)
+  (hw : W ∈ BBP.Prime13.sineSpace p) (hw0 : W ≠ 0) {κ : Type u_1} (I : Finset κ) (w : κ → ℚ) (x : κ → ℝ)
+  (h : ∀ i ∈ I, ∃ L k B A, 0 < L ∧ 0 < k ∧ |B| = 2 ^ k ∧ HasSum (BBP.Transform.term 1 B L A) (x i)) :
+  ∑ i ∈ I, ↑(w i) * x i ≠ BBP.Prime13.target p a W
+BBP.Prime13.fourRadices_complete : BBP.Dimension.fourRadices
+BBP.Dimension.four_exact :
+  Module.finrank ℚ ↥(BBP.Dimension.family 2) = 80 ∧
+    Module.finrank ℚ ↥(BBP.Dimension.family 3) = 9 ∧
+      Module.finrank ℚ ↥(BBP.Dimension.family (3 / 2)) = 5 ∧ Module.finrank ℚ ↥(BBP.Dimension.family (4 / 3)) = 1
+BBP.Dimension.global_dimension_92 : Module.finrank ℚ ↥BBP.Dimension.globalSpace = 92
+BBP.Plane.no_seventh {N : ℕ} {B : ℚ} (hn : 0 < N) (hb : 1 < |B|) :
+  BBP.Plane.Primitive BBP.Plane.W N B ↔
+    N = 2 ∧ B = -3 ∨ N = 3 ∧ B = -8 ∨ N = 4 ∧ B = -4 ∨ N = 6 ∧ B = -64 / 27 ∨ N = 12 ∧ B = -64 ∨ N = 12 ∧ B = -729 / 64
+BBP.Formal94.formal_and_evaluated :
+  Module.finrank ℚ ↥(Submodule.span ℚ (Set.range BBP.Formal94.H)) = 94 ∧
+    Module.finrank ℚ ↥(Submodule.span ℚ (Set.range BBP.Formal94.H₁)) = 92 ∧
+      LinearIndependent ℚ BBP.Formal94.selected ∧
+        Submodule.span ℚ (Set.range BBP.Formal94.selected) = Submodule.span ℚ (Set.range BBP.Formal94.H) ∧
+          LinearIndependent ℚ ![BBP.Formal94.Δ₁, BBP.Formal94.Δ₂] ∧
+            ∀ (f : BBP.Formal94.Series),
+              f ∈ Submodule.span ℚ (Set.range BBP.Formal94.H) ∧ HasSum (fun z => ↑(f z)) 0 ↔
+                f ∈ Submodule.span ℚ {BBP.Formal94.Δ₁, BBP.Formal94.Δ₂}
+BBP.Grid.two_lengths :
+  (HasSum (BBP.Transform.term 1 16 8 BBP.Grid.bbp) Real.pi ∧
+      BBP.Formal94.FormalIrreducible 16 8 BBP.Grid.bbp ∧
+        (BBP.Formal94.presentation 8).mkQ BBP.Grid.bbpRelation ≠ 0 ∧
+          Module.finrank ℚ ↥(BBP.SmallKernel.value 16 8).ker = 1 ∧ BBP.Grid.KernelSurvives 8 4 16) ∧
+    (HasSum (BBP.Transform.term 1 (-1024) 20 BBP.Grid.bellard) Real.pi ∧
+        BBP.Formal94.FormalIrreducible (-1024) 20 BBP.Grid.bellard ∧
+          (BBP.Formal94.presentation 20).mkQ BBP.Grid.bellardRelation ≠ 0 ∧
+            Module.finrank ℚ ↥(BBP.SmallKernel.value (-1024) 20).ker = 2 ∧ BBP.Grid.KernelSurvives 20 10 (-1024)) ∧
+      LinearIndependent ℚ
+        ![(BBP.Formal94.presentation 8).mkQ BBP.Grid.bbpRelation,
+          (BBP.Formal94.presentation 8).mkQ BBP.Grid.bellardRelation]
+BBP.Pairs.paired_classification (N : ℕ) (B : ℚ) :
+  (0 < N ∧
+      1 < |B| ∧
+        ∃ g, BBP.Mix.Combination g 1 ∧ BBP.Mix.Period g N B ∧ HasSum (BBP.Transform.term 2 B N g) (Real.pi ^ 2)) ↔
+    ∃ i, BBP.Transform.Lifts (BBP.Mix.len i) (BBP.Mix.base i) N B
+BBP.Evaluations.degree_two_catalogue :
+  HasSum (BBP.Transform.term 2 64 6 BBP.Evaluations.coefD1) (Real.pi ^ 2) ∧
+    HasSum (BBP.Transform.term 2 16 8 BBP.Evaluations.coefD2) (Real.pi ^ 2) ∧
+      HasSum (BBP.Transform.term 2 729 12 BBP.Evaluations.coefD3) (Real.pi ^ 2) ∧
+        HasSum (BBP.Transform.term 2 (4096 / 729) 12 BBP.Evaluations.coefD4) (Real.pi ^ 2) ∧
+          HasSum (BBP.Transform.term 2 (531441 / 4096) 24 BBP.Evaluations.coefD5) (Real.pi ^ 2) ∧
+            HasSum (BBP.Transform.term 2 (-64) 12 BBP.Evaluations.coefD6) (Real.pi ^ 2) ∧
+              HasSum (BBP.Transform.term 2 (-1024) 20 BBP.Transform.d7) (Real.pi ^ 2) ∧
+                HasSum (BBP.Transform.term 2 1048576 120 BBP.Evaluations.coefD8) (Real.pi ^ 2) ∧
+                  HasSum (BBP.Transform.term 2 1048576 120 BBP.Evaluations.coefD9) (2 ^ (1 / 3) * Real.pi ^ 2) ∧
+                    HasSum (BBP.Transform.term 2 1048576 120 BBP.Evaluations.coefD10) (2 ^ (2 / 3) * Real.pi ^ 2)
+BBP.Abel.logs_exist (u : ℂ) (hu : u ^ 3 = 2) (S : Finset ℂ) (hs : ∀ z ∈ S, z ∈ BBP.Abel.log_field u) :
+  ∃ L, ∀ z ∈ S, z ≠ 0 → L.G z
+BBP.Abel.reflect (L : BBP.Abel.Logs) {a : ℂ} (ha : L.G a) (hc : L.G (1 - a)) : BBP.Abel.R L (1 - a) = -BBP.Abel.R L a
+BBP.Abel.inv (L : BBP.Abel.Logs) {a : ℂ} (ha : L.G a) (hc : L.G (1 - a)) : BBP.Abel.R L (1 / a) = -BBP.Abel.R L a
+BBP.Abel.pent (L : BBP.Abel.Logs) {a b : ℂ} (ha : L.G a) (hb : L.G b) (hc : L.G (1 - a)) (hd : L.G (1 - b))
+  (hh : L.G (1 - a * b)) :
+  BBP.Abel.R L a + BBP.Abel.R L b - BBP.Abel.R L (a * b) - BBP.Abel.R L (a * (1 - b) / (1 - a * b)) -
+      BBP.Abel.R L (b * (1 - a) / (1 - a * b)) =
+    0
+BBP.Pent.finite_certificate {u : ℂ} (hu : u ^ 3 = 2) {H : Type} [AddCommGroup H] (R : ℂ → H)
+  (hs : ∀ x ∈ BBP.Pent.table, x.valid u R) (ht : ∀ x ∈ BBP.Pent.seeds, x.valid u R) :
+  (List.map (BBP.Pent.Seed.effect u R) BBP.Pent.seeds).sum = (List.map (BBP.Pent.Row.effect u R) BBP.Pent.table).sum
+BBP.Pent.certificate34 {u : ℂ} (hu : u ^ 3 = 2) :
+  BBP.Pent.table.length = 34 ∧
+    BBP.Pent.seeds.length = 7 ∧
+      ∃ L,
+        BBP.Pent.encompasses u L ∧
+          (∀ x ∈ BBP.Pent.table, BBP.Pent.Direct u Complex.I L x ∧ BBP.Pent.Direct u (-Complex.I) L x) ∧
+            (4 • BBP.Pent.seven (1 / u) fun a => 9 • BBP.Abel.R L a - BBP.Abel.R L (a ^ 3)) = 0
+BBP.Abel.first_moment {x : ℂ} (hx : x ^ 3 = 1 / 2) : BBP.Abel.G 1 x = -BBP.Angle.logMoment
+BBP.Abel.third_moment {x : ℂ} (hx : x ^ 3 = 1 / 2) : BBP.Abel.G 3 x = 3 * BBP.Abel.G 1 x
+BBP.Abel.cancellation {L : BBP.Abel.Logs} {x : ℂ} (h : BBP.Abel.SevenOK L x) (hx : x ^ 3 = 1 / 2) :
+  (BBP.Abel.sevenC x fun z => L.s z * BBP.Abel.correction L z) = 0
+BBP.Abel.lattice {x : ℂ} (hx : x ^ 3 = 1 / 2) : ∃ n, BBP.Abel.orbitT x = ↑n * (↑Real.pi ^ 2 / 96)
+BBP.Abel.exact_values {q : ℝ} (hq : 0 < q) (hq3 : q ^ 3 = 1 / 2) :
+  BBP.Abel.orbitT ↑q = 28 * ↑Real.pi ^ 2 ∧
+    BBP.Abel.orbitT (↑q * BBP.Evaluations.Cube.w) = -14 * ↑Real.pi ^ 2 ∧
+      BBP.Abel.orbitT (↑q * BBP.Evaluations.Cube.w ^ 2) = -14 * ↑Real.pi ^ 2
+BBP.Abel.select_integer {x : ℂ} (hx : x ^ 3 = 1 / 2) (p : ℤ)
+  (h : |(BBP.Abel.orbitT x).re / Real.pi ^ 2 - ↑p| < 1 / 1000) : BBP.Abel.orbitT x = ↑p * ↑Real.pi ^ 2
+BBP.Abel.printed_enclosures {q : ℝ} (hq : 0 < q) (hq3 : q ^ 3 = 1 / 2) :
+  |(BBP.Abel.orbitT ↑q).re / Real.pi ^ 2 - 28| < 1 / 1000 ∧
+    |(BBP.Abel.orbitT (↑q * BBP.Evaluations.Cube.w)).re / Real.pi ^ 2 - -14| < 1 / 1000 ∧
+      |(BBP.Abel.orbitT (↑q * BBP.Evaluations.Cube.w ^ 2)).re / Real.pi ^ 2 - -14| < 1 / 1000
+BBP.Second.thirteen : BBP.Upper.Estimate BBP.Second.zeroValues 13
+BBP.Second.multiplier_dim : Module.finrank ℚ ↥(Submodule.span ℚ BBP.Second.multipliers) = 3
+BBP.Second.seven_types {q : ℚ} (hq : q ≠ 0) (N : ℕ) (B : ℚ) :
+  BBP.Seven.Minimal (BBP.Second.Represents ↑q) N B ↔
+    (N, B) ∈ [(6, 64), (8, 16), (12, 729), (12, 4096 / 729), (24, 531441 / 4096), (12, -64), (20, -1024)]
+BBP.Second.unique_irrational_type {N : ℕ} {B : ℚ} :
+  (∃ x, (¬∃ q, x = ↑q) ∧ BBP.Seven.Minimal (BBP.Second.Represents x) N B) ↔ N = 120 ∧ B = 1048576
+BBP.Period.Family.from_finite_injectivity (s : BBP.Period.Family)
+  (h :
+    ∀ (N : ℕ) (B : ℚ) (hn : 0 < N) (hb : 1 < B),
+      have f := s.frame N B hn hb;
+      Set.InjOn (fun a => a f.P) ↑(BBP.Period.periodSpan (BBP.Period.corner f.M) f.t)) :
+  BBP.Period.Conclusion
+BBP.Period.Family.classification_of_preprint (s : BBP.Period.Family) (a : s.FullData) (h : s.Preprint a) :
+  BBP.Period.Conclusion
+BBP.Period.Family.from_relative_pairs (s : BBP.Period.Family) (R : s.RelativeModels) (G : s.Groups)
+  (ho :
+    ∀ (N : ℕ) (B : ℚ) (hn : 0 < N) (hb : 1 < B),
+      BBP.Period.GridData.Presented (s.frame N B hn hb) → (G N B hn hb).DirectOrbitAssertion)
+  (hd : ∀ (N : ℕ) (B : ℚ) (hn : 0 < N) (hb : 1 < B), (G N B hn hb).DensityAssertion) : BBP.Period.Conclusion
+'BBP.Forced.forced_factors' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Forced.forced_factors_of_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Forced.three_complete' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Forced.shift_basis' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Forced.exact_projection' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Forced.three_applications' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Forced.degree_dimension_table' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Forced.complement_values' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Forced.dyadic_expansion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Prime13.prime_orders' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Prime13.no_high_signed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Prime13.fourRadices_complete' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Dimension.four_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Dimension.global_dimension_92' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Plane.no_seventh' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Formal94.formal_and_evaluated' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Grid.two_lengths' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Pairs.paired_classification' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Evaluations.degree_two_catalogue' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Abel.logs_exist' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Abel.reflect' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Abel.inv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Abel.pent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Pent.finite_certificate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Pent.certificate34' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Abel.first_moment' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Abel.third_moment' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Abel.cancellation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Abel.lattice' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Abel.exact_values' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Abel.select_integer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Abel.printed_enclosures' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Second.thirteen' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Second.multiplier_dim' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Second.seven_types' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Second.unique_irrational_type' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Period.Family.from_finite_injectivity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Period.Family.classification_of_preprint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Period.Family.from_relative_pairs' depends on axioms: [propext, Classical.choice, Quot.sound]

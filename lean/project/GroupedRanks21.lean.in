@@ -1,0 +1,4118 @@
+import Mathlib
+import SharpThree
+import SharpBasis
+-- ZeroRows.lean
+/-!
+# The twelve dyadic rows
+
+The coordinates are the coefficients of the orbit remainders in §12.9,
+in increasing powers of Y. At h = 1 they refer to A, otherwise to H.
+The local blocks have lengths 2, 2, 2, 2, 4, 4 and 8.
+-/
+noncomputable section
+namespace BBP.Zero
+open Module
+set_option maxHeartbeats 3000000
+set_option maxRecDepth 4096
+
+abbrev DMap := (Fin 24 → ℚ) →ₗ[ℚ] ℂ
+
+def b (j : Fin 24) : Fin 24 → ℚ := fun i => if i = j then 1 else 0
+
+def rows1 : Fin 7 → Fin 24 → ℚ :=
+  ![(-1:ℚ) • b 0 + b 4,
+    (-1:ℚ) • b 0 + (-1:ℚ) • b 2 + b 8,
+    (-2:ℚ) • b 0 + b 12,
+    (-2:ℚ) • b 2 + (2:ℚ) • b 10 + (-2:ℚ) • b 13 + b 14,
+    (-4:ℚ) • b 0 + b 15,
+    (-3:ℚ) • b 0 + (-1:ℚ) • b 6 + b 16,
+    (-8:ℚ) • b 0 + (-4:ℚ) • b 5 + (4:ℚ) • b 7 + b 21]
+
+theorem independent1 : LinearIndependent ℚ rows1 := by
+  rw [Fintype.linearIndependent_iff]
+  intro a h i
+  have e0 := congrFun h 4
+  have e1 := congrFun h 8
+  have e2 := congrFun h 12
+  have e3 := congrFun h 14
+  have e4 := congrFun h 15
+  have e5 := congrFun h 16
+  have e6 := congrFun h 21
+  simp +decide [Fin.sum_univ_succ,rows1,b] at e0 e1 e2 e3 e4 e5 e6
+  fin_cases i <;> norm_num <;> linarith
+
+theorem kernel1 (L : DMap)
+    (e0 : (-1:ℂ) * L (b 0) + L (b 4) = 0)
+    (e1 : (-1:ℂ) * L (b 0) + (-1:ℂ) * L (b 2) + L (b 8) = 0)
+    (e2 : (-2:ℂ) * L (b 0) + L (b 12) = 0)
+    (e3 : (-2:ℂ) * L (b 2) + (2:ℂ) * L (b 10) + (-2:ℂ) * L (b 13) + L (b 14) = 0)
+    (e4 : (-4:ℂ) * L (b 0) + L (b 15) = 0)
+    (e5 : (-3:ℂ) * L (b 0) + (-1:ℂ) * L (b 6) + L (b 16) = 0)
+    (e6 : (-8:ℂ) * L (b 0) + (-4:ℂ) * L (b 5) + (4:ℂ) * L (b 7) + L (b 21) = 0) :
+    7 ≤ finrank ℚ (LinearMap.ker L) := by
+  apply deduct L rows1 independent1
+  intro i
+  fin_cases i
+  · change L ((-1:ℚ) • b 0 + b 4) = 0
+    simp only [map_add,map_smul]
+    norm_num [Rat.smul_def] at e0 ⊢
+    linear_combination e0
+  · change L ((-1:ℚ) • b 0 + (-1:ℚ) • b 2 + b 8) = 0
+    simp only [map_add,map_smul]
+    norm_num [Rat.smul_def] at e1 ⊢
+    linear_combination e1
+  · change L ((-2:ℚ) • b 0 + b 12) = 0
+    simp only [map_add,map_smul]
+    norm_num [Rat.smul_def] at e2 ⊢
+    linear_combination e2
+  · change L ((-2:ℚ) • b 2 + (2:ℚ) • b 10 + (-2:ℚ) • b 13 + b 14) = 0
+    simp only [map_add,map_smul]
+    norm_num [Rat.smul_def] at e3 ⊢
+    linear_combination e3
+  · change L ((-4:ℚ) • b 0 + b 15) = 0
+    simp only [map_add,map_smul]
+    norm_num [Rat.smul_def] at e4 ⊢
+    linear_combination e4
+  · change L ((-3:ℚ) • b 0 + (-1:ℚ) • b 6 + b 16) = 0
+    simp only [map_add,map_smul]
+    norm_num [Rat.smul_def] at e5 ⊢
+    linear_combination e5
+  · change L ((-8:ℚ) • b 0 + (-4:ℚ) • b 5 + (4:ℚ) • b 7 + b 21) = 0
+    simp only [map_add,map_smul]
+    norm_num [Rat.smul_def] at e6 ⊢
+    linear_combination e6
+
+def rows2 : Fin 2 → Fin 24 → ℚ :=
+  ![(-2:ℚ) • b 4 + (2:ℚ) • b 6 + (2:ℚ) • b 7 + (2:ℚ) • b 12 + b 14 + (-1:ℚ) • b 15 + b 18,
+    (-8:ℚ) • b 5 + (16:ℚ) • b 6 + (8:ℚ) • b 7 + (16:ℚ) • b 12 + (-8:ℚ) • b 13 + (8:ℚ) • b 14 + (-8:ℚ) • b 15 + b 23]
+
+theorem independent2 : LinearIndependent ℚ rows2 := by
+  rw [Fintype.linearIndependent_iff]
+  intro a h i
+  have e0 := congrFun h 18
+  have e1 := congrFun h 23
+  simp +decide [Fin.sum_univ_succ,rows2,b] at e0 e1
+  fin_cases i <;> norm_num <;> linarith
+
+theorem kernel2 (L : DMap)
+    (e0 : (-2:ℂ) * L (b 4) + (2:ℂ) * L (b 6) + (2:ℂ) * L (b 7) + (2:ℂ) * L (b 12) + L (b 14) + (-1:ℂ) * L (b 15) + L (b 18) = 0)
+    (e1 : (-8:ℂ) * L (b 5) + (16:ℂ) * L (b 6) + (8:ℂ) * L (b 7) + (16:ℂ) * L (b 12) + (-8:ℂ) * L (b 13) + (8:ℂ) * L (b 14) + (-8:ℂ) * L (b 15) + L (b 23) = 0) :
+    2 ≤ finrank ℚ (LinearMap.ker L) := by
+  apply deduct L rows2 independent2
+  intro i
+  fin_cases i
+  · change L ((-2:ℚ) • b 4 + (2:ℚ) • b 6 + (2:ℚ) • b 7 + (2:ℚ) • b 12 + b 14 + (-1:ℚ) • b 15 + b 18) = 0
+    simp only [map_add,map_smul]
+    norm_num [Rat.smul_def] at e0 ⊢
+    linear_combination e0
+  · change L ((-8:ℚ) • b 5 + (16:ℚ) • b 6 + (8:ℚ) • b 7 + (16:ℚ) • b 12 + (-8:ℚ) • b 13 + (8:ℚ) • b 14 + (-8:ℚ) • b 15 + b 23) = 0
+    simp only [map_add,map_smul]
+    norm_num [Rat.smul_def] at e1 ⊢
+    linear_combination e1
+
+def rows3 : Fin 2 → Fin 24 → ℚ :=
+  ![(-2:ℚ) • b 1 + (-3:ℚ) • b 3 + b 5,
+    (12:ℚ) • b 1 + (12:ℚ) • b 3 + (4:ℚ) • b 7 + (-8:ℚ) • b 16 + (8:ℚ) • b 17 + (-4:ℚ) • b 18 + (-2:ℚ) • b 19 + (2:ℚ) • b 20 + (-1:ℚ) • b 22 + b 23]
+
+theorem independent3 : LinearIndependent ℚ rows3 := by
+  rw [Fintype.linearIndependent_iff]
+  intro a h i
+  have e0 := congrFun h 5
+  have e1 := congrFun h 23
+  simp +decide [Fin.sum_univ_succ,rows3,b] at e0 e1
+  fin_cases i <;> norm_num <;> linarith
+
+theorem kernel3 (L : DMap)
+    (e0 : (-2:ℂ) * L (b 1) + (-3:ℂ) * L (b 3) + L (b 5) = 0)
+    (e1 : (12:ℂ) * L (b 1) + (12:ℂ) * L (b 3) + (4:ℂ) * L (b 7) + (-8:ℂ) * L (b 16) + (8:ℂ) * L (b 17) + (-4:ℂ) * L (b 18) + (-2:ℂ) * L (b 19) + (2:ℂ) * L (b 20) + (-1:ℂ) * L (b 22) + L (b 23) = 0) :
+    2 ≤ finrank ℚ (LinearMap.ker L) := by
+  apply deduct L rows3 independent3
+  intro i
+  fin_cases i
+  · change L ((-2:ℚ) • b 1 + (-3:ℚ) • b 3 + b 5) = 0
+    simp only [map_add,map_smul]
+    norm_num [Rat.smul_def] at e0 ⊢
+    linear_combination e0
+  · change L ((12:ℚ) • b 1 + (12:ℚ) • b 3 + (4:ℚ) • b 7 + (-8:ℚ) • b 16 + (8:ℚ) • b 17 + (-4:ℚ) • b 18 + (-2:ℚ) • b 19 + (2:ℚ) • b 20 + (-1:ℚ) • b 22 + b 23) = 0
+    simp only [map_add,map_smul]
+    norm_num [Rat.smul_def] at e1 ⊢
+    linear_combination e1
+
+def rows5 : Fin 1 → Fin 24 → ℚ :=
+  ![(-3:ℚ) • b 1 + b 3 + (8:ℚ) • b 4 + (-4:ℚ) • b 5 + (-10:ℚ) • b 6 + (-5:ℚ) • b 7 + (-1:ℚ) • b 9 + (-4:ℚ) • b 12 + (2:ℚ) • b 13 + (-2:ℚ) • b 14 + (2:ℚ) • b 15]
+
+theorem independent5 : LinearIndependent ℚ rows5 := by
+  rw [Fintype.linearIndependent_iff]
+  intro a h i
+  have e0 := congrFun h 15
+  simp +decide [rows5,b] at e0
+  fin_cases i
+  norm_num
+  linarith
+
+theorem kernel5 (L : DMap)
+    (e0 : (-3:ℂ) * L (b 1) + L (b 3) + (8:ℂ) * L (b 4) + (-4:ℂ) * L (b 5) + (-10:ℂ) * L (b 6) + (-5:ℂ) * L (b 7) + (-1:ℂ) * L (b 9) + (-4:ℂ) * L (b 12) + (2:ℂ) * L (b 13) + (-2:ℂ) * L (b 14) + (2:ℂ) * L (b 15) = 0) :
+    1 ≤ finrank ℚ (LinearMap.ker L) := by
+  apply deduct L rows5 independent5
+  intro i
+  fin_cases i
+  · change L ((-3:ℚ) • b 1 + b 3 + (8:ℚ) • b 4 + (-4:ℚ) • b 5 + (-10:ℚ) • b 6 + (-5:ℚ) • b 7 + (-1:ℚ) • b 9 + (-4:ℚ) • b 12 + (2:ℚ) • b 13 + (-2:ℚ) • b 14 + (2:ℚ) • b 15) = 0
+    simp only [map_add,map_smul]
+    norm_num [Rat.smul_def] at e0 ⊢
+    linear_combination e0
+
+#print axioms independent1
+#print axioms kernel1
+#print axioms independent2
+#print axioms kernel2
+#print axioms independent3
+#print axioms kernel3
+#print axioms independent5
+#print axioms kernel5
+
+end BBP.Zero
+end
+
+-- ZeroGaussian.lean
+/-!
+# The seven grouped identities of dyadic order one
+
+Write d(x) = 1 − 1/x. The Gaussian nodes are 1+i and −1+i.
+The two nonreal squared nodes at order six are 1±i√3. At order
+twelve group the nodes with the same cube. At order twenty group
+the nodes with the same fifth power. The statements below use the
+corresponding moments, after this grouping, and impose no conditions
+on the remaining columns.
+-/
+noncomputable section
+namespace BBP.Zero.Binary
+open Module
+open scoped ComplexConjugate Real
+open Complex (I log)
+set_option maxHeartbeats 1600000
+
+def a : ℂ := ⟨1/2,1/2⟩
+def g : ℂ := ⟨3/2,1/2⟩
+def x : ℂ := ⟨3/4,√3/4⟩
+def p : ℂ := ⟨(3-√3)/4,(√3-1)/4⟩
+def r : ℂ := ⟨(3+√3)/4,-(√3+1)/4⟩
+def n : ℂ := ⟨1/2,1/4⟩
+def s : ℂ := ⟨0,√3⟩
+def l : ℂ := ↑(1/2:ℝ)
+def u : ℂ := ↑(3/2:ℝ)
+
+/-- Local moment data after grouping equal powers. The entry involving
+m₁₄ − 2m₁₃ is the single polynomial Y² − 2Y on the quartic orbit. -/
+structure Moments (L : DMap) : Prop where
+  m0 : L (b 0) = log l
+  m2 : L (b 2) = log u
+  m4 : L (b 4) = log a + log (conj a)
+  m5 : L (b 5) = (1+I)*log a + (1-I)*log (conj a)
+  m6 : L (b 6) = log g + log (conj g)
+  m7 : L (b 7) = (-1+I)*log g + (-1-I)*log (conj g)
+  m8 : L (b 8) = log x + log (conj x)
+  m10 : L (b 10) = (1+s)*log x + (1-s)*log (conj x)
+  m12 : L (b 12) = log p + log r + (log (conj p) + log (conj r))
+  m14 : L (b 14) - 2 * L (b 13) =
+    (-1+2*I-s)*log p + (-1+2*I+s)*log r +
+    (-1-2*I+s)*log (conj p) + (-1-2*I-s)*log (conj r)
+  m15 : L (b 15) = 2*(1+I)*(log p + log r) +
+    2*(1-I)*(log (conj p) + log (conj r))
+  m16 : L (b 16) = log n + log (conj n)
+  m21 : L (b 21) = 4*(1+I)*log n + 4*(1-I)*log (conj n)
+
+lemma gaussian : log a + log (conj a) = log l := by
+  rw [combine (z:=a) (w:=conj a) (by norm_num [a]) (by norm_num [a])]
+  have h : a * conj a = l := by
+    apply Complex.ext <;> norm_num [a,l,Complex.mul_re,Complex.mul_im]
+  rw [h]
+
+lemma sixth : log x + log (conj x) = log l + log u := by
+  have hs : (√3)^2 = 3 := Real.sq_sqrt (by norm_num)
+  have h : x * conj x = l * u := by
+    apply Complex.ext <;> norm_num [x,l,u,Complex.mul_re,Complex.mul_im] <;> nlinarith
+  rw [combine (z:=x) (w:=conj x) (by norm_num [x]) (by norm_num [x]),
+    combine (z:=l) (w:=u) (by norm_num [l]) (by norm_num [u]),h]
+
+lemma twelfth : log p + log r = log l ∧ log (conj p) + log (conj r) = log l ∧
+    log p - log (conj p) = log x - log (conj x) := by
+  have hs : (√3)^2 = 3 := Real.sq_sqrt (by norm_num)
+  have hp : 0 < p.re := by
+    change 0 < (3-√3)/4
+    nlinarith [sq_nonneg (√3-2)]
+  have hr : 0 < r.re := by
+    change 0 < (3+√3)/4
+    positivity
+  have h : p * r = l := by
+    apply Complex.ext <;> norm_num [p,r,l,Complex.mul_re,Complex.mul_im] <;> nlinarith
+  have hc : conj p * conj r = l := by
+    rw [← map_mul,h]
+    simp [l,map_ofNat]
+  refine ⟨?_,?_,?_⟩
+  · rw [combine hp hr,h]
+  · rw [combine (z:=conj p) (w:=conj r) (by simpa using hp) (by simpa using hr),hc]
+  · apply same_angle hp (by norm_num [x])
+    apply Complex.ext <;> norm_num [p,x,Complex.mul_re,Complex.mul_im] <;> nlinarith
+
+lemma twentieth : log n = log l + (log a + log (conj g)) ∧
+    log (conj n) = log l + (log (conj a) + log g) := by
+  have h : l * (a * conj g) = n := by
+    apply Complex.ext <;> norm_num [l,a,g,n,Complex.mul_re,Complex.mul_im]
+  have hc : l * (conj a * g) = conj n := by
+    have he := congrArg (fun z : ℂ => conj z) h
+    simpa [l,map_ofNat] using he
+  have hl : 0 < l.re := by norm_num [l]
+  constructor
+  · rw [combine (z:=a) (w:=conj g) (by norm_num [a]) (by norm_num [g]),
+      combine hl (w:=a*conj g) (by norm_num [a,g,Complex.mul_re]), h]
+  · rw [combine (z:=conj a) (w:=g) (by norm_num [a]) (by norm_num [g]),
+      combine hl (w:=conj a*g) (by norm_num [a,g,Complex.mul_re]), hc]
+
+theorem kernel {L : DMap} (h : Moments L) : 7 ≤ finrank ℚ (LinearMap.ker L) := by
+  obtain ⟨hp,hr,hs⟩ := twelfth
+  obtain ⟨hn,hc⟩ := twentieth
+  apply kernel1 L
+  · rw [h.m0,h.m4,gaussian]
+    ring
+  · rw [h.m0,h.m2,h.m8,sixth]
+    ring
+  · rw [h.m0,h.m12,hp,hr]
+    ring
+  · rw [h.m2,h.m10]
+    linear_combination h.m14 + (-1+2*I+s)*hp + (-1-2*I-s)*hr - 2*s*hs + 2*sixth
+  · rw [h.m0,h.m15,hp,hr]
+    ring
+  · rw [h.m0,h.m6,h.m16,hn,hc]
+    linear_combination gaussian
+  · rw [h.m0,h.m5,h.m7,h.m21,hn,hc]
+    ring
+
+#print axioms kernel
+
+end BBP.Zero.Binary
+end
+
+-- ZeroFibre.lean
+/-!
+# Exact dyadic logarithmic evaluation at order one
+
+The root-of-unity filter groups all roots of a given power. Removing a
+single root in the quintic fibre leaves the four nodes on one side of
+the degree-eight orbit. The only branch calculation required for that
+subtraction is multiplication in the open right half-plane.
+-/
+noncomputable section
+namespace BBP.Zero.Binary
+open Module
+open scoped ComplexConjugate Real
+open Complex (I log)
+set_option maxHeartbeats 1600000
+set_option maxRecDepth 4096
+
+def fibre (N : ℕ) (z t : ℂ) (k : ℕ) : ℂ :=
+  ∑ j ∈ Finset.range N, ((t*z^j)⁻¹)^k * log (1 - t*z^j)
+
+lemma fibre_zero {N : ℕ} {z t : ℂ} (hN : 0 < N) (hz : IsPrimitiveRoot z N)
+    (ht : ‖t^N‖ < 1) : fibre N z t 0 = log (1-t^N) := by
+  have small (j : ℕ) : ‖t*z^j‖ < 1 := by
+    by_contra! h
+    have h₁ : 1 ≤ ‖t * z^j‖^N := one_le_pow₀ h
+    rw [← norm_pow,mul_pow,← pow_mul,Nat.mul_comm j N,pow_mul,hz.pow_eq_one,
+      one_pow,mul_one] at h₁
+    exact ht.not_ge h₁
+  have h := BBP.Analytic.residueFilter hN hz small 0
+  let f : ℕ → ℂ := fun m =>
+    if m % N = 0 then (N : ℂ) * (t ^ m / (m : ℂ)) else 0
+  let g : ℕ → ℕ := fun n => N*n
+  have hg : Function.Injective g := fun _ _ e => Nat.eq_of_mul_eq_mul_left hN e
+  have hf : ∀ m ∉ Set.range g, f m = 0 := by
+    intro m hm
+    unfold f
+    split
+    next e =>
+      obtain ⟨k,hk⟩ := Nat.dvd_of_mod_eq_zero e
+      exact (hm ⟨k,hk.symm⟩).elim
+    next => rfl
+  have h' : HasSum f (-(fibre N z t 0)) := by
+    simp only [pow_zero,one_pow,inv_one,one_mul,Finset.sum_neg_distrib,Nat.zero_mod] at h
+    simp only [fibre,pow_zero,one_mul]
+    exact h
+  have h'' := (hg.hasSum_iff hf).mpr h'
+  have hn : (N:ℂ) ≠ 0 := by exact_mod_cast hN.ne'
+  have he : HasSum (fun n : ℕ => (t^N)^n / (n:ℂ)) (-(fibre N z t 0)) := by
+    refine h''.congr_fun ?_
+    intro n
+    simp only [Function.comp_apply,f,g,Nat.mul_mod_right,ite_true,Nat.cast_mul,← pow_mul]
+    by_cases h0 : n = 0
+    · simp [h0]
+    have h₀ : (n : ℂ) ≠ 0 := by exact_mod_cast h0
+    field_simp
+  exact neg_injective (he.unique (Complex.hasSum_taylorSeries_neg_log ht))
+
+lemma fibre_power {N : ℕ} {z t : ℂ} (hN : 0 < N) (hz : IsPrimitiveRoot z N)
+    (ht : ‖t^N‖ < 1) :
+    fibre N z t N = (t^N)⁻¹ * log (1-t^N) := by
+  rw [← fibre_zero hN hz ht]
+  unfold fibre
+  rw [Finset.mul_sum]
+  refine Finset.sum_congr rfl ?_
+  intro j _
+  rw [inv_pow,mul_pow,← pow_mul,Nat.mul_comm j N,pow_mul,hz.pow_eq_one,one_pow,mul_one,
+    pow_zero,one_mul]
+
+def four (z t : ℂ) (k : ℕ) : ℂ := fibre 5 z t k - (t⁻¹)^k * log (1-t)
+
+lemma four_moments {z t w : ℂ} (hz : IsPrimitiveRoot z 5)
+    (ht : ‖t^5‖ < 1) (hu : 0 < (1-t).re) (hw : 0 < w.re)
+    (he : 1-t^5 = (1-t)*w) :
+    four z t 0 = log w ∧ four z t 5 = (t^5)⁻¹ * log w := by
+  constructor
+  · rw [four,fibre_zero (by decide) hz ht,he,← combine hu hw,pow_zero,one_mul]
+    ring
+  · rw [four,fibre_power (by decide) hz ht,he,← combine hu hw,inv_pow]
+    ring
+
+lemma inside {w : ℂ} (h : w.re^2 + w.im^2 < 1) : ‖w‖ < 1 := by
+  have h' : ‖w‖^2 < 1 := by
+    rw [Complex.sq_norm, Complex.normSq_apply]
+    nlinarith
+  nlinarith
+
+def t₅ : ℂ := ⟨-1/2,1/2⟩
+def w₅ : ℂ := ⟨1/8,-1/8⟩
+
+lemma fifth_moments {z : ℂ} (hz : IsPrimitiveRoot z 5) :
+    four z t₅ 0 = log n ∧ four z (conj t₅) 0 = log (conj n) ∧
+    four z t₅ 5 = 4*(1+I)*log n ∧
+    four z (conj t₅) 5 = 4*(1-I)*log (conj n) := by
+  have ht : t₅^5 = w₅ := by
+    apply Complex.ext <;> norm_num [t₅,w₅,pow_succ,Complex.mul_re,Complex.mul_im]
+  have hc : (conj t₅)^5 = conj w₅ := by rw [← map_pow,ht]
+  have hw : ‖w₅‖ < 1 := inside (by norm_num [w₅])
+  have h₁ := four_moments (t:=t₅) (w:=n) hz (by rw [ht];exact hw)
+    (by norm_num [t₅]) (by norm_num [n]) (by
+      rw [ht]
+      apply Complex.ext <;> norm_num [t₅,w₅,n,Complex.mul_re,Complex.mul_im])
+  have h₂ := four_moments (t:=conj t₅) (w:=conj n) hz (by rw [hc];simpa using hw)
+    (by norm_num [t₅]) (by norm_num [n]) (by
+      rw [hc]
+      apply Complex.ext <;> norm_num [t₅,w₅,n,Complex.mul_re,Complex.mul_im])
+  have he : w₅⁻¹ = 4 * (1 + I) := by
+    apply inv_eq_of_mul_eq_one_right
+    apply Complex.ext <;> norm_num [w₅,Complex.mul_re,Complex.mul_im]
+  have hi : (conj w₅)⁻¹ = 4 * (1 - I) := by
+    apply inv_eq_of_mul_eq_one_right
+    apply Complex.ext <;> norm_num [w₅,Complex.mul_re,Complex.mul_im]
+  exact ⟨h₁.1,h₂.1, by rw [h₁.2,ht,he],by rw [h₂.2,hc,hi]⟩
+
+lemma second_moments {z t : ℂ} (hz : IsPrimitiveRoot z 2) (ht : t^2 = 1-x) :
+    fibre 2 z t 0 = log x ∧ fibre 2 z (conj t) 0 = log (conj x) ∧
+    fibre 2 z t 2 = (1+s)*log x ∧
+    fibre 2 z (conj t) 2 = (1-s)*log (conj x) := by
+  have hs : (√3)^2 = 3 := Real.sq_sqrt (by norm_num)
+  have hc : (conj t)^2 = 1 - conj x := by rw [← map_pow,ht,map_sub,map_one]
+  have hw : ‖1 - x‖ < 1 := by
+    apply inside
+    norm_num [x]
+    nlinarith
+  have hh : ‖t^2‖ < 1 := by rw [ht];exact hw
+  have hk : ‖(conj t)^2‖ < 1 := by rw [← map_pow];simpa using hh
+  have he : (1-x)⁻¹ = 1 + s := by
+    apply inv_eq_of_mul_eq_one_right
+    apply Complex.ext <;> norm_num [x,s,Complex.mul_re,Complex.mul_im]
+    all_goals nlinarith
+  have hi : (1-conj x)⁻¹ = 1 - s := by
+    apply inv_eq_of_mul_eq_one_right
+    apply Complex.ext <;> norm_num [x,s,Complex.mul_re,Complex.mul_im]
+    all_goals nlinarith
+  rw [fibre_zero (by decide) hz hh,fibre_zero (by decide) hz hk,
+    fibre_power (by decide) hz hh,fibre_power (by decide) hz hk,ht,hc,he,hi]
+  simp
+
+#print axioms fibre_zero
+#print axioms fifth_moments
+#print axioms second_moments
+
+end BBP.Zero.Binary
+end
+
+-- ZeroDyadic.lean
+/-!
+# Seven independent evaluations of zero at dyadic order one
+
+The map below acts on all twenty-four local polynomial coefficients.
+The seven blocks occur in the order of the table in §12.9. The roots
+of order twenty are represented as a quintic fibre with its Gaussian
+endpoint removed.
+-/
+noncomputable section
+namespace BBP.Zero.Binary
+open Module
+open scoped ComplexConjugate Real
+open Complex (I log)
+set_option maxHeartbeats 2200000
+set_option maxRecDepth 4096
+
+def y (t : ℝ) : ℂ := ⟨(1+t)/2,(t-1)/2⟩
+
+def q4 (k : ℕ) : ℂ :=
+  y (√3)^k * log p + y (-√3)^k * log r +
+  (conj (y (√3)))^k * log (conj p) + (conj (y (-√3)))^k * log (conj r)
+
+lemma cubic_values {t : ℝ} (ht : t^2 = 3) :
+    y t ^ 2 - 2 * y t = -1 + 2*I - (⟨0,t⟩ : ℂ) ∧
+    y t ^ 3 = 2*(1+I) := by
+  have hc : t^3 = 3*t := by rw [pow_succ,ht]
+  constructor <;> apply Complex.ext <;> norm_num [y,pow_succ,Complex.mul_re,Complex.mul_im]
+  all_goals linarith
+
+lemma quartic_values :
+    q4 2 - 2 * q4 1 =
+      (-1+2*I-s)*log p + (-1+2*I+s)*log r +
+      (-1-2*I+s)*log (conj p) + (-1-2*I-s)*log (conj r) ∧
+    q4 3 = 2*(1+I)*(log p + log r) +
+      2*(1-I)*(log (conj p) + log (conj r)) := by
+  have hs : (√3)^2 = 3 := Real.sq_sqrt (by norm_num)
+  obtain ⟨ha,ha'⟩ := cubic_values hs
+  obtain ⟨hb,hb'⟩ := cubic_values (t:=-√3) (by rw [neg_sq,hs])
+  change y (√3) ^ 2 - 2 * y (√3) = -1 + 2*I - s at ha
+  have hm : (⟨0,-√3⟩ : ℂ) = -s := by apply Complex.ext <;> simp [s]
+  rw [hm,sub_neg_eq_add] at hb
+  have hc : conj s = -s := by apply Complex.ext <;> simp [s]
+  have h₁ := congrArg (fun z : ℂ => conj z) ha
+  have h₂ := congrArg (fun z : ℂ => conj z) hb
+  have h₃ := congrArg (fun z : ℂ => conj z) ha'
+  have h₄ := congrArg (fun z : ℂ => conj z) hb'
+  simp [map_ofNat,hc] at h₁ h₂ h₃ h₄
+  constructor
+  · unfold q4
+    linear_combination log p * ha + log r * hb + log (conj p) * h₁ + log (conj r) * h₂
+  · unfold q4
+    linear_combination log p * ha' + log r * hb' + log (conj p) * h₃ + log (conj r) * h₄
+
+def t₀ : ℂ := ⟨√2/2,0⟩
+def t₂ : ℂ := ⟨0,√2/2⟩
+
+lemma low_moments {z : ℂ} (hz : IsPrimitiveRoot z 2) :
+    fibre 2 z t₀ 0 = log l ∧ fibre 2 z t₂ 0 = log u := by
+  have hs : (√2)^2 = 2 := Real.sq_sqrt (by norm_num)
+  have h₀ : t₀^2 = 1 - l := by
+    apply Complex.ext <;> norm_num [t₀,l,pow_two,Complex.mul_re,Complex.mul_im]
+    nlinarith
+  have h₂ : t₂^2 = 1 - u := by
+    apply Complex.ext <;> norm_num [t₂,u,pow_two,Complex.mul_re,Complex.mul_im]
+    nlinarith
+  have h : ‖t₀^2‖ < 1 := by rw [h₀]; apply inside; norm_num [l]
+  have h' : ‖t₂^2‖ < 1 := by rw [h₂]; apply inside; norm_num [u]
+  rw [fibre_zero (by decide) hz h,fibre_zero (by decide) hz h',h₀,h₂]
+  simp
+
+def coordinates (z w t : ℂ) : Fin 24 → ℂ :=
+  ![fibre 2 z t₀ 0,fibre 2 z t₀ 1,
+    fibre 2 z t₂ 0,fibre 2 z t₂ 1,
+    log a + log (conj a), (1+I)*log a + (1-I)*log (conj a),
+    log g + log (conj g), (-1+I)*log g + (-1-I)*log (conj g),
+    fibre 2 z t 0 + fibre 2 z (conj t) 0,
+    fibre 2 z t 1 + fibre 2 z (conj t) 1,
+    fibre 2 z t 2 + fibre 2 z (conj t) 2,
+    fibre 2 z t 3 + fibre 2 z (conj t) 3,
+    q4 0,q4 1,q4 2,q4 3,
+    four w t₅ 0 + four w (conj t₅) 0,
+    four w t₅ 1 + four w (conj t₅) 1,
+    four w t₅ 2 + four w (conj t₅) 2,
+    four w t₅ 3 + four w (conj t₅) 3,
+    four w t₅ 4 + four w (conj t₅) 4,
+    four w t₅ 5 + four w (conj t₅) 5,
+    four w t₅ 6 + four w (conj t₅) 6,
+    four w t₅ 7 + four w (conj t₅) 7]
+
+def evaluation (z w t : ℂ) : DMap where
+  toFun d := ∑ j, (d j : ℂ) * coordinates z w t j
+  map_add' := by
+    intros
+    simp only [Pi.add_apply,Rat.cast_add,add_mul,Finset.sum_add_distrib]
+  map_smul' := by
+    intro c d
+    simp only [Pi.smul_apply,smul_eq_mul,Rat.cast_mul,RingHom.id_apply,Rat.smul_def,
+      Finset.mul_sum,mul_assoc]
+
+lemma column (z w t : ℂ) (i : Fin 24) :
+    evaluation z w t (b i) = coordinates z w t i := by
+  change (∑ j, ((b i j):ℂ) * coordinates z w t j) = _
+  rw [Finset.sum_eq_single i]
+  · simp [b]
+  · intro j _ h
+    simp [b,h]
+  · simp
+
+theorem at_one {z w t : ℂ} (hz : IsPrimitiveRoot z 2) (hw : IsPrimitiveRoot w 5)
+    (ht : t^2 = 1-x) :
+    7 ≤ finrank ℚ (LinearMap.ker (evaluation z w t)) := by
+  obtain ⟨h₀,h₂⟩ := low_moments hz
+  obtain ⟨h₈,h₈',h₁₀,h₁₀'⟩ := second_moments hz ht
+  obtain ⟨h₁₆,h₁₆',h₂₁,h₂₁'⟩ := fifth_moments hw
+  apply kernel
+  constructor
+  all_goals simp only [column]
+  · exact h₀
+  · exact h₂
+  · rfl
+  · rfl
+  · rfl
+  · rfl
+  · exact congrArg₂ (· + ·) h₈ h₈'
+  · exact congrArg₂ (· + ·) h₁₀ h₁₀'
+  · change q4 0 = _
+    simp only [q4,pow_zero,one_mul]
+    ring
+  · exact quartic_values.1
+  · exact quartic_values.2
+  · exact congrArg₂ (· + ·) h₁₆ h₁₆'
+  · exact congrArg₂ (· + ·) h₂₁ h₂₁'
+
+#print axioms at_one
+
+end BBP.Zero.Binary
+end
+
+-- ZeroBlocks.lean
+/-!
+# Arbitrary polynomial weights on the dyadic blocks
+
+The recurrence for a monic orbit equation reduces every logarithmic
+moment to the first d moments. All coefficients remain rational.
+-/
+noncomputable section
+namespace BBP.Zero.Transfer
+open Module Polynomial Finset Binary
+open scoped ComplexConjugate Real
+open Complex (I log)
+set_option maxHeartbeats 3500000
+set_option maxRecDepth 8192
+
+variable {α : Type} [Fintype α] {z w t : ℂ}
+
+def mass (S : α → ℂ) (P : ℚ[X]) := ∑ j, contribution P (S j)
+def moment (S : α → ℂ) (n : ℕ) := ∑ j, S j ^ n * log (1 - (S j)⁻¹)
+
+lemma recurrence (S : α → ℂ) (d : ℕ) (g : Fin d → ℚ)
+    (h : ∀ j, S j ^ d = ∑ i : Fin d, (g i:ℂ) * S j ^ i.val) (n : ℕ) :
+    moment S (d+n) = ∑ i : Fin d, g i • moment S (i.val+n) := by
+  simp only [moment,Rat.smul_def,mul_sum]
+  conv_rhs => rw [sum_comm]
+  refine sum_congr rfl ?_
+  intro j _
+  rw [pow_add,h,sum_mul,sum_mul]
+  refine sum_congr rfl ?_
+  intro i _
+  rw [pow_add]
+  ring
+
+lemma reduce_mass (S : α → ℂ) (d : ℕ) (g : Fin d → ℚ)
+    (h : ∀ j, S j ^ d = ∑ i : Fin d, (g i:ℂ) * S j ^ i.val)
+    (M : Submodule ℚ ℂ) (hb : ∀ n < d, moment S n ∈ M)
+    (P : ℚ[X]) : mass S P ∈ M := by
+  have hm (n : ℕ) : moment S n ∈ M := by
+    induction n using Nat.strong_induction_on with
+    | ind n ih =>
+      by_cases hn : n < d
+      · exact hb n hn
+      have he : moment S n = ∑ i : Fin d, g i • moment S (i.val+(n-d)) := by
+        rw [← recurrence S d g h,Nat.add_sub_of_le (by omega)]
+      rw [he]
+      exact Submodule.sum_mem M fun i _ => M.smul_mem _ (ih _ (by have := i.isLt; omega))
+  induction P using Polynomial.induction_on' with
+  | add P Q hp hq =>
+    have he : mass S (P+Q) = mass S P + mass S Q := by
+      simp only [mass,contribution,_root_.map_add,add_mul,sum_add_distrib]
+    rw [he]
+    exact M.add_mem hp hq
+  | monomial n c =>
+    have he : mass S (monomial n c) = c • moment S n := by
+      rw [← C_mul_X_pow_eq_monomial]
+      simp [mass,contribution,moment,Rat.smul_def,mul_sum,mul_assoc]
+    rw [he]
+    exact M.smul_mem _ (hm n)
+
+lemma reduce_block (S : α → ℂ) (d p : ℕ) (g : Fin d → ℚ)
+    (h : ∀ j, S j ^ d = ∑ i : Fin d, (g i:ℂ) * S j ^ i.val)
+    (hb : ∀ n < d, coordinates z w t ⟨(p+n)%24,by omega⟩ = moment S n)
+    (P : ℚ[X]) : mass S P ∈ (evaluation z w t).range := by
+  apply reduce_mass S d g h
+  intro n hn
+  exact ⟨b ⟨(p+n)%24,by omega⟩, (column z w t _).trans (hb n hn)⟩
+
+def double (z t : ℂ) (j : Fin 2) := (t*z^j.val)⁻¹
+
+lemma double_moment (z t : ℂ) (n : ℕ) :
+    moment (double z t) n = fibre 2 z t n := by
+  unfold moment fibre
+  rw [← Fin.sum_univ_eq_sum_range]
+  simp only [double,inv_inv]
+
+lemma double_pow (hz : IsPrimitiveRoot z 2) (t : ℂ) (j : Fin 2) :
+    double z t j ^ 2 = (t^2)⁻¹ := by
+  rw [double,inv_pow,mul_pow,← pow_mul,Nat.mul_comm j.val 2,pow_mul,
+    hz.pow_eq_one,one_pow,mul_one]
+
+lemma block0 (hz : IsPrimitiveRoot z 2) (w t : ℂ) (P : ℚ[X]) :
+    mass (double z t₀) P ∈ (evaluation z w t).range := by
+  refine reduce_block _ 2 0 ![2,0] ?_ ?_ P
+  · intro j
+    have e : t₀^2 = 1/2 := by
+      apply Complex.ext <;> norm_num [t₀,pow_two,Complex.mul_re,Complex.mul_im]
+      nlinarith [Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 2)]
+    rw [double_pow hz,e]
+    norm_num [Fin.sum_univ_succ]
+  · intro n hn
+    rw [double_moment]
+    interval_cases n <;> rfl
+
+lemma block2 (hz : IsPrimitiveRoot z 2) (w t : ℂ) (P : ℚ[X]) :
+    mass (double z t₂) P ∈ (evaluation z w t).range := by
+  refine reduce_block _ 2 2 ![-2,0] ?_ ?_ P
+  · intro j
+    have e : t₂^2 = -1/2 := by
+      apply Complex.ext <;> norm_num [t₂,pow_two,Complex.mul_re,Complex.mul_im]
+      nlinarith [Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 2)]
+    rw [double_pow hz,e]
+    norm_num [Fin.sum_univ_succ]
+  · intro n hn
+    rw [double_moment]
+    interval_cases n <;> rfl
+
+def ga : Fin 2 → ℂ := ![1+I,1-I]
+def gg : Fin 2 → ℂ := ![-1+I,-1-I]
+
+lemma block4 (z w t : ℂ) (P : ℚ[X]) : mass ga P ∈ (evaluation z w t).range := by
+  refine reduce_block _ 2 4 ![-2,2] ?_ ?_ P
+  · intro j
+    fin_cases j <;> norm_num [ga,Fin.sum_univ_succ] <;> linear_combination Complex.I_sq
+  · intro n hn
+    have ha : (1+I)⁻¹ = 1-a := by
+      apply inv_eq_of_mul_eq_one_right
+      apply Complex.ext <;> norm_num [a,Complex.mul_re,Complex.mul_im]
+    have hb : (1-I)⁻¹ = 1-conj a := by
+      apply inv_eq_of_mul_eq_one_right
+      apply Complex.ext <;> norm_num [a,Complex.mul_re,Complex.mul_im]
+    interval_cases n
+    · change log a + log (conj a) = _
+      norm_num [moment,ga,Fin.sum_univ_succ,ha,hb]
+    · change (1+I)*log a + (1-I)*log (conj a) = _
+      norm_num [moment,ga,Fin.sum_univ_succ,ha,hb]
+
+lemma block6 (z w t : ℂ) (P : ℚ[X]) : mass gg P ∈ (evaluation z w t).range := by
+  refine reduce_block _ 2 6 ![-2,-2] ?_ ?_ P
+  · intro j
+    fin_cases j <;> norm_num [gg,Fin.sum_univ_succ] <;> linear_combination Complex.I_sq
+  · intro n hn
+    have ha : (-1+I)⁻¹ = 1-g := by
+      apply inv_eq_of_mul_eq_one_right
+      apply Complex.ext <;> norm_num [g,Complex.mul_re,Complex.mul_im]
+    have hb : (-1-I)⁻¹ = 1-conj g := by
+      apply inv_eq_of_mul_eq_one_right
+      apply Complex.ext <;> norm_num [g,Complex.mul_re,Complex.mul_im]
+    interval_cases n
+    · change log g + log (conj g) = _
+      norm_num [moment,gg,Fin.sum_univ_succ,ha,hb]
+    · change (-1+I)*log g + (-1-I)*log (conj g) = _
+      norm_num [moment,gg,Fin.sum_univ_succ,ha,hb]
+
+#print axioms reduce_mass
+#print axioms block0
+#print axioms block2
+#print axioms block4
+#print axioms block6
+
+end BBP.Zero.Transfer
+end
+
+-- ZeroBinary.lean
+/-!
+# The remaining dyadic orbits and the seven-dimensional kernel
+-/
+noncomputable section
+namespace BBP.Zero.Transfer
+open Module Polynomial Finset Binary
+open scoped ComplexConjugate Real
+open Complex (I log)
+set_option maxHeartbeats 3500000
+set_option maxRecDepth 8192
+
+variable {z w t : ℂ}
+
+def twos (z t : ℂ) (j : Fin 2 × Fin 2) := double z (![t,conj t] j.1) j.2
+
+lemma two_moment (z t : ℂ) (n : ℕ) :
+    moment (twos z t) n = fibre 2 z t n + fibre 2 z (conj t) n := by
+  rw [← double_moment,← double_moment,moment,Fintype.sum_prod_type,Fin.sum_univ_two]
+  rfl
+
+lemma block8 (hz : IsPrimitiveRoot z 2) (w : ℂ) (ht : t^2 = 1-x) (P : ℚ[X]) :
+    mass (twos z t) P ∈ (evaluation z w t).range := by
+  refine reduce_block _ 4 8 ![-4,0,2,0] ?_ ?_ P
+  · rintro ⟨i,j⟩
+    have hs : (√3)^2 = 3 := Real.sq_sqrt (by norm_num)
+    have hv : (t^2)⁻¹ = 1+s := by
+      rw [ht]
+      apply inv_eq_of_mul_eq_one_right
+      apply Complex.ext <;> norm_num [x,s,Complex.mul_re,Complex.mul_im]
+      all_goals nlinarith
+    have hc : ((conj t)^2)⁻¹ = 1-s := by
+      rw [← _root_.map_pow,← map_inv₀,hv,_root_.map_add,_root_.map_one]
+      apply Complex.ext <;> simp [s]
+    have he : s^2 = -3 := by
+      apply Complex.ext <;> norm_num [s,pow_two,Complex.mul_re,Complex.mul_im]
+
+    norm_num [Fin.sum_univ_succ]
+    rw [show 4=2*2 from rfl,pow_mul]
+    fin_cases i <;> norm_num [twos,double_pow hz,hv,hc] <;> linear_combination he
+  · intro n hn
+    rw [two_moment]
+    interval_cases n <;> rfl
+
+def cubic : Fin 4 → ℂ := ![y (√3),y (-√3),conj (y (√3)),conj (y (-√3))]
+
+lemma cubic_eq {t : ℝ} (ht : t^2 = 3) :
+    y t ^4 = -4 + 4*y t - 2*y t ^2 + 2*y t ^3 := by
+  have h3 : t^3 = 3*t := by rw [pow_succ,ht]
+  have h4 : t^4 = 9 := by rw [show 4=2*2 from rfl,pow_mul,ht];norm_num
+  apply Complex.ext <;> norm_num [y,pow_succ,Complex.mul_re,Complex.mul_im]
+  all_goals linarith
+
+lemma cubic_moment (n : ℕ) : moment cubic n = q4 n := by
+  have hs : (√3)^2 = 3 := Real.sq_sqrt (by norm_num)
+  have hp : 1-(y (√3))⁻¹ = p := by
+    have hh : (y (√3))⁻¹ = 1-p := by
+      apply inv_eq_of_mul_eq_one_right
+      apply Complex.ext <;> norm_num [y,p,Complex.mul_re,Complex.mul_im]
+      all_goals nlinarith
+    rw [hh];ring
+  have hr : 1-(y (-√3))⁻¹ = r := by
+    have hh : (y (-√3))⁻¹ = 1-r := by
+      apply inv_eq_of_mul_eq_one_right
+      apply Complex.ext <;> norm_num [y,r,Complex.mul_re,Complex.mul_im]
+      all_goals nlinarith
+    rw [hh];ring
+  have hpc : 1-(conj (y (√3)))⁻¹ = conj p := by
+    rw [← hp,_root_.map_sub,_root_.map_one,map_inv₀]
+  have hrc : 1-(conj (y (-√3)))⁻¹ = conj r := by
+    rw [← hr,_root_.map_sub,_root_.map_one,map_inv₀]
+  norm_num [moment,cubic,Fin.sum_univ_succ,hp,hr,hpc,hrc,q4]
+  ring
+
+lemma block12 (z w t : ℂ) (P : ℚ[X]) : mass cubic P ∈ (evaluation z w t).range := by
+  refine reduce_block _ 4 12 ![-4,4,-2,2] ?_ ?_ P
+  · intro i
+    have hs : (√3)^2 = 3 := Real.sq_sqrt (by norm_num)
+    have hp := cubic_eq hs
+    have hr := cubic_eq (t:=-√3) (by rw [neg_sq,hs])
+    have hc := congrArg (fun z : ℂ => conj z) hp
+    have hd := congrArg (fun z : ℂ => conj z) hr
+    simp [map_ofNat] at hc hd
+    fin_cases i <;> norm_num [cubic,Fin.sum_univ_succ] <;>
+      first | linear_combination hp | linear_combination hr |
+        linear_combination hc | linear_combination hd
+  · intro n hn
+    rw [cubic_moment]
+    interval_cases n <;> rfl
+
+def quint (w t : ℂ) (j : Fin 4) := (t*w^(j.val+1))⁻¹
+
+def fifths (w : ℂ) (j : Fin 2 × Fin 4) := quint w (![t₅,conj t₅] j.1) j.2
+
+lemma quint_moment (w t : ℂ) (n : ℕ) : moment (quint w t) n = four w t n := by
+  rw [four,fibre,show 5=4+1 from rfl,sum_range_succ']
+  simp only [pow_zero,mul_one,add_sub_cancel_right]
+  rw [← Fin.sum_univ_eq_sum_range]
+  simp only [moment,quint,inv_inv]
+
+lemma fifth_moment (w : ℂ) (n : ℕ) :
+    moment (fifths w) n = four w t₅ n + four w (conj t₅) n := by
+  rw [← quint_moment,← quint_moment,moment,Fintype.sum_prod_type,Fin.sum_univ_two]
+  rfl
+
+lemma quint_eq (hw : IsPrimitiveRoot w 5) (j : Fin 4) {t : ℂ}
+    (ht : t⁻¹ = -1-I ∨ t⁻¹ = -1+I) :
+    quint w t j ^ 8 = -16 + 16*quint w t j - 8*quint w t j ^2 +
+      4*quint w t j ^4 - 2*quint w t j ^6 + 2*quint w t j ^7 := by
+  let u := quint w t j
+  have h₁ : u ^ 5 = (t⁻¹)^5 := by
+    rw [show u = (t*w^(j.val+1))⁻¹ from rfl,inv_pow,mul_pow,
+      ← pow_mul,Nat.mul_comm (j.val+1),pow_mul,hw.pow_eq_one,one_pow,mul_one,inv_pow]
+  have h₂ : u ≠ t⁻¹ := by
+    intro he
+    have ht0 : t ≠ 0 := by
+      intro h0
+      rw [h0,inv_zero] at ht
+      rcases ht with h|h <;> (have hh := congrArg Complex.re h; norm_num at hh)
+    have hu : t*w^(j.val+1) = t := inv_injective he
+    have he' := hw.pow_inj (show j.val+1 < 5 by omega) (by decide : 0 < 5)
+      (mul_left_cancel₀ ht0 (hu.trans (by rw [pow_zero,mul_one])))
+    omega
+  have hp : (-1-I)^5 = 4+4*I := by
+    apply Complex.ext <;> norm_num [pow_succ,Complex.mul_re,Complex.mul_im]
+  have hm : (-1+I)^5 = 4-4*I := by
+    apply Complex.ext <;> norm_num [pow_succ,Complex.mul_re,Complex.mul_im]
+  have hne : (4:ℂ)+4*I ≠ 4-4*I := by
+    intro e
+    have hh := congrArg Complex.im e
+    norm_num at hh
+  have h₃ : (u-(-1-I))*(u-(-1+I)) ≠ 0 := by
+    apply mul_ne_zero <;> apply sub_ne_zero.mpr
+    · rcases ht with h|h
+      · rwa [← h]
+      · intro e
+        rw [h,hm,e,hp] at h₁
+        exact hne h₁
+    · rcases ht with h|h
+      · intro e
+        rw [h,hp,e,hm] at h₁
+        exact hne h₁.symm
+      · rwa [← h]
+  have h₄ : (u^5-(4+4*I))*(u^5-(4-4*I)) = 0 := by
+    rcases ht with h|h <;> simp only [h₁,h,hp,hm,sub_self,zero_mul,mul_zero]
+  have h₅ : (u-(-1-I))*(u-(-1+I)) = u^2 + 2*u + 2 := by
+    linear_combination -1*Complex.I_sq
+  have h₆ : u^10 - 8*u^5 + 32 = 0 := by
+    linear_combination h₄ + 16*Complex.I_sq
+  apply mul_left_cancel₀ h₃
+  rw [h₅]
+  change (u^2 + 2*u + 2) * u^8 = (u^2 + 2*u + 2) *
+    (-16 + 16*u - 8*u^2 + 4*u^4 - 2*u^6 + 2*u^7)
+  linear_combination h₆
+
+lemma block16 (z : ℂ) (hw : IsPrimitiveRoot w 5) (t : ℂ) (P : ℚ[X]) :
+    mass (fifths w) P ∈ (evaluation z w t).range := by
+  refine reduce_block _ 8 16 ![-16,16,-8,0,4,0,-2,2] ?_ ?_ P
+  · rintro ⟨i,j⟩
+    have he : (![t₅,conj t₅] i)⁻¹ = -1-I ∨ (![t₅,conj t₅] i)⁻¹ = -1+I := by
+      fin_cases i
+      · left
+        apply inv_eq_of_mul_eq_one_right
+        apply Complex.ext <;> norm_num [t₅,Complex.mul_re,Complex.mul_im]
+      · right
+        apply inv_eq_of_mul_eq_one_right
+        apply Complex.ext <;> norm_num [t₅,Complex.mul_re,Complex.mul_im]
+    norm_num [Fin.sum_univ_succ,fifths]
+    linear_combination quint_eq hw j he
+  · intro n hn
+    rw [fifth_moment]
+    interval_cases n <;> rfl
+
+def grouped (z w t : ℂ) (P : ℚ[X]) :=
+  mass (double z t₀) P + mass (double z t₂) P + mass ga P + mass gg P +
+  mass (twos z t) P + mass cubic P + mass (fifths w) P
+
+theorem dyadic_moments (hz : IsPrimitiveRoot z 2) (hw : IsPrimitiveRoot w 5)
+    (ht : t^2 = 1-x) (P : ℚ[X]) : ∃ v, evaluation z w t v = grouped z w t P := by
+  change grouped z w t P ∈ (evaluation z w t).range
+  unfold grouped
+  let M := (evaluation z w t).range
+  exact M.add_mem (M.add_mem (M.add_mem (M.add_mem (M.add_mem
+    (M.add_mem (block0 hz w t P) (block2 hz w t P)) (block4 z w t P))
+    (block6 z w t P)) (block8 hz w ht P)) (block12 z w t P)) (block16 z hw t P)
+
+theorem dyadic_kernel {L : DMap} {c : ℂ} (hz : IsPrimitiveRoot z 2)
+    (hw : IsPrimitiveRoot w 5) (ht : t^2 = 1-x)
+    (h : ∀ v, ∃ P : ℚ[X], L v = c * grouped z w t P) :
+    7 ≤ finrank ℚ L.ker := by
+  apply by_image (at_one hz hw ht) c
+  intro v
+  obtain ⟨P,hP⟩ := h v
+  obtain ⟨y,hy⟩ := dyadic_moments hz hw ht P
+  exact ⟨y,by rw [hP,hy]⟩
+
+#print axioms block8
+#print axioms block12
+#print axioms block16
+#print axioms dyadic_moments
+#print axioms dyadic_kernel
+
+end BBP.Zero.Transfer
+end
+
+-- ZeroSeven.lean
+/-! # A factorization of the dyadic support into its seven analytic blocks -/
+noncomputable section
+namespace BBP.Zero.Transfer
+open Module Polynomial Binary Finset
+open scoped ComplexConjugate Real
+open Complex (I)
+set_option maxHeartbeats 2200000
+set_option maxRecDepth 65536
+
+variable {z w t : ℂ}
+
+lemma pdouble (hz : IsPrimitiveRoot z 2) (t u : ℂ) :
+    (∏ j, (u-double z t j)) = u^2-(t^2)⁻¹ := by
+  have h : z ≠ 1 := by
+    intro e
+    have he := hz.pow_inj (by decide : 1 < 2) (by decide : 0 < 2)
+      (show z^1 = z^0 by rw [pow_one,pow_zero,e])
+    omega
+  have hz' : z = -1 := by
+    have he : (z-1)*(z+1) = 0 := by linear_combination hz.pow_eq_one
+    exact eq_neg_of_add_eq_zero_left ((mul_eq_zero.mp he).resolve_left (sub_ne_zero.mpr h))
+  rw [Fin.prod_univ_two,hz']
+  simp only [double,Fin.val_zero,Fin.val_one,pow_zero,pow_one,
+    mul_one,mul_neg,inv_neg,← inv_pow]
+  ring
+
+#print axioms pdouble
+
+lemma ptwos (hz : IsPrimitiveRoot z 2) (ht : t^2=1-x) (u : ℂ) :
+    (∏ j, (u-twos z t j)) = u^4-2*u^2+4 := by
+  have hs : (√3)^2 = 3 := Real.sq_sqrt (by norm_num)
+  have hv : (t^2)⁻¹ = 1+s := by
+    rw [ht]
+    apply inv_eq_of_mul_eq_one_right
+    apply Complex.ext <;> norm_num [x,s,Complex.mul_re,Complex.mul_im]
+    all_goals nlinarith
+  have hc : ((conj t)^2)⁻¹ = 1-s := by
+    rw [← _root_.map_pow,← map_inv₀,hv,_root_.map_add,_root_.map_one]
+    apply Complex.ext <;> simp [s]
+  have he : s^2 = -3 := by
+    apply Complex.ext <;> norm_num [s,pow_two,Complex.mul_re,Complex.mul_im]
+  rw [Fintype.prod_prod_type,Fin.prod_univ_two]
+  change (∏ j : Fin 2, (u-double z t j)) * (∏ j : Fin 2, (u-double z (conj t) j)) = _
+  rw [pdouble hz,pdouble hz,hv,hc]
+  linear_combination -1*he
+
+#print axioms ptwos
+
+lemma pcubic_pair (u : ℂ) {t : ℝ} (ht : t^2=3) :
+    (u-y t)*(u-conj (y t)) = u^2-(1+(t:ℂ))*u+2 := by
+  have h := conjugate_factor u ((1+t)/2) ((t-1)/2)
+  rw [show ((1+t)/2)^2 + ((t-1)/2)^2 = 2 by nlinarith] at h
+  unfold y
+  rw [h]
+  push_cast
+  ring
+
+#print axioms pcubic_pair
+
+lemma pcubic (u : ℂ) : (∏ j, (u-cubic j)) = u^4-2*u^3+2*u^2-4*u+4 := by
+  have hs : (√3)^2 = 3 := Real.sq_sqrt (by norm_num)
+  have hv : (↑(√3):ℂ)^2 = 3 := by exact_mod_cast hs
+  norm_num [cubic,Fin.prod_univ_succ]
+  calc
+    _ = ((u-y (√3))*(u-conj (y (√3)))) *
+        ((u-y (-√3))*(u-conj (y (-√3)))) := by ring
+    _ = _ := by
+      rw [pcubic_pair _ hs,pcubic_pair _ (t:=-√3) (by rw [neg_sq,hs]),Complex.ofReal_neg]
+      linear_combination -u^2*hv
+
+#print axioms pcubic
+
+def quad (c u : ℂ) := u^4+c*u^3+c^2*u^2+c^3*u+c^4
+
+lemma pquint (hw : IsPrimitiveRoot w 5) (t u : ℂ) :
+    (∏ j, (u-quint w t j)) = quad t⁻¹ u := by
+  let v := w⁻¹
+  let c := t⁻¹
+  have he : v ≠ 1 := by
+    intro h
+    have hh : w=1 := inv_eq_one.mp h
+    have hh' := hw.pow_inj (by decide : 1 < 5) (by decide : 0 < 5)
+      (show w^1 = w^0 by rw [pow_one,pow_zero,hh])
+    omega
+  have hp : v^5 = 1 := by rw [show v = w⁻¹ from rfl,inv_pow,hw.pow_eq_one,inv_one]
+  have hg : 1+v+v^2+v^3+v^4 = 0 := by
+    apply mul_right_cancel₀ (sub_ne_zero.mpr he)
+    linear_combination hp
+  have hq (j : Fin 4) : quint w t j = c*v^(j.val+1) := by
+    unfold quint c v
+    rw [mul_inv,inv_pow]
+  simp only [hq,Fin.prod_univ_succ,Fin.prod_univ_zero,Fin.val_zero,Fin.val_succ,mul_one]
+  change _ = quad c u
+  unfold quad
+  linear_combination (-c*u^3+(-1+v+v^3)*c^2*u^2+(-1+v-v^5)*c^3*u+
+    (-1+v-v^5+v^6)*c^4)*hg
+
+#print axioms pquint
+
+lemma pfifths (hw : IsPrimitiveRoot w 5) (u : ℂ) :
+    (∏ j, (u-fifths w j)) = u^8-2*u^7+2*u^6-4*u^4+8*u^2-16*u+16 := by
+  have ha : t₅⁻¹ = -1-I := by
+    apply inv_eq_of_mul_eq_one_right
+    apply Complex.ext <;> norm_num [t₅,Complex.mul_re,Complex.mul_im]
+  have hb : (conj t₅)⁻¹ = -1+I := by
+    apply inv_eq_of_mul_eq_one_right
+    apply Complex.ext <;> norm_num [t₅,Complex.mul_re,Complex.mul_im]
+  rw [Fintype.prod_prod_type,Fin.prod_univ_two]
+  change (∏ j : Fin 4, (u-quint w t₅ j))*(∏ j : Fin 4, (u-quint w (conj t₅) j)) = _
+  rw [pquint hw,pquint hw,ha,hb]
+  unfold quad
+  linear_combination (u^6-4*u^5+(9+I^2)*u^4+(-4+4*I^2)*u^3+(-5+I^4)*u^2+
+    (14-8*I^2+2*I^4)*u+(-15+11*I^2-5*I^4+I^6))*Complex.I_sq
+
+#print axioms pfifths
+
+abbrev Seven := Fin 2 ⊕ Fin 2 ⊕ Fin 2 ⊕ Fin 2 ⊕ (Fin 2 × Fin 2) ⊕ Fin 4 ⊕ (Fin 2 × Fin 4)
+
+def seven (z w t : ℂ) : Seven → ℂ :=
+  Sum.elim (double z t₀) (Sum.elim (double z t₂) (Sum.elim ga (Sum.elim gg
+    (Sum.elim (twos z t) (Sum.elim cubic (fifths w))))))
+
+lemma pseven (hz : IsPrimitiveRoot z 2) (hw : IsPrimitiveRoot w 5)
+    (ht : t^2=1-x) (u : ℂ) :
+    (∏ j, (u-seven z w t j)) = (u^2-2)*((u^2+2)*((u^2-2*u+2)*((u^2+2*u+2)*
+      ((u^4-2*u^2+4)*((u^4-2*u^3+2*u^2-4*u+4)*
+        (u^8-2*u^7+2*u^6-4*u^4+8*u^2-16*u+16)))))) := by
+  have h₀ : (t₀^2)⁻¹ = 2 := by
+    apply inv_eq_of_mul_eq_one_right
+    apply Complex.ext <;> norm_num [t₀,pow_two,Complex.mul_re,Complex.mul_im]
+    nlinarith [Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 2)]
+  have h₂ : (t₂^2)⁻¹ = -2 := by
+    apply inv_eq_of_mul_eq_one_right
+    apply Complex.ext <;> norm_num [t₂,pow_two,Complex.mul_re,Complex.mul_im]
+    nlinarith [Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 2)]
+  have ha : (∏ j, (u-ga j)) = u^2-2*u+2 := by
+    norm_num [ga,Fin.prod_univ_two]
+    linear_combination -1*Complex.I_sq
+  have hg : (∏ j, (u-gg j)) = u^2+2*u+2 := by
+    norm_num [gg,Fin.prod_univ_two]
+    linear_combination -1*Complex.I_sq
+  simp only [seven,Fintype.prod_sum_type,Sum.elim_inl,Sum.elim_inr]
+  rw [pdouble hz,pdouble hz,h₀,h₂,sub_neg_eq_add,ha,hg,ptwos hz ht,pcubic,pfifths hw]
+
+lemma mseven (z w t : ℂ) (P : ℚ[X]) : mass (seven z w t) P = grouped z w t P := by
+  simp only [mass,grouped,seven,Fintype.sum_sum_type,Sum.elim_inl,Sum.elim_inr]
+  ring
+
+#print axioms pseven
+#print axioms mseven
+
+end BBP.Zero.Transfer
+end
+
+-- ZeroImages.lean
+/-!
+# Logarithmic sums over polynomial fibres
+
+Roots are counted with multiplicity. Multiplication of polynomials
+therefore becomes addition of sums. The binomial specialization uses
+the convergent root-of-unity filter, including the principal branch.
+-/
+noncomputable section
+namespace BBP.Zero.Images
+open Polynomial Finset
+open Complex (I log)
+set_option maxHeartbeats 4000000
+set_option maxRecDepth 8192
+
+def M (P : ℂ[X]) (f : ℂ → ℂ) : ℂ :=
+  (P.roots.map (fun x => f x * log (1-x⁻¹))).sum
+
+lemma M_mul {P Q : ℂ[X]} (hP : P ≠ 0) (hQ : Q ≠ 0) (f : ℂ → ℂ) :
+    M (P*Q) f = M P f + M Q f := by
+  rw [M,roots_mul (mul_ne_zero hP hQ),Multiset.map_add,Multiset.sum_add]
+  rfl
+
+lemma M_prod {α : Type} (s : Finset α) (P : α → ℂ[X]) (hp : ∀ i, P i ≠ 0)
+    (f : ℂ → ℂ) : M (∏ i ∈ s, P i) f = ∑ i ∈ s, M (P i) f := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp [M]
+  | @insert i s hi ih =>
+    rw [prod_insert hi,sum_insert hi,M_mul (hp i)
+      (prod_ne_zero_iff.mpr (fun j _ => hp j)),ih]
+
+lemma M_congr {P : ℂ[X]} {f g : ℂ → ℂ} (hp : P ≠ 0)
+    (h : ∀ x, P.eval x = 0 → f x = g x) : M P f = M P g := by
+  apply congrArg Multiset.sum
+  apply Multiset.map_congr rfl
+  intro x hx
+  rw [h x ((mem_roots hp).mp hx)]
+
+lemma M_add (P : ℂ[X]) (f g : ℂ → ℂ) :
+    M P (fun x => f x + g x) = M P f + M P g := by
+  unfold M
+  induction P.roots using Multiset.induction_on with
+  | empty => simp
+  | cons x s ih => simp only [Multiset.map_cons,Multiset.sum_cons,ih]; ring
+
+lemma M_mul_left (P : ℂ[X]) (c : ℂ) (f : ℂ → ℂ) :
+    M P (fun x => c*f x) = c*M P f := by
+  unfold M
+  induction P.roots using Multiset.induction_on with
+  | empty => simp
+  | cons x s ih => simp only [Multiset.map_cons,Multiset.sum_cons,ih]; ring
+
+def B (n : ℕ) (a : ℂ) : ℂ[X] := X^n-C a
+
+variable {n m r h : ℕ} {a b : ℂ}
+
+lemma B_ne (hn : 0 < n) (a : ℂ) : B n a ≠ 0 :=
+  (monic_X_pow_sub_C a hn.ne').ne_zero
+
+@[simp] lemma B_eval (n : ℕ) (a x : ℂ) : (B n a).eval x = x^n-a := by
+  simp [B]
+
+lemma B_roots {v : Fin n → ℂ} (hn : 0 < n)
+    (hv : Function.Injective v) (he : ∀ i, (v i)^n = a) :
+    (B n a).roots = (univ.image v).val := by
+  classical
+  have sub : (univ.image v).val ≤ (B n a).roots := by
+    rw [Multiset.le_iff_subset (univ.image v).nodup]
+    intro y hy
+    change y ∈ univ.image v at hy
+    obtain ⟨i,_,rfl⟩ := mem_image.mp hy
+    rw [mem_roots (B_ne hn a),IsRoot.def,B_eval,he,sub_self]
+  obtain ⟨D,hD⟩ := exists_add_of_le sub
+  have hcard : (B n a).roots.card = n := by
+    rw [← (IsAlgClosed.splits _).natDegree_eq_card_roots]
+    unfold B
+    rw [natDegree_X_pow_sub_C]
+  have hu : (univ.image v).val.card = n := by
+    change (univ.image v).card = _
+    rw [card_image_of_injective _ hv,card_univ,Fintype.card_fin]
+  rw [hD,Multiset.card_add,hu] at hcard
+  rw [hD,Multiset.card_eq_zero.mp (show D.card = 0 by omega),add_zero]
+
+lemma B_mass {v : Fin n → ℂ} (hn : 0 < n)
+    (hv : Function.Injective v) (he : ∀ i, (v i)^n = a) (f : ℂ → ℂ) :
+    M (B n a) f = ∑ i, f (v i)*log (1-(v i)⁻¹) := by
+  classical
+  rw [M,B_roots hn hv he]
+  exact sum_image (f:=fun x => f x * log (1-x⁻¹)) hv.injOn
+
+lemma B_factor {v : Fin h → ℂ} (hh : 0 < h)
+    (hv : Function.Injective v) (he : ∀ i, (v i)^h = a) (m : ℕ) :
+    B (m*h) a = ∏ i, B m (v i) := by
+  classical
+  apply Polynomial.funext
+  intro x
+  have hm : (B h a).Monic := monic_X_pow_sub_C _ hh.ne'
+  have hp := (IsAlgClosed.splits (B h a)).eval_eq_prod_roots (x^m)
+  rw [B_eval,hm.leadingCoeff,one_mul,B_roots hh hv he] at hp
+  change (x^m)^h - a = ∏ y ∈ univ.image v, (x^m-y) at hp
+  rw [prod_image hv.injOn] at hp
+  rw [B_eval,pow_mul,eval_prod]
+  simpa only [B_eval] using hp
+
+lemma B_const (hn : 0 < n) (ha : a ≠ 0) (hs : ‖a⁻¹‖ < 1) (c : ℂ) :
+    M (B n a) (fun _ => c) = c * log (1-a⁻¹) := by
+  obtain ⟨t,ht⟩ := IsAlgClosed.exists_pow_nat_eq a⁻¹ hn
+  have ht0 : t ≠ 0 := by
+    intro e
+    rw [e,zero_pow hn.ne'] at ht
+    exact inv_ne_zero ha ht.symm
+  let z := Complex.exp (2*Real.pi*I/n)
+  have hz : IsPrimitiveRoot z n := Complex.isPrimitiveRoot_exp n hn.ne'
+  have hv : ∀ i, (Transfer.endpoint n t z i)^n = a := by
+    intro i
+    rw [Transfer.endpoint_pow hz,inv_pow,ht,inv_inv]
+  have hf := Binary.fibre_zero hn hz (show ‖t^n‖ < 1 by rw [ht]; exact hs)
+  rw [ht] at hf
+  rw [B_mass hn (Transfer.endpoint_inj hz ht0) hv,← hf,← Finset.mul_sum]
+  apply congrArg (c * ·)
+  rw [Binary.fibre,← Fin.sum_univ_eq_sum_range]
+  simp only [Transfer.endpoint,inv_inv,pow_zero,one_mul]
+
+lemma B_rest (hm : 0 < m) (hr : 0 < r) (ha : a ≠ 0) (hb : b ≠ 0)
+    (hsub : ∀ x : ℂ, x^r = b → x^m = a)
+    (f : ℂ → ℂ) (h : ∀ x : ℂ, x^m = a → x^r ≠ b → f x = 0) :
+    M (B m a) f = M (B r b) f := by
+  classical
+  obtain ⟨t,ht⟩ := IsAlgClosed.exists_pow_nat_eq a⁻¹ hm
+  obtain ⟨s,hs⟩ := IsAlgClosed.exists_pow_nat_eq b⁻¹ hr
+  have ht0 : t ≠ 0 := by
+    intro e
+    rw [e,zero_pow hm.ne'] at ht
+    exact inv_ne_zero ha ht.symm
+  have hs0 : s ≠ 0 := by
+    intro e
+    rw [e,zero_pow hr.ne'] at hs
+    exact inv_ne_zero hb hs.symm
+  let z := Complex.exp (2*Real.pi*I/m)
+  let y := Complex.exp (2*Real.pi*I/r)
+  have hz : IsPrimitiveRoot z m := Complex.isPrimitiveRoot_exp m hm.ne'
+  have hy : IsPrimitiveRoot y r := Complex.isPrimitiveRoot_exp r hr.ne'
+  have hv : ∀ i, (Transfer.endpoint m t z i)^m = a := by
+    intro i
+    rw [Transfer.endpoint_pow hz,inv_pow,ht,inv_inv]
+  have hu : ∀ i, (Transfer.endpoint r s y i)^r = b := by
+    intro i
+    rw [Transfer.endpoint_pow hy,inv_pow,hs,inv_inv]
+  rw [M,B_roots hm (Transfer.endpoint_inj hz ht0) hv,M,B_roots hr (Transfer.endpoint_inj hy hs0) hu]
+  change (∑ x ∈ univ.image (Transfer.endpoint m t z), f x * log (1-x⁻¹)) =
+    ∑ x ∈ univ.image (Transfer.endpoint r s y), f x * log (1-x⁻¹)
+  symm
+  apply sum_subset
+  · intro x hx
+    obtain ⟨i,_,rfl⟩ := mem_image.mp hx
+    exact Transfer.endpoint_mem hm hz ht0 (by rw [inv_pow,ht,inv_inv]; exact hsub _ (hu i))
+  · intro x hx hne
+    obtain ⟨i,_,rfl⟩ := mem_image.mp hx
+    rw [h _ (hv i) (fun e => hne (Transfer.endpoint_mem hr hy hs0
+      (by rw [inv_pow,hs,inv_inv]; exact e))),zero_mul]
+
+#print axioms B_factor
+#print axioms B_const
+#print axioms B_rest
+end BBP.Zero.Images
+end
+
+-- ZeroThree.lean
+/-!
+# The two cubic fibre identities
+
+In each of the two dyadic relations of order three the logarithm
+associated with one cube root d of 1/2 is constant across the three
+roots. Multiplication by d and summation then annihilate this constant.
+-/
+noncomputable section
+namespace BBP.Zero.Cube
+open Complex (log I)
+set_option maxHeartbeats 3000000
+
+private lemma interval {x : ℝ} (h : x^3 = 1/2) : 79/100 < x ∧ x < 4/5 := by
+  have hx : 0 ≤ x := by
+    by_contra! he
+    nlinarith [mul_nonpos_of_nonpos_of_nonneg he.le (sq_nonneg x)]
+  constructor
+  · by_contra! he
+    have := pow_le_pow_left₀ hx he 3
+    linarith
+  · by_contra! he
+    have := pow_le_pow_left₀ (by norm_num : (0:ℝ) ≤ 4/5) he 3
+    linarith
+
+private lemma sector {w : ℂ} (h : w^3 = (⟨1/2,0⟩:ℂ)) :
+    (79/100 < w.re ∧ w.re < 4/5 ∧ w.im = 0) ∨
+    (-(2/5) < w.re ∧ w.re < -(39/100) ∧ w.im^2 = 3*w.re^2) := by
+  have hre := congrArg Complex.re h
+  have him := congrArg Complex.im h
+  norm_num [pow_succ,Complex.mul_re,Complex.mul_im] at hre him
+  by_cases hy : w.im = 0
+  · have he : w.re^3 = 1/2 := by rw [hy] at hre; linarith
+    exact Or.inl ⟨(interval he).1,(interval he).2,hy⟩
+  · have he : w.im*(w.im^2 - 3*w.re^2) = 0 := by linarith
+    have hh := sub_eq_zero.mp ((mul_eq_zero.mp he).resolve_left hy)
+    have hx : (-2*w.re)^3 = 1/2 := by linarith [congrArg (fun t => w.re*t) hh]
+    obtain ⟨ha,hb⟩ := interval hx
+    exact Or.inr ⟨by linarith,by linarith,hh⟩
+
+def A (w : ℂ) := 1-w^2
+def P (w : ℂ) (e : ℂ) := 1+e*w^2
+def Q (w : ℂ) (e : ℂ) := 1-e*w^2
+def D (w : ℂ) (e : ℂ) := 1+e*w
+def a : ℂ := ⟨1,1⟩
+def b : ℂ := ⟨1,-1⟩
+def c : ℂ := ⟨1/2,1/2⟩
+def d : ℂ := ⟨1/2,-1/2⟩
+
+private lemma small {w : ℂ} (h : w^3 = (⟨1/2,0⟩:ℂ)) :
+    0 < (1-w).re ∧ 0 < (1+w).re ∧ 0 < (A w).re ∧
+    0 < (P w a).re ∧ 0 < (P w b).re ∧ 0 < (Q w a).re ∧ 0 < (Q w b).re ∧
+    0 < (D w c).re ∧ 0 < (D w d).re := by
+  have hs : w.re^2 + w.im^2 < 16/25 := by
+    rcases sector h with ⟨hl,hu,hy⟩|⟨hl,hu,hy⟩
+    · rw [hy]
+      nlinarith
+    · rw [hy]
+      nlinarith
+  have hq : ‖w^2‖^2 < 1/2 := by
+    rw [norm_pow,Complex.sq_norm,Complex.normSq_apply]
+    nlinarith [mul_pos (sub_pos.mpr hs) (show 0 < 16/25 + (w.re^2 + w.im^2) by positivity)]
+  rw [Complex.sq_norm,Complex.normSq_apply] at hq
+  have h₁ : ((w^2).re + (w^2).im)^2 < 1 := by nlinarith [sq_nonneg ((w^2).re - (w^2).im)]
+  have h₂ : ((w^2).re - (w^2).im)^2 < 1 := by nlinarith [sq_nonneg ((w^2).re + (w^2).im)]
+  have h₃ : (w.re + w.im)^2 < 4 := by nlinarith [sq_nonneg (w.re - w.im)]
+  have h₄ : (w.re - w.im)^2 < 4 := by nlinarith [sq_nonneg (w.re + w.im)]
+  have e₁ := abs_lt.mp (show |(w^2).re + (w^2).im| < 1 by
+    rw [abs_lt]; constructor <;> nlinarith)
+  have e₂ := abs_lt.mp (show |(w^2).re - (w^2).im| < 1 by
+    rw [abs_lt]; constructor <;> nlinarith)
+  have e₃ := abs_lt.mp (show |w.re + w.im| < 2 by
+    rw [abs_lt]; constructor <;> nlinarith)
+  have e₄ := abs_lt.mp (show |w.re - w.im| < 2 by
+    rw [abs_lt]; constructor <;> nlinarith)
+  simp only [A,P,Q,D,a,b,c,d,Complex.add_re,Complex.sub_re,Complex.one_re,Complex.mul_re]
+  refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_⟩
+  · nlinarith [sq_nonneg w.im]
+  · nlinarith [sq_nonneg w.im]
+  all_goals linarith [e₁.1,e₁.2,e₂.1,e₂.2,e₃.1,e₃.2,e₄.1,e₄.2]
+
+private lemma constants :
+    a+b=2 ∧ a*b=2 ∧ c+d=1 ∧ c*d=1/2 := by
+  refine ⟨?_,?_,?_,?_⟩
+  all_goals apply Complex.ext <;> norm_num [a,b,c,d,Complex.mul_re,Complex.mul_im]
+
+private lemma products {w : ℂ} (h : w^3 = 1/2) :
+    P w a * P w b = 1+w+2*w^2 ∧
+    Q w a * Q w b = 1+w-2*w^2 ∧
+    D w c * D w d = 1+w+w^2/2 := by
+  obtain ⟨e,f,g,j⟩ := constants
+  refine ⟨?_,?_,?_⟩
+  · unfold P
+    linear_combination w^2*e + w^4*f + 2*w*h
+  · unfold Q
+    linear_combination -w^2*e + w^4*f + 2*w*h
+  · unfold D
+    linear_combination w*g + w^2*j
+
+private lemma positive {w : ℂ} (h : w^3 = (⟨1/2,0⟩:ℂ)) (hw : w^3 = 1/2) :
+    0 < (A w * A w).re ∧ 0 < ((1+w)*(1+w+2*w^2)).re ∧
+    0 < (1+w-2*w^2).re ∧ 0 < (1+w+w^2/2).re ∧
+    0 < (A w*(1+w+w^2/2)).re := by
+  have h₁ : A w*A w = 1 + w/2 - 2*w^2 := by unfold A;linear_combination w*hw
+  have h₂ : (1+w)*(1+w+2*w^2) = 2+2*w+3*w^2 := by linear_combination 2*hw
+  have h₃ : A w*(1+w+w^2/2) = 1/2+3*w/4-w^2/2 := by
+    unfold A
+    linear_combination (-1-w/2)*hw
+  rw [h₁,h₂,h₃]
+  rcases sector h with ⟨hl,hu,hy⟩|⟨hl,hu,hy⟩
+  all_goals
+    have hm := mul_pos (sub_pos.mpr hl) (sub_pos.mpr hu)
+    refine ⟨?_,?_,?_,?_,?_⟩
+    all_goals norm_num [pow_two,Complex.mul_re,Complex.mul_im]
+    all_goals nlinarith
+
+lemma log_rows {w : ℂ} (h : w^3 = (⟨1/2,0⟩:ℂ)) :
+    (2 * log (1-w) + 3 * log (1+w) + log (P w a) + log (P w b) = log (3/4)) ∧
+    (3 * log (A w) + log (D w c) + log (D w d) -
+      2 * (log (Q w a) + log (Q w b)) = log (3/8)) := by
+  have hw : w^3 = 1/2 := by rw [h];apply Complex.ext <;> norm_num
+  obtain ⟨hu,hv,hA,hPa,hPb,hQa,hQb,hDc,hDd⟩ := small h
+  obtain ⟨hP,hQ,hD⟩ := products hw
+  obtain ⟨hAA,hPP,hQQ,hDD,hAD⟩ := positive h hw
+  have hsplit : 0 < ((1+w)*P w a).re := by
+    have hf : (1+w)*P w a = 1+w+a*w^2+a/2 := by unfold P; linear_combination a*hw
+    rw [hf]
+    rcases sector h with ⟨hl,hu,hy⟩|⟨hl,hu,hy⟩
+    all_goals
+      have hm := mul_pos (sub_pos.mpr hl) (sub_pos.mpr hu)
+      norm_num [a,pow_two,Complex.mul_re,Complex.mul_im]
+      nlinarith [sq_nonneg (w.re-w.im)]
+  have hpair : log (1-w) + log (1+w) = log (A w) := by
+    rw [combine hu hv]
+    congr 1
+    unfold A
+    ring
+  constructor
+  · have e : A w*A w*((1+w)*(1+w+2*w^2)) = 3/4 := by
+      unfold A
+      linear_combination (-1/2-4*w-2*w^2+3*w^3+2*w^4)*hw
+    calc
+      _ = (log (A w) + log (A w)) +
+          (log (1+w) + (log (P w a) + log (P w b))) := by linear_combination 2*hpair
+      _ = _ := by
+        rw [combine hA hA,← add_assoc (log (1+w)),combine hv hPa,
+          combine hsplit hPb,mul_assoc (1+w),hP,combine hAA hPP,e]
+  · have e : (A w*A w)*(A w*(1+w+w^2/2)) = (1+w-2*w^2)*((1+w-2*w^2)*(3/8)) := by
+      unfold A
+      linear_combination (-5/4-w/2+11*w^2/4+w^3/2-w^4-w^5/2)*hw
+    have h₃ : 0 < (3/8:ℂ).re := by norm_num
+    have h₄ : 0 < ((1+w-2*w^2)*(3/8)).re := by
+      norm_num [Complex.mul_re] at hQQ ⊢
+      linarith
+    have hh : (log (A w) + log (A w)) +
+        (log (A w) + (log (D w c) + log (D w d))) =
+        (log (Q w a) + log (Q w b)) +
+        ((log (Q w a) + log (Q w b)) + log (3/8)) := by
+      rw [combine hA hA,combine hDc hDd,hD,combine hA hDD,combine hAA hAD,
+        combine hQa hQb,hQ,combine hQQ h₃,combine hQQ h₄,e]
+    linear_combination hh
+
+#print axioms log_rows
+
+end BBP.Zero.Cube
+end
+
+-- ZeroFive.lean
+/-!
+# The quintic fibre identity for the dyadic zero at order five
+
+Let w range over the five roots of w⁵ = 1/2. The contribution of one
+fibre is −2w² times a constant logarithm. The products below have been
+reduced modulo w⁵ − 1/2 before their real parts are tested.
+-/
+noncomputable section
+namespace BBP.Zero.Fifth
+open Complex (I log)
+set_option maxHeartbeats 2600000
+
+def P (x : ℂ) := log (1+(1+I)*x) + log (1+(1-I)*x)
+def A (w : ℂ) := 1-w^4
+def B (w : ℂ) := 1+w+2*w^3
+def C (w : ℂ) := 1+w^3+2*w^4
+def AB (w : ℂ) := 1/2+w-w^2+2*w^3-w^4
+def AC (w : ℂ) := 1-w^2/2+w^4
+def K (w : ℂ) := 1-w/2-w^2+w^3/2+9*w^4/4
+
+def row (w : ℂ) :=
+  3*log (1-w) + 2*log (1+w) - log (1+w^3) +
+    4*P (w^3) + 3*P (-(w^3)) + 2*P (w^4)
+
+structure Right (w : ℂ) : Prop where
+  a : 0 < (A w).re
+  b : 0 < (B w).re
+  c : 0 < (C w).re
+  ab : 0 < (AB w).re
+  ac : 0 < (AC w).re
+  k : 0 < (K w).re
+
+lemma products {w : ℂ} (h : w^5 = 1/2) :
+    A w*B w = AB w ∧ A w*C w = AC w ∧ AC w*AC w = K w ∧
+    AB w*K w = (5/8*(1+w))*(1+w^3) := by
+  refine ⟨?_,?_,?_,?_⟩
+  · unfold A B AB
+    linear_combination (-1-2*w^2)*h
+  · unfold A C AC
+    linear_combination (-w^2-2*w^3)*h
+  · unfold AC K
+    linear_combination (-w+w^3)*h
+  · unfold AB K
+    linear_combination (1/4-w/4+4*w^2-9*w^3/4)*h
+
+private lemma one {x : ℂ} (hx : ‖x‖ < 1) : 0 < (1+x).re ∧ 0 < (1-x).re := by
+  have hh := abs_lt.mp ((Complex.abs_re_le_norm x).trans_lt hx)
+  rw [Complex.add_re, Complex.sub_re,Complex.one_re]
+  constructor <;> linarith [hh.1,hh.2]
+
+private lemma bounded {w : ℂ} (h : w^5 = 1/2) :
+    ‖w‖ < 1 ∧ ‖(1+I)*w^3‖ < 1 ∧ ‖(1-I)*w^3‖ < 1 := by
+  have hw : ‖w‖ < 1 := by
+    by_contra! he
+    have hh : 1 ≤ ‖w‖^5 := one_le_pow₀ he
+    rw [← norm_pow,h] at hh
+    norm_num at hh
+  have aux (x : ℂ) (hx : ‖x‖^2 = 2) : ‖x*w^3‖ < 1 := by
+    by_contra! he
+    have hh : 1 ≤ ‖x*w^3‖^2 := one_le_pow₀ he
+    rw [norm_mul,mul_pow,hx,← norm_pow,← pow_mul,
+      show 3*2 = 5+1 from rfl,pow_succ,h,norm_mul] at hh
+    norm_num at hh
+    linarith
+  exact ⟨hw,aux _ (by norm_num [Complex.sq_norm,Complex.normSq_apply]),
+    aux _ (by norm_num [Complex.sq_norm,Complex.normSq_apply])⟩
+
+private lemma parts {w : ℂ} (h : w^5 = 1/2) :
+    P (w^3) = log (B w) ∧ P (w^4) = log (C w) ∧
+    P (w^3) + P (-(w^3)) = log (1+w^2) := by
+  obtain ⟨hw,hp,hq⟩ := bounded h
+  have inc (x : ℂ) (hx : ‖x*w^3‖ < 1) : ‖x*w^4‖ < 1 := by
+    rw [pow_succ,← mul_assoc,norm_mul]
+    exact (mul_le_of_le_one_right (norm_nonneg _) hw.le).trans_lt hx
+  have e : (1+(1+I)*w^3)*(1+(1-I)*w^3) = B w := by
+    unfold B
+    linear_combination -w^6*Complex.I_sq+2*w*h
+  have f : (1+(1+I)*w^4)*(1+(1-I)*w^4) = C w := by
+    unfold C
+    linear_combination -w^8*Complex.I_sq+2*w^3*h
+  have g : (1+(1+I)*w^3)*(1-(1+I)*w^3) = 1-I*w := by
+    linear_combination -w^6*Complex.I_sq-2*I*w*h
+  have j : (1+(1-I)*w^3)*(1-(1-I)*w^3) = 1+I*w := by
+    linear_combination -w^6*Complex.I_sq+2*I*w*h
+  refine ⟨?_,?_,?_⟩
+  · rw [P,combine (one hp).1 (one hq).1,e]
+  · rw [P,combine (one (inc _ hp)).1 (one (inc _ hq)).1,f]
+  · have hu : ‖I*w‖ < 1 := by simpa using hw
+    have hj : (1-I*w)*(1+I*w) = 1+w^2 := by
+      linear_combination -w^2*Complex.I_sq
+    simp only [P,mul_neg,← sub_eq_add_neg]
+    rw [add_add_add_comm,combine (one hp).1 (one hp).2,
+      combine (one hq).1 (one hq).2,g,j,combine (one hu).2 (one hu).1,hj]
+
+theorem log_row {w : ℂ} (h : w^5 = 1/2) (hr : Right w) :
+    row w = log (5/8) := by
+  have hw := (bounded h).1
+  have h₂ : ‖w^2‖ < 1 := by rw [norm_pow];exact pow_lt_one₀ (norm_nonneg _) hw (by decide)
+  have h₃ : ‖w^3‖ < 1 := by rw [norm_pow];exact pow_lt_one₀ (norm_nonneg _) hw (by decide)
+  have hv : 0 < (5/8:ℂ).re := by norm_num
+  have hh : 0 < (5/8*(1+w)).re := by
+    have he := (one hw).1
+    norm_num [Complex.mul_re] at he ⊢
+    linarith
+  have h₄ : log (1-w)+log (1+w)+log (1+w^2) = log (A w) := by
+    have t : (1-w)*(1+w) = 1-w^2 := by ring
+    have e : (1-w^2)*(1+w^2) = A w := by unfold A;ring
+    rw [combine (one hw).2 (one hw).1,t,combine (one h₂).2 (one h₂).1,e]
+  obtain ⟨hb,hc,hp⟩ := parts h
+  obtain ⟨hAB,hAC,hK,hV⟩ := products h
+  have e : (log (A w)+log (B w)) + ((log (A w)+log (C w)) +
+      (log (A w)+log (C w))) = (log (5/8)+log (1+w))+log (1+w^3) := by
+    rw [combine hr.a hr.b,combine hr.a hr.c,hAB,hAC,combine hr.ac hr.ac,hK,
+      combine hr.ab hr.k,combine hv (one hw).1,combine hh (one h₃).1,hV]
+  unfold row
+  linear_combination 3*h₄ + hb + 2*hc + 3*hp + e
+
+theorem weighted {w : Fin 5 → ℂ} (h : ∀ j, w j ^ 5 = 1/2)
+    (hr : ∀ j, Right (w j)) (hs : ∑ j, (w j)^2 = 0) :
+    ∑ j, (-2*(w j)^2)*row (w j) = 0 := by
+  simp only [fun j => log_row (h j) (hr j),← Finset.sum_mul,← Finset.mul_sum,hs,
+    mul_zero,zero_mul]
+
+#print axioms products
+#print axioms weighted
+
+end BBP.Zero.Fifth
+end
+
+-- ZeroRight.lean
+/-!
+# Rational bounds for the quintic branches
+
+Put x = Re w and r = |w|². If w is not real, the imaginary part of
+w⁵ = 1/2 implies (8x² − 3r)² = 5r². Its real part distinguishes the
+two signs of x. This gives three short rational intervals, enough for
+all six right-half-plane tests.
+-/
+noncomputable section
+namespace BBP.Zero.Fifth
+open scoped ComplexConjugate
+set_option maxHeartbeats 4000000
+
+private lemma ranges {x y r : ℝ} (hr : r = x^2 + y^2)
+    (rl : 757/1000 < r) (ru : r < 758/1000)
+    (re : x^5-10*x^3*y^2+5*x*y^4=1/2)
+    (im : y*(5*x^4-10*x^2*y^2+y^4)=0) :
+    (87/100 < x ∧ x < 88/100) ∨ (26/100 < x ∧ x < 28/100) ∨
+    (-(71/100) < x ∧ x < -(70/100)) := by
+  by_cases hy : y = 0
+  · rw [hy] at hr re
+    have hx : 0 < x := by
+      by_contra! he
+      nlinarith [mul_nonpos_of_nonpos_of_nonneg he (show 0 ≤ x^4 by positivity)]
+    left
+    constructor <;> nlinarith
+  have h := (mul_eq_zero.mp im).resolve_left hy
+  have e : (8*x^2-3*r)^2 = 5*r^2 := by rw [hr];linear_combination 4*h
+  have s : x*(4*r*(r-2*x^2)) = 1/2 := by rw [hr];linear_combination re - x*h
+  have hr0 : 0 < r := by linarith
+  have hl : (169/100:ℝ)^2 < 5*r^2 := by nlinarith
+  have hu : 5*r^2 < (170/100:ℝ)^2 := by nlinarith
+  right
+  by_cases hk : 8*x^2-3*r < 0
+  · have hk₁ : -(170/100) < 8*x^2-3*r := by nlinarith
+    have hk₂ : 8*x^2-3*r < -(169/100) := by nlinarith
+    have hp : 0 < 4*r*(r-2*x^2) := mul_pos (by linarith) (by linarith)
+    have hx : 0 < x := by
+      by_contra! he
+      linarith [mul_nonpos_of_nonpos_of_nonneg he hp.le]
+    left
+    constructor <;> nlinarith
+  · have hk₁ : 169/100 < 8*x^2-3*r := by nlinarith
+    have hk₂ : 8*x^2-3*r < 170/100 := by nlinarith
+    have hp : 4*r*(r-2*x^2) < 0 := mul_neg_of_pos_of_neg (by linarith) (by linarith)
+    have hx : x < 0 := by
+      by_contra! he
+      linarith [mul_nonpos_of_nonneg_of_nonpos he hp.le]
+    right
+    constructor <;> nlinarith
+
+private lemma inequalities {x v t u r : ℝ} (rl : 757/1000 < r) (ru : r < 758/1000)
+    (hv : v = 2*x^2-r) (ht : r^2*t = v/2) (hu : r*u = x/2)
+    (hx : (87/100 < x ∧ x < 88/100) ∨ (26/100 < x ∧ x < 28/100) ∨
+      (-(71/100) < x ∧ x < -(70/100))) :
+    0 < 1-u ∧ 0 < 1+x+2*t ∧ 0 < 1+t+2*u ∧
+    0 < 1/2+x-v+2*t-u ∧ 0 < 1-v/2+u ∧ 0 < 1-x/2-v+t/2+9*u/4 := by
+  have h₁ : 0 < r := by linarith
+  have h₂ : 0 < r^2 := by positivity
+  have h₃ : 57/100 < r^2 := by nlinarith
+  have h₄ : r^2 < 58/100 := by nlinarith
+  rcases hx with ⟨xl,xu⟩ | ⟨xl,xu⟩ | ⟨xl,xu⟩
+  · have vl : 75/100 < v := by nlinarith
+    have vu : v < 80/100 := by nlinarith
+    have tl : 64/100 < t := by apply lt_of_mul_lt_mul_left _ h₂.le;linarith
+    have ul : 57/100 < u := by apply lt_of_mul_lt_mul_left _ h₁.le;linarith
+    have uu : u < 59/100 := by apply lt_of_mul_lt_mul_left _ h₁.le;linarith
+    exact ⟨by linarith,by linarith,by linarith,by linarith,by linarith,by linarith⟩
+  · have vl : -(63/100) < v := by nlinarith
+    have vu : v < -(60/100) := by nlinarith
+    have tl : -(56/100) < t := by apply lt_of_mul_lt_mul_left _ h₂.le;linarith
+    have ul : 17/100 < u := by apply lt_of_mul_lt_mul_left _ h₁.le;linarith
+    have uu : u < 19/100 := by apply lt_of_mul_lt_mul_left _ h₁.le;linarith
+    exact ⟨by linarith,by linarith,by linarith,by linarith,by linarith,by linarith⟩
+  · have vl : 22/100 < v := by nlinarith
+    have vu : v < 26/100 := by nlinarith
+    have tl : 18/100 < t := by apply lt_of_mul_lt_mul_left _ h₂.le;linarith
+    have ul : -(47/100) < u := by apply lt_of_mul_lt_mul_left _ h₁.le;linarith
+    have uu : u < -(46/100) := by apply lt_of_mul_lt_mul_left _ h₁.le;linarith
+    exact ⟨by linarith,by linarith,by linarith,by linarith,by linarith,by linarith⟩
+
+theorem right_half {w : ℂ} (hw : w^5 = 1/2) : Right w := by
+  let r : ℝ := ‖w‖^2
+  have hr : r = w.re^2+w.im^2 := by
+    unfold r
+    rw [Complex.sq_norm,Complex.normSq_apply]
+    ring
+  have hs : r^5 = 1/4 := by
+    unfold r
+    rw [← pow_mul,show 2*5=5*2 by decide,pow_mul,← norm_pow,hw]
+    norm_num
+  have rl : 757/1000 < r := by
+    by_contra! he
+    have hn : 0 ≤ r := by unfold r; positivity
+    linarith [pow_le_pow_left₀ hn he 5]
+  have ru : r < 758/1000 := by
+    by_contra! he
+    linarith [pow_le_pow_left₀ (by norm_num : (0:ℝ) ≤ 758/1000) he 5]
+  have h : w^5 = (↑(1/2:ℝ):ℂ) := by rw [hw];norm_num
+  have hre := congrArg Complex.re h
+  have him := congrArg Complex.im h
+  simp only [show w^5 = w*w*w*w*w by ring,Complex.mul_re,Complex.mul_im,
+    Complex.ofReal_re,Complex.ofReal_im] at hre him
+  have hx := ranges hr rl ru (by linarith) (by linarith)
+  have hm : (r:ℂ) = w*conj w := by
+    apply Complex.ext
+    · simp only [Complex.ofReal_re,Complex.mul_re,Complex.conj_re,Complex.conj_im]
+      rw [hr]
+      ring
+    · simp only [Complex.ofReal_im,Complex.mul_im,Complex.conj_re,Complex.conj_im]
+      ring
+  have ht : r^2*(w^3).re = (w^2).re/2 := by
+    have e : (↑(r^2):ℂ)*w^3 = ↑(1/2:ℝ) * conj (w^2) := by
+      rw [Complex.ofReal_pow,hm,← h,map_pow]
+      ring
+    have e' := congrArg Complex.re e
+    simp only [Complex.mul_re,Complex.ofReal_re,Complex.ofReal_im,Complex.conj_re,
+      zero_mul,sub_zero] at e'
+    linarith
+  have hu : r*(w^4).re = w.re/2 := by
+    have e : (r:ℂ)*w^4 = ↑(1/2:ℝ) * conj w := by
+      rw [hm,← h]
+      ring
+    have e' := congrArg Complex.re e
+    simp only [Complex.mul_re,Complex.ofReal_re,Complex.ofReal_im,Complex.conj_re,
+      zero_mul,sub_zero] at e'
+    linarith
+  have hv : (w^2).re = 2*w.re^2-r := by rw [pow_two,Complex.mul_re,hr];ring
+  obtain ⟨ha,hb,hc,hab,hac,hk⟩ := inequalities rl ru hv ht hu hx
+  constructor
+  all_goals norm_num [A,B,C,AB,AC,K,Complex.mul_re]
+  all_goals linarith
+
+theorem exact_row {w : ℂ} (h : w^5 = 1/2) : row w = Complex.log (5/8) :=
+  log_row h (right_half h)
+
+#print axioms exact_row
+
+end BBP.Zero.Fifth
+end
+
+-- ZeroJoint.lean
+/-!
+# Kernel deductions on the cubic and quintic grouped columns
+
+Each fibre contributes a common scalar times its normalized moments.
+Entries not used by a row are arbitrary. The normalization scalars are
+2w at the cube roots of 1/2 and 2w² at the fifth roots. The underlying
+orbit covers and exclusions are checked separately by zero_groups.py.
+-/
+noncomputable section
+namespace BBP.Zero
+open Module
+open Complex (I log)
+set_option maxHeartbeats 4000000
+set_option maxRecDepth 4096
+
+def columns (v : Fin 24 → ℂ) : DMap where
+  toFun d := ∑ j, (d j : ℂ) * v j
+  map_add' := by
+    intros
+    simp only [Pi.add_apply,Rat.cast_add,add_mul,Finset.sum_add_distrib]
+  map_smul' := by
+    intro q d
+    simp only [Pi.smul_apply,smul_eq_mul,Rat.cast_mul,RingHom.id_apply,Rat.smul_def,
+      Finset.mul_sum,mul_assoc]
+
+lemma columns_b (v : Fin 24 → ℂ) (i : Fin 24) :
+    columns v (b i) = v i := by
+  change (∑ j, ((b i j):ℂ) * v j) = _
+  rw [Finset.sum_eq_single i]
+  · simp [b]
+  · intro j _ h
+    simp [b,h]
+  · simp
+
+def total {n : ℕ} (w : Fin n → ℂ) (v : Fin n → Fin 24 → ℂ) : DMap where
+  toFun d := ∑ i, w i * columns (v i) d
+  map_add' := by intros; simp only [map_add,mul_add,Finset.sum_add_distrib]
+  map_smul' := by
+    intro q d
+    simp only [map_smul,RingHom.id_apply,Rat.smul_def,Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro j _
+    ring
+
+theorem total_vanish {n : ℕ} {w : Fin n → ℂ} {v : Fin n → Fin 24 → ℂ}
+    {r : Fin 24 → ℚ} {z : ℂ} (hs : ∑ i, w i = 0)
+    (h : ∀ i, columns (v i) r = z) : total w v r = 0 := by
+  change (∑ i, w i * columns (v i) r) = 0
+  simp only [h,← Finset.sum_mul,hs,zero_mul]
+
+namespace Cube
+
+def moments (w : ℂ) (m : Fin 24 → ℂ) : Fin 24 → ℂ :=
+  let U := log (D w c) - log (Q w a)
+  let V := log (D w d) - log (Q w b)
+  let M := (2-2*I)*U-2*I*m 16+(-2+2*I)*m 17+4*m 18
+  let N := (2+2*I)*V+2*I*m 19+(-2-2*I)*m 20+4*m 21
+  ![m 0,log (1-w),m 2,log (1+w),m 4,-(log (P w a)+log (P w b)),
+    m 6,-(log (Q w a)+log (Q w b)),m 8,m 9,m 10,m 11,m 12,m 13,m 14,m 15,
+    m 18+m 21,m 17+m 20,m 16+m 19,-2*I*U+2*I*V,M+N,
+    4*(1+I)*m 18+4*(1-I)*m 21,4*(1+I)*m 17+4*(1-I)*m 20,
+    4*(1+I)*m 16+4*(1-I)*m 19]
+
+lemma evaluated {w : ℂ} (h : w^3 = (⟨1/2,0⟩:ℂ)) (m : Fin 24 → ℂ) :
+    columns (moments w m) (rows3 0) = -log (3/4) ∧
+    columns (moments w m) (rows3 1) = 4*log (3/8) := by
+  obtain ⟨h₁,h₂⟩ := log_rows h
+  have hA : log (1-w) + log (1+w) = log (A w) := by
+    have hw : ‖w‖ < 1 := by
+      by_contra! he
+      have hh : 1 ≤ ‖w‖^3 := one_le_pow₀ he
+      have hu : w^3 = 1/2 := by rw [h];apply Complex.ext <;> norm_num
+      rw [← norm_pow,hu] at hh
+      norm_num at hh
+    have hs := abs_lt.mp ((Complex.abs_re_le_norm w).trans_lt hw)
+    rw [combine (z:=1-w) (w:=1+w) (by rw [Complex.sub_re,Complex.one_re];linarith [hs.2])
+      (by rw [Complex.add_re,Complex.one_re];linarith [hs.1])]
+    congr 1
+    unfold A
+    ring
+  constructor
+  · change columns (moments w m) ((-2:ℚ) • BBP.Zero.b 1 +
+      (-3:ℚ) • BBP.Zero.b 3 + BBP.Zero.b 5) = _
+    simp only [map_add,map_smul,columns_b]
+    norm_num [Rat.smul_def,moments] at h₁ ⊢
+    linear_combination -h₁
+  · change columns (moments w m) ((12:ℚ) • BBP.Zero.b 1 + (12:ℚ) • BBP.Zero.b 3 +
+      (4:ℚ) • BBP.Zero.b 7 + (-8:ℚ) • BBP.Zero.b 16 + (8:ℚ) • BBP.Zero.b 17 +
+      (-4:ℚ) • BBP.Zero.b 18 + (-2:ℚ) • BBP.Zero.b 19 + (2:ℚ) • BBP.Zero.b 20 +
+      (-1:ℚ) • BBP.Zero.b 22 + BBP.Zero.b 23) = _
+    simp only [map_add,map_smul,columns_b]
+    norm_num [Rat.smul_def,moments] at h₂ ⊢
+    linear_combination 4*h₂ + 12*hA
+
+theorem at_three {w : Fin 3 → ℂ} (hw : ∀ j, (w j)^3 = (⟨1/2,0⟩:ℂ))
+    (hs : ∑ i, w i = 0) (m : Fin 3 → Fin 24 → ℂ) :
+    2 ≤ finrank ℚ (LinearMap.ker (total (fun j => 2*w j)
+      (fun j => moments (w j) (m j)))) := by
+  have hz : (∑ i, 2*w i) = 0 := by rw [← Finset.mul_sum,hs,mul_zero]
+  apply deduct _ rows3 independent3
+  intro i
+  fin_cases i
+  · exact total_vanish hz (fun j => (evaluated (hw j) (m j)).1)
+  · exact total_vanish hz (fun j => (evaluated (hw j) (m j)).2)
+
+#print axioms at_three
+
+end Cube
+namespace Fifth
+
+def moments (w : ℂ) (m : Fin 24 → ℂ) : Fin 24 → ℂ :=
+  let a := log (1+(1-I)*w^3)
+  let b := log (1+(1+I)*w^3)
+  let c := log (1-(1+I)*w^3)
+  let d := log (1-(1-I)*w^3)
+  let U := log (1+(1-I)*w^4) - c
+  let V := log (1+(1+I)*w^4) - d
+  ![m 0,log (1-w),m 2,-log (1+w),
+    -(1+I)/2*a-(1-I)/2*b,-I*a+I*b,(1-I)/2*c+(1+I)/2*d,I*c-I*d,
+    m 8,log (1+w)-log (1+w^3),m 10,m 11,
+    m 12+m 13,I*U-I*V,(1+I)*U+2*I*m 12+(1-I)*V-2*I*m 13,
+    2*(1+I)*m 12+2*(1-I)*m 13,m 16,m 17,m 18,m 19,m 20,m 21,m 22,m 23]
+
+lemma evaluated {w : ℂ} (h : w^5 = 1/2) (m : Fin 24 → ℂ) :
+    columns (moments w m) (rows5 0) = -log (5/8) := by
+  have he := exact_row h
+  simp only [row,P,mul_neg,← sub_eq_add_neg] at he
+  change columns (moments w m) ((-3:ℚ) • b 1 + b 3 + (8:ℚ) • b 4 +
+    (-4:ℚ) • b 5 + (-10:ℚ) • b 6 + (-5:ℚ) • b 7 + (-1:ℚ) • b 9 +
+    (-4:ℚ) • b 12 + (2:ℚ) • b 13 + (-2:ℚ) • b 14 + (2:ℚ) • b 15) = _
+  simp only [map_add,map_smul,columns_b]
+  norm_num [Rat.smul_def,moments] at he ⊢
+  linear_combination -he
+
+theorem at_five {w : Fin 5 → ℂ} (hw : ∀ j, (w j)^5 = 1/2)
+    (hs : ∑ i, (w i)^2 = 0) (m : Fin 5 → Fin 24 → ℂ) :
+    1 ≤ finrank ℚ (LinearMap.ker (total (fun j => 2*(w j)^2)
+      (fun j => moments (w j) (m j)))) := by
+  have hz : (∑ i, 2*(w i)^2) = 0 := by rw [← Finset.mul_sum,hs,mul_zero]
+  apply deduct _ rows5 independent5
+  intro i
+  fin_cases i
+  exact total_vanish hz (fun j => evaluated (hw j) (m j))
+
+#print axioms at_five
+
+end Fifth
+end BBP.Zero
+end
+
+-- ZeroImagesOrbit.lean
+/-!
+# A rational span on the seven lifted orbit blocks
+
+At height h, the logarithmic weight is αH(α^h). Each orbit
+equation gives a recurrence in powers of Y = α^h.
+-/
+noncomputable section
+namespace BBP.Zero.Images
+open Polynomial Finset Module
+set_option maxHeartbeats 7500000
+set_option maxRecDepth 16384
+
+def O (h : ℕ) (j : ℕ) : ℂ[X] :=
+  let y : ℂ[X] := X^h
+  match j with
+  | 0 => y^2-2
+  | 2 => y^2+2
+  | 4 => y^2-2*y+2
+  | 6 => y^2+2*y+2
+  | 8 => y^4-2*y^2+4
+  | 12 => y^4-2*y^3+2*y^2-4*y+4
+  | _ => y^8-2*y^7+2*y^6-4*y^4+8*y^2-16*y+16
+
+def packet (h : ℕ) :=
+  O h 0 * (O h 2 * (O h 4 * (O h 6 * (O h 8 * (O h 12 * O h 16)))))
+
+def atom (h j k : ℕ) := M (O h j) (fun x => x * (x^h)^k)
+
+def coord (h : ℕ) : Fin 24 → ℂ :=
+  ![atom h 0 0,atom h 0 1,atom h 2 0,atom h 2 1,atom h 4 0,atom h 4 1,
+    atom h 6 0,atom h 6 1,atom h 8 0,atom h 8 1,atom h 8 2,atom h 8 3,
+    atom h 12 0,atom h 12 1,atom h 12 2,atom h 12 3,
+    atom h 16 0,atom h 16 1,atom h 16 2,atom h 16 3,atom h 16 4,
+    atom h 16 5,atom h 16 6,atom h 16 7]
+
+def raw (h : ℕ) := BBP.Zero.columns (coord h)
+
+lemma M_sum {α : Type} (P : ℂ[X]) (s : Finset α) (F : α → ℂ → ℂ) :
+    M P (fun x => ∑ i ∈ s, F i x) = ∑ i ∈ s, M P (F i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty =>
+    simp only [sum_empty]
+    have e := M_mul_left P 0 (fun _ => 1)
+    simpa only [zero_mul] using e
+  | @insert i s hi ih =>
+    simp only [sum_insert hi,M_add,ih]
+
+lemma recover {h j : ℕ} (d : ℕ) (g : Fin d → ℚ) (hn : O h j ≠ 0)
+    (he : ∀ x : ℂ, (O h j).eval x = 0 →
+      (x^h)^d = ∑ i : Fin d, (g i:ℂ) * (x^h)^i.val)
+    (hc : ∀ n < d, coord h ⟨(j+n)%24,by omega⟩ = atom h j n)
+    (P : ℚ[X]) :
+    M (O h j) (fun x => x * aeval (x^h) P) ∈ (raw h).range := by
+  have hm (n : ℕ) : atom h j n ∈ (raw h).range := by
+    induction n using Nat.strong_induction_on with
+    | ind n ih =>
+      by_cases hh : n < d
+      · exact ⟨b ⟨(j+n)%24,by omega⟩, (columns_b _ _).trans (hc n hh)⟩
+      have hv : atom h j n = ∑ i : Fin d, g i • atom h j (i.val+(n-d)) := by
+        simp only [atom,Rat.smul_def,← M_mul_left]
+        rw [← M_sum]
+        apply M_congr hn
+        intro x hx
+        have hs : (x^h)^n = (x^h)^d * (x^h)^(n-d) := by
+          rw [← pow_add,Nat.add_sub_of_le (by omega)]
+        rw [hs,he x hx,sum_mul,mul_sum]
+        refine sum_congr rfl ?_
+        intro i _
+        rw [pow_add]
+        ring
+      rw [hv]
+      exact Submodule.sum_mem _ fun i _ => (raw h).range.smul_mem _ (ih _ (by omega))
+  induction P using Polynomial.induction_on' with
+  | add P Q hp hq =>
+    simp only [_root_.map_add,mul_add,M_add]
+    exact (raw h).range.add_mem hp hq
+  | monomial n c =>
+    rw [← C_mul_X_pow_eq_monomial]
+    have he' : M (O h j) (fun x => x * aeval (x^h) (C c*X^n)) = c • atom h j n := by
+      rw [Rat.smul_def,atom,← M_mul_left]
+      apply M_congr hn
+      intro x _
+      rw [_root_.map_mul,_root_.map_pow,aeval_C,aeval_X]
+      change x * ((c:ℂ) * _) = _
+      ring
+    rw [he']
+    exact (raw h).range.smul_mem _ (hm n)
+
+lemma recover_all {h : ℕ} (hn : packet h ≠ 0) (P : ℚ[X]) :
+    M (packet h) (fun x => x * aeval (x^h) P) ∈ (raw h).range := by
+  simp only [packet,mul_ne_zero_iff] at hn
+  obtain ⟨h₀,h₂,h₄,h₆,h₈,h₁₂,h₁₆⟩ := hn
+  rw [packet,M_mul h₀ (by simp [h₂,h₄,h₆,h₈,h₁₂,h₁₆]),
+    M_mul h₂ (by simp [h₄,h₆,h₈,h₁₂,h₁₆]),M_mul h₄ (by simp [h₆,h₈,h₁₂,h₁₆]),
+    M_mul h₆ (by simp [h₈,h₁₂,h₁₆]),M_mul h₈ (mul_ne_zero h₁₂ h₁₆),M_mul h₁₂ h₁₆]
+  repeat' apply (raw h).range.add_mem
+  · refine recover 2 ![2,0] h₀ ?_ ?_ P
+    · intro x hx
+      norm_num [O,Fin.sum_univ_succ] at hx ⊢
+      linear_combination hx
+    · intro n hn
+      interval_cases n <;> rfl
+  · refine recover 2 ![-2,0] h₂ ?_ ?_ P
+    · intro x hx
+      norm_num [O,Fin.sum_univ_succ] at hx ⊢
+      linear_combination hx
+    · intro n hn
+      interval_cases n <;> rfl
+  · refine recover 2 ![-2,2] h₄ ?_ ?_ P
+    · intro x hx
+      norm_num [O,Fin.sum_univ_succ] at hx ⊢
+      linear_combination hx
+    · intro n hn
+      interval_cases n <;> rfl
+  · refine recover 2 ![-2,-2] h₆ ?_ ?_ P
+    · intro x hx
+      norm_num [O,Fin.sum_univ_succ] at hx ⊢
+      linear_combination hx
+    · intro n hn
+      interval_cases n <;> rfl
+  · refine recover 4 ![-4,0,2,0] h₈ ?_ ?_ P
+    · intro x hx
+      norm_num [O,Fin.sum_univ_succ] at hx ⊢
+      linear_combination hx
+    · intro n hn
+      interval_cases n <;> rfl
+  · refine recover 4 ![-4,4,-2,2] h₁₂ ?_ ?_ P
+    · intro x hx
+      norm_num [O,Fin.sum_univ_succ] at hx ⊢
+      linear_combination hx
+    · intro n hn
+      interval_cases n <;> rfl
+  · refine recover 8 ![-16,16,-8,0,4,0,-2,2] h₁₆ ?_ ?_ P
+    · intro x hx
+      norm_num [O,Fin.sum_univ_succ] at hx ⊢
+      linear_combination hx
+    · intro n hn
+      interval_cases n <;> rfl
+
+#print axioms recover_all
+end BBP.Zero.Images
+end
+
+-- ZeroImagesBridge.lean
+/-! # Passage from the full 120h-point grid to the seven blocks -/
+noncomputable section
+namespace BBP.Zero.Images
+open Polynomial Module
+open Complex (log)
+set_option maxHeartbeats 7000000
+set_option maxRecDepth 16384
+
+variable {h k : ℕ} {Q : ℚ[X]} {ρ ζ : ℂ}
+
+def substQ (h : ℕ) (Q : ℚ[X]) : ℂ[X] :=
+  (Q.map (algebraMap ℚ ℂ)).comp (X^h)
+
+lemma substQ_eval (h : ℕ) (Q : ℚ[X]) (x : ℂ) :
+    (substQ h Q).eval x = aeval (x^h) Q := by
+  rw [substQ,eval_comp,eval_pow,eval_X,eval_map,aeval_def]
+
+lemma packet_eval (h : ℕ) (x : ℂ) : (packet h).eval x = (packet 1).eval (x^h) := by
+  simp [packet,O]
+
+lemma full_grid (hh : 0 < h)
+    (hq : ∀ y : ℂ, y^120-2^60 = (packet 1).eval y * aeval y Q)
+    (hz : IsPrimitiveRoot ζ (120*h)) (hr : ρ ≠ 0) (he : ρ⁻¹^(2*h) = 2)
+    (P : ℚ[X]) :
+    (∑ i : Fin (120*h), let x := Transfer.endpoint (120*h) ρ ζ i
+      x * aeval (x^h) (Q*P) * log (1-x⁻¹)) ∈ (raw h).range := by
+  have hb : B (120*h) (2^60) = packet h * substQ h Q := by
+    apply Polynomial.funext
+    intro x
+    rw [B_eval,eval_mul,substQ_eval,packet_eval,Nat.mul_comm 120 h,pow_mul,hq]
+  have hn := B_ne (show 0 < 120*h by positivity) (2^60)
+  have hp : packet h ≠ 0 := left_ne_zero_of_mul (show packet h * substQ h Q ≠ 0 by rw [← hb]; exact hn)
+  have hq' : substQ h Q ≠ 0 := right_ne_zero_of_mul (show packet h * substQ h Q ≠ 0 by rw [← hb]; exact hn)
+  have hx (i) : (Transfer.endpoint (120*h) ρ ζ i)^(120*h) = 2^60 := by
+    rw [Transfer.endpoint_pow hz,show 120*h = (2*h)*60 by omega,pow_mul,he]
+  let f : ℂ → ℂ := fun x => x * aeval (x^h) (Q*P)
+  have h0 : M (substQ h Q) f = 0 := by
+    have hc : M (substQ h Q) f = M (substQ h Q) (fun _ => 0 * (1:ℂ)) := by
+      apply M_congr hq'
+      intro x hx'
+      rw [substQ_eval] at hx'
+      simp [f,hx']
+    rw [hc,M_mul_left,zero_mul]
+  change (∑ i, f (Transfer.endpoint (120*h) ρ ζ i) *
+    log (1-(Transfer.endpoint (120*h) ρ ζ i)⁻¹)) ∈ _
+  rw [← B_mass (by positivity) (Transfer.endpoint_inj hz hr) hx f,hb,M_mul hp hq',h0,add_zero]
+  exact recover_all hp (Q*P)
+
+theorem rank {L : DMap} (hh : 0 < h)
+    (hq : ∀ y : ℂ, y^120-2^60 = (packet 1).eval y * aeval y Q)
+    (hz : IsPrimitiveRoot ζ (120*h)) (hr : ρ ≠ 0) (he : ρ⁻¹^(2*h) = 2)
+    (hl : ∀ v, ∃ P : ℚ[X], L v = ρ * ∑ i : Fin (120*h),
+      let x := Transfer.endpoint (120*h) ρ ζ i
+      x * aeval (x^h) (Q*P) * log (1-x⁻¹))
+    (hk : k ≤ finrank ℚ (raw h).ker) : k ≤ finrank ℚ L.ker := by
+  apply Transfer.by_image hk ρ
+  intro v
+  obtain ⟨P,hP⟩ := hl v
+  obtain ⟨y,hy⟩ := full_grid hh hq hz hr he P
+  exact ⟨y,by rw [hP,hy]⟩
+
+#print axioms full_grid
+#print axioms rank
+end BBP.Zero.Images
+end
+
+-- ZeroImagesBranch.lean
+/-! # Binomial splitting with an optional omitted subfibre -/
+noncomputable section
+namespace BBP.Zero.Images
+open Polynomial Finset
+open Complex (I log)
+set_option maxHeartbeats 4000000
+set_option maxRecDepth 8192
+variable {m r h : ℕ} {a b : ℂ} {u v : Fin h → ℂ}
+
+structure Family (a : ℂ) (u : Fin h → ℂ) : Prop where
+  inj : Function.Injective u
+  pow : ∀ i, u i ^ h = a
+  large : 1 < ‖a‖^2
+
+lemma Family.bounds (hu : Family a u) (i : Fin h) :
+    u i ≠ 0 ∧ ‖(u i)⁻¹‖ < 1 := by
+  have h₁ : 1 < ‖a‖ := by nlinarith [norm_nonneg a,hu.large]
+  have h₂ : 1 < ‖u i‖ := by
+    by_contra! he
+    have hp := pow_le_one₀ (norm_nonneg (u i)) he (n:=h)
+    rw [← norm_pow,hu.pow i] at hp
+    exact h₁.not_ge hp
+  exact ⟨norm_pos_iff.mp (lt_trans zero_lt_one h₂),
+    by rw [norm_inv]; exact inv_lt_one_of_one_lt₀ h₂⟩
+
+lemma Family.split (hh : 0 < h) (hm : 0 < m) (hu : Family a u) (f : ℂ → ℂ) :
+    M (B (m*h) a) f = ∑ i, M (B m (u i)) f := by
+  rw [B_factor hh hu.inj hu.pow m,M_prod _ _ (fun i => B_ne hm (u i))]
+
+lemma full (hh : 0 < h) (hm : 0 < m) (hu : Family a u)
+    (f : ℂ → ℂ) (c p : Fin h → ℂ)
+    (hp : ∀ i, u i * p i = 1)
+    (hf : ∀ i x, x^m = u i → f x = c i) :
+    M (B (m*h) a) f = ∑ i, c i * log (1-p i) := by
+  rw [hu.split hh hm]
+  refine sum_congr rfl ?_
+  intro i _
+  have e : (u i)⁻¹ = p i := inv_eq_of_mul_eq_one_right (hp i)
+  rw [← e,← B_const hm (hu.bounds i).1 (hu.bounds i).2]
+  apply M_congr (B_ne hm _)
+  intro x hx
+  rw [B_eval,sub_eq_zero] at hx
+  exact hf i x hx
+
+lemma omitFibre (hh : 0 < h) (hm : 0 < m) (hr : 0 < r)
+    (hu : Family a u) (hv : Family b v)
+    (f : ℂ → ℂ) (c p q : Fin h → ℂ)
+    (hp : ∀ i, u i * p i = 1) (hq : ∀ i, v i * q i = 1)
+    (hsub : ∀ i x, x^r = v i → x^m = u i)
+    (hf : ∀ i x, x^m = u i → (f x - c i)*(x^r-v i) = 0) :
+    M (B (m*h) a) f - M (B (r*h) b) f = ∑ i, c i * (log (1-p i)-log (1-q i)) := by
+  rw [hu.split hh hm,hv.split hh hr,← sum_sub_distrib]
+  refine sum_congr rfl ?_
+  intro i _
+  have hu' := (hu.bounds i)
+  have hv' := (hv.bounds i)
+  have e : (u i)⁻¹ = p i := inv_eq_of_mul_eq_one_right (hp i)
+  have d : (v i)⁻¹ = q i := inv_eq_of_mul_eq_one_right (hq i)
+  have eq : M (B m (u i)) (fun x => f x + (-c i)) =
+      M (B r (v i)) (fun x => f x + (-c i)) := by
+    apply B_rest hm hr hu'.1 hv'.1 (hsub i)
+    intro x hx hne
+    rw [← sub_eq_add_neg]
+    exact (mul_eq_zero.mp (hf i x hx)).resolve_right (sub_ne_zero.mpr hne)
+  rw [M_add,M_add,B_const hm hu'.1 hu'.2,B_const hr hv'.1 hv'.2,e,d] at eq
+  linear_combination eq
+
+lemma merge {P R S : ℂ[X]} (h : P = R*S) (hn : P ≠ 0) (f : ℂ → ℂ) :
+    M P f = M R f + M S f := by
+  rw [h] at hn ⊢
+  exact M_mul (left_ne_zero_of_mul hn) (right_ne_zero_of_mul hn) f
+
+lemma remove {P R S : ℂ[X]} (h : R = P*S) (hn : R ≠ 0) (f : ℂ → ℂ) :
+    M P f = M R f - M S f := by
+  rw [merge h hn,add_sub_cancel_right]
+
+lemma removeTwo {P R S U V : ℂ[X]} (h : R*S = P*(U*V))
+    (hn : R ≠ 0) (hm : S ≠ 0) (f : ℂ → ℂ) :
+    M P f = (M R f - M U f) + (M S f - M V f) := by
+  have h₁ := merge h (mul_ne_zero hn hm) f
+  have h₂ : U*V ≠ 0 := right_ne_zero_of_mul (show P*(U*V) ≠ 0 from h ▸ mul_ne_zero hn hm)
+  rw [M_mul hn hm,M_mul (left_ne_zero_of_mul h₂) (right_ne_zero_of_mul h₂)] at h₁
+  linear_combination -h₁
+
+lemma roots (hh : 1 < h) {q : ℂ} (hq : q ≠ 0) :
+    ∃ w : Fin h → ℂ, Function.Injective w ∧ (∀ i, (w i)^h = q) ∧ ∑ i, w i = 0 := by
+  obtain ⟨t,ht⟩ := IsAlgClosed.exists_pow_nat_eq q (by omega : 0 < h)
+  have ht0 : t ≠ 0 := by
+    intro e
+    rw [e,zero_pow (by omega : h ≠ 0)] at ht
+    exact hq ht.symm
+  let z := Complex.exp (2*Real.pi*I/h)
+  have hz : IsPrimitiveRoot z h := Complex.isPrimitiveRoot_exp h (by omega)
+  refine ⟨fun i => t*z^i.val,?_,?_,?_⟩
+  · intro i j e
+    exact Fin.ext (hz.pow_inj i.isLt j.isLt (mul_left_cancel₀ ht0 e))
+  · intro i
+    rw [mul_pow,ht,← pow_mul,Nat.mul_comm i.val h,pow_mul,hz.pow_eq_one,one_pow,mul_one]
+  · rw [← Finset.mul_sum,Fin.sum_univ_eq_sum_range (fun i => z^i),hz.geom_sum_eq_zero hh,mul_zero]
+
+lemma secondSum {w : Fin 5 → ℂ} (hw : Function.Injective w)
+    (hp : ∀ i, (w i)^5 = 1/2) : ∑ i, (w i)^2 = 0 := by
+  have hi : Function.Injective (fun i => (w i)^2) := by
+    intro i j h
+    apply hw
+    have e := congrArg (fun x : ℂ => x^3) h
+    change ((w i)^2)^3 = ((w j)^2)^3 at e
+    rw [← pow_mul,← pow_mul,show 2*3=5+1 from rfl,pow_succ _ 5,pow_succ _ 5,hp,hp] at e
+    exact mul_left_cancel₀ (by norm_num : (1/2:ℂ) ≠ 0) e
+  obtain ⟨y,hy,hy',hs⟩ := roots (by decide : 1 < 5) (q:=(1/2)^2) (by norm_num)
+  have he (i : Fin 5) : ((w i)^2)^5 = (1/2:ℂ)^2 := by
+    rw [← pow_mul,Nat.mul_comm 2 5,pow_mul,hp]
+  have hc := (B_roots (by decide) hi he).symm.trans (B_roots (by decide) hy hy')
+  have hu : univ.image (fun i => (w i)^2) = univ.image y := Finset.val_inj.mp hc
+  calc
+    _ = ∑ x ∈ univ.image (fun i => (w i)^2), x := (sum_image hi.injOn).symm
+    _ = 0 := by rw [hu,sum_image hy.injOn,hs]
+
+#print axioms full
+#print axioms omitFibre
+#print axioms secondSum
+end BBP.Zero.Images
+end
+
+-- ZeroImagesH2.lean
+/-! # Dyadic binomial reductions at height 2 -/
+noncomputable section
+namespace BBP.Zero.Images
+open Polynomial Finset Module
+open Complex (I log)
+set_option maxHeartbeats 10000000
+set_option maxRecDepth 32768
+
+lemma k2_4_a (w : Fin 2 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^2 = -1/2*I+1/2) :
+    Family (I+1) (fun j => (w j)*I+(w j)) := by
+  have hi (j) : (fun x : ℂ => -1/2*x*I+1/2*x) ((w j)*I+(w j)) = w j := by
+    linear_combination (-1/2*(w j))*Complex.I_sq
+  constructor
+  · intro i j e
+    apply inj
+    exact (hi i).symm.trans ((congrArg (fun x : ℂ => -1/2*x*I+1/2*x) e).trans (hi j))
+  · intro j
+    linear_combination (I^2+2*I+1)*(hw j) + (-1/2*I-1/2)*Complex.I_sq
+  · norm_num [Complex.sq_norm,Complex.normSq_apply]
+
+lemma k2_4_a0 (w : Fin 2 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^2 = -1/2*I+1/2) :
+    M (B (1*2) (I+1)) (fun x : ℂ => -2*x) = ∑ j, (-2*(w j)*I-2*(w j)) * log (1-((w j))) := by
+  refine full (by decide) (by decide) (k2_4_a w inj hw) (fun x : ℂ => -2*x)
+    (fun j => -2*(w j)*I-2*(w j)) (fun j => (w j)) ?_ ?_
+  · intro j
+    linear_combination (I+1)*(hw j) + (-1/2)*Complex.I_sq
+  · intro j x hx
+    linear_combination (-2)*hx
+
+lemma k2_4_a1 (w : Fin 2 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^2 = -1/2*I+1/2) :
+    M (B (1*2) (I+1)) (fun x : ℂ => -8*x^3) = ∑ j, (-8*(w j)*I^2-16*(w j)*I-8*(w j)) * log (1-((w j))) := by
+  refine full (by decide) (by decide) (k2_4_a w inj hw) (fun x : ℂ => -8*x^3)
+    (fun j => -8*(w j)*I^2-16*(w j)*I-8*(w j)) (fun j => (w j)) ?_ ?_
+  · intro j
+    linear_combination (I+1)*(hw j) + (-1/2)*Complex.I_sq
+  · intro j x hx
+    linear_combination (-8*x^2-8*x*(w j)*I-8*x*(w j)-8*(w j)^2*I^2-16*(w j)^2*I-8*(w j)^2)*hx + (-8*(w j)*I^3-24*(w j)*I^2-24*(w j)*I-8*(w j))*(hw j) + (4*(w j)*I^2+8*(w j)*I+4*(w j))*Complex.I_sq
+
+lemma k2_6_a (w : Fin 2 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^2 = -1/2*I+1/2) :
+    Family (-I-1) (fun j => (w j)*I-(w j)) := by
+  have hi (j) : (fun x : ℂ => -1/2*x*I-1/2*x) ((w j)*I-(w j)) = w j := by
+    linear_combination (-1/2*(w j))*Complex.I_sq
+  constructor
+  · intro i j e
+    apply inj
+    exact (hi i).symm.trans ((congrArg (fun x : ℂ => -1/2*x*I-1/2*x) e).trans (hi j))
+  · intro j
+    linear_combination (I^2-2*I+1)*(hw j) + (-1/2*I+3/2)*Complex.I_sq
+  · norm_num [Complex.sq_norm,Complex.normSq_apply]
+
+lemma k2_6_a0 (w : Fin 2 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^2 = -1/2*I+1/2) :
+    M (B (1*2) (-I-1)) (fun x : ℂ => 2*x^3+2*x) = ∑ j, (2*(w j)*I+2*(w j)) * log (1-(-(w j)*I)) := by
+  refine full (by decide) (by decide) (k2_6_a w inj hw) (fun x : ℂ => 2*x^3+2*x)
+    (fun j => 2*(w j)*I+2*(w j)) (fun j => -(w j)*I) ?_ ?_
+  · intro j
+    linear_combination (-I^2+I)*(hw j) + (1/2*I-1)*Complex.I_sq
+  · intro j x hx
+    linear_combination (2*x^2+2*x*(w j)*I-2*x*(w j)+2*(w j)^2*I^2-4*(w j)^2*I+2*(w j)^2+2)*hx + (2*(w j)*I^3-6*(w j)*I^2+6*(w j)*I-2*(w j))*(hw j) + (-(w j)*I^2+4*(w j)*I-5*(w j))*Complex.I_sq
+
+lemma k2_6_a1 (w : Fin 2 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^2 = -1/2*I+1/2) :
+    M (B (1*2) (-I-1)) (fun x : ℂ => 8*x^3+16*x) = ∑ j, (8*(w j)*I^2+16*(w j)*I+8*(w j)) * log (1-(-(w j)*I)) := by
+  refine full (by decide) (by decide) (k2_6_a w inj hw) (fun x : ℂ => 8*x^3+16*x)
+    (fun j => 8*(w j)*I^2+16*(w j)*I+8*(w j)) (fun j => -(w j)*I) ?_ ?_
+  · intro j
+    linear_combination (-I^2+I)*(hw j) + (1/2*I-1)*Complex.I_sq
+  · intro j x hx
+    linear_combination (8*x^2+8*x*(w j)*I-8*x*(w j)+8*(w j)^2*I^2-16*(w j)^2*I+8*(w j)^2+16)*hx + (8*(w j)*I^3-24*(w j)*I^2+24*(w j)*I-8*(w j))*(hw j) + (-4*(w j)*I^2+16*(w j)*I-28*(w j))*Complex.I_sq
+
+lemma k2_12_a (w : Fin 2 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^2 = -1/2*I+1/2) :
+    Family (-2*I+2) (fun j => 2*(w j)) := by
+  have hi (j) : (fun x : ℂ => 1/2*x) (2*(w j)) = w j := by
+    ring
+  constructor
+  · intro i j e
+    apply inj
+    exact (hi i).symm.trans ((congrArg (fun x : ℂ => 1/2*x) e).trans (hi j))
+  · intro j
+    linear_combination (4)*(hw j)
+  · norm_num [Complex.sq_norm,Complex.normSq_apply]
+
+lemma k2_12_aj (w : Fin 2 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^2 = -1/2*I+1/2) :
+    Family (-I-1) (fun j => (w j)*I-(w j)) := by
+  have hi (j) : (fun x : ℂ => -1/2*x*I-1/2*x) ((w j)*I-(w j)) = w j := by
+    linear_combination (-1/2*(w j))*Complex.I_sq
+  constructor
+  · intro i j e
+    apply inj
+    exact (hi i).symm.trans ((congrArg (fun x : ℂ => -1/2*x*I-1/2*x) e).trans (hi j))
+  · intro j
+    linear_combination (I^2-2*I+1)*(hw j) + (-1/2*I+3/2)*Complex.I_sq
+  · norm_num [Complex.sq_norm,Complex.normSq_apply]
+
+lemma k2_12_a0 (w : Fin 2 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^2 = -1/2*I+1/2) :
+    M (B (3*2) (-2*I+2)) (fun x : ℂ => -x^7+x^5+2*x) - M (B (1*2) (-I-1)) (fun x : ℂ => -x^7+x^5+2*x) = ∑ j, (2*(w j)*I+2*(w j)) * (log (1-(1/2*(w j)*I+1/2*(w j))) - log (1-(-(w j)*I))) := by
+  refine omitFibre (by decide) (by decide) (by decide) (k2_12_a w inj hw)
+    (k2_12_aj w inj hw) (fun x : ℂ => -x^7+x^5+2*x) (fun j => 2*(w j)*I+2*(w j))
+    (fun j => 1/2*(w j)*I+1/2*(w j)) (fun j => -(w j)*I) ?_ ?_ ?_ ?_
+  · intro j
+    linear_combination (I+1)*(hw j) + (-1/2)*Complex.I_sq
+  · intro j
+    linear_combination (-I^2+I)*(hw j) + (1/2*I-1)*Complex.I_sq
+  · intro j x hx
+    linear_combination (x^2+x*(w j)*I-x*(w j)+(w j)^2*I^2-2*(w j)^2*I+(w j)^2)*hx + ((w j)*I^3-3*(w j)*I^2+3*(w j)*I-(w j))*(hw j) + (-1/2*(w j)*I^2+2*(w j)*I-5/2*(w j))*Complex.I_sq
+  · intro j x hx
+    linear_combination (-x^5+x^4*(w j)*I-x^4*(w j)+x^3-x^2*(w j)*I-x^2*(w j)+2*x*(w j)^2*I-2*x*(w j)^2+2*(w j))*hx + (-2*x^2*I-2*x^2+4*x*(w j)*I-4*x*(w j)+2*I^2+2)*(hw j) + (x^2-2*x*(w j)-I+1)*Complex.I_sq
+
+lemma k2_12_a1 (w : Fin 2 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^2 = -1/2*I+1/2) :
+    M (B (3*2) (-2*I+2)) (fun x : ℂ => -8*x^7+8*x^5-8*x^3+16*x) - M (B (1*2) (-I-1)) (fun x : ℂ => -8*x^7+8*x^5-8*x^3+16*x) = ∑ j, (8*(w j)*I^2+16*(w j)*I+8*(w j)) * (log (1-(1/2*(w j)*I+1/2*(w j))) - log (1-(-(w j)*I))) := by
+  refine omitFibre (by decide) (by decide) (by decide) (k2_12_a w inj hw)
+    (k2_12_aj w inj hw) (fun x : ℂ => -8*x^7+8*x^5-8*x^3+16*x) (fun j => 8*(w j)*I^2+16*(w j)*I+8*(w j))
+    (fun j => 1/2*(w j)*I+1/2*(w j)) (fun j => -(w j)*I) ?_ ?_ ?_ ?_
+  · intro j
+    linear_combination (I+1)*(hw j) + (-1/2)*Complex.I_sq
+  · intro j
+    linear_combination (-I^2+I)*(hw j) + (1/2*I-1)*Complex.I_sq
+  · intro j x hx
+    linear_combination (x^2+x*(w j)*I-x*(w j)+(w j)^2*I^2-2*(w j)^2*I+(w j)^2)*hx + ((w j)*I^3-3*(w j)*I^2+3*(w j)*I-(w j))*(hw j) + (-1/2*(w j)*I^2+2*(w j)*I-5/2*(w j))*Complex.I_sq
+  · intro j x hx
+    linear_combination (-8*x^5+8*x^4*(w j)*I-8*x^4*(w j)+8*x^3-8*x^2*(w j)*I-8*x^2*(w j)+16*x*(w j)^2*I-16*x*(w j)^2-8*x+8*(w j)*I+8*(w j))*hx + (-16*x^2*I-16*x^2+32*x*(w j)*I-32*x*(w j)+8*I^3+8*I^2+8*I+8)*(hw j) + (8*x^2-24*x*(w j)-4*I^2+4)*Complex.I_sq
+
+lemma k2_16_a (w : Fin 2 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^2 = -1/2*I+1/2) :
+    Family (4*I+4) (fun j => 2*(w j)*I+2*(w j)) := by
+  have hi (j) : (fun x : ℂ => -1/4*x*I+1/4*x) (2*(w j)*I+2*(w j)) = w j := by
+    linear_combination (-1/2*(w j))*Complex.I_sq
+  constructor
+  · intro i j e
+    apply inj
+    exact (hi i).symm.trans ((congrArg (fun x : ℂ => -1/4*x*I+1/4*x) e).trans (hi j))
+  · intro j
+    linear_combination (4*I^2+8*I+4)*(hw j) + (-2*I-2)*Complex.I_sq
+  · norm_num [Complex.sq_norm,Complex.normSq_apply]
+
+lemma k2_16_aj (w : Fin 2 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^2 = -1/2*I+1/2) :
+    Family (-I-1) (fun j => -(w j)*I+(w j)) := by
+  have hi (j) : (fun x : ℂ => 1/2*x*I+1/2*x) (-(w j)*I+(w j)) = w j := by
+    linear_combination (-1/2*(w j))*Complex.I_sq
+  constructor
+  · intro i j e
+    apply inj
+    exact (hi i).symm.trans ((congrArg (fun x : ℂ => 1/2*x*I+1/2*x) e).trans (hi j))
+  · intro j
+    linear_combination (I^2-2*I+1)*(hw j) + (-1/2*I+3/2)*Complex.I_sq
+  · norm_num [Complex.sq_norm,Complex.normSq_apply]
+
+lemma k2_16_a0 (w : Fin 2 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^2 = -1/2*I+1/2) :
+    M (B (5*2) (4*I+4)) (fun x : ℂ => x^5) - M (B (1*2) (-I-1)) (fun x : ℂ => x^5) = ∑ j, (2*(w j)*I+2*(w j)) * (log (1-(1/2*(w j))) - log (1-((w j)*I))) := by
+  refine omitFibre (by decide) (by decide) (by decide) (k2_16_a w inj hw)
+    (k2_16_aj w inj hw) (fun x : ℂ => x^5) (fun j => 2*(w j)*I+2*(w j))
+    (fun j => 1/2*(w j)) (fun j => (w j)*I) ?_ ?_ ?_ ?_
+  · intro j
+    linear_combination (I+1)*(hw j) + (-1/2)*Complex.I_sq
+  · intro j
+    linear_combination (-I^2+I)*(hw j) + (1/2*I-1)*Complex.I_sq
+  · intro j x hx
+    linear_combination (x^4-x^3*(w j)*I+x^3*(w j)+x^2*(w j)^2*I^2-2*x^2*(w j)^2*I+x^2*(w j)^2-x*(w j)^3*I^3+3*x*(w j)^3*I^2-3*x*(w j)^3*I+x*(w j)^3+(w j)^4*I^4-4*(w j)^4*I^3+6*(w j)^4*I^2-4*(w j)^4*I+(w j)^4)*hx + (-(w j)^3*I^5+5*(w j)^3*I^4-10*(w j)^3*I^3+10*(w j)^3*I^2-5*(w j)^3*I+(w j)^3+1/2*(w j)*I^6-3*(w j)*I^5+15/2*(w j)*I^4-10*(w j)*I^3+15/2*(w j)*I^2-3*(w j)*I+1/2*(w j))*(hw j) + (-1/4*(w j)*I^5+7/4*(w j)*I^4-5*(w j)*I^3+7*(w j)*I^2-15/4*(w j)*I-7/4*(w j))*Complex.I_sq
+  · intro j x hx
+    linear_combination (x+(w j)*I-(w j))*hx
+
+lemma k2_16_a1 (w : Fin 2 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^2 = -1/2*I+1/2) :
+    M (B (5*2) (4*I+4)) (fun x : ℂ => x^15) - M (B (1*2) (-I-1)) (fun x : ℂ => x^15) = ∑ j, (8*(w j)*I^2+16*(w j)*I+8*(w j)) * (log (1-(1/2*(w j))) - log (1-((w j)*I))) := by
+  refine omitFibre (by decide) (by decide) (by decide) (k2_16_a w inj hw)
+    (k2_16_aj w inj hw) (fun x : ℂ => x^15) (fun j => 8*(w j)*I^2+16*(w j)*I+8*(w j))
+    (fun j => 1/2*(w j)) (fun j => (w j)*I) ?_ ?_ ?_ ?_
+  · intro j
+    linear_combination (I+1)*(hw j) + (-1/2)*Complex.I_sq
+  · intro j
+    linear_combination (-I^2+I)*(hw j) + (1/2*I-1)*Complex.I_sq
+  · intro j x hx
+    linear_combination (x^4-x^3*(w j)*I+x^3*(w j)+x^2*(w j)^2*I^2-2*x^2*(w j)^2*I+x^2*(w j)^2-x*(w j)^3*I^3+3*x*(w j)^3*I^2-3*x*(w j)^3*I+x*(w j)^3+(w j)^4*I^4-4*(w j)^4*I^3+6*(w j)^4*I^2-4*(w j)^4*I+(w j)^4)*hx + (-(w j)^3*I^5+5*(w j)^3*I^4-10*(w j)^3*I^3+10*(w j)^3*I^2-5*(w j)^3*I+(w j)^3+1/2*(w j)*I^6-3*(w j)*I^5+15/2*(w j)*I^4-10*(w j)*I^3+15/2*(w j)*I^2-3*(w j)*I+1/2*(w j))*(hw j) + (-1/4*(w j)*I^5+7/4*(w j)*I^4-5*(w j)*I^3+7*(w j)*I^2-15/4*(w j)*I-7/4*(w j))*Complex.I_sq
+  · intro j x hx
+    linear_combination (x^11+x^10*(w j)*I-x^10*(w j)+2*x^6*(w j)*I+2*x^6*(w j)+2*x^5*(w j)^2*I^2-2*x^5*(w j)^2+4*x*(w j)^2*I^2+8*x*(w j)^2*I+4*x*(w j)^2+4*(w j)^3*I^3+4*(w j)^3*I^2-4*(w j)^3*I-4*(w j)^3)*hx + (8*x*(w j)*I^3+24*x*(w j)*I^2+24*x*(w j)*I+8*x*(w j)+8*(w j)^2*I^4+16*(w j)^2*I^3-16*(w j)^2*I-8*(w j)^2-4*I^5-4*I^4+4*I+4)*(hw j) + (-4*x*(w j)*I^2-8*x*(w j)*I-4*x*(w j)+2*I^4-4*I^2+2)*Complex.I_sq
+
+lemma k2_4_b (w : Fin 2 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^2 = 1/2*I+1/2) :
+    Family (-I+1) (fun j => -(w j)*I+(w j)) := by
+  have hi (j) : (fun x : ℂ => 1/2*x*I+1/2*x) (-(w j)*I+(w j)) = w j := by
+    linear_combination (-1/2*(w j))*Complex.I_sq
+  constructor
+  · intro i j e
+    apply inj
+    exact (hi i).symm.trans ((congrArg (fun x : ℂ => 1/2*x*I+1/2*x) e).trans (hi j))
+  · intro j
+    linear_combination (I^2-2*I+1)*(hw j) + (1/2*I-1/2)*Complex.I_sq
+  · norm_num [Complex.sq_norm,Complex.normSq_apply]
+
+lemma k2_4_b0 (w : Fin 2 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^2 = 1/2*I+1/2) :
+    M (B (1*2) (-I+1)) (fun x : ℂ => -2*x) = ∑ j, (2*(w j)*I-2*(w j)) * log (1-((w j))) := by
+  refine full (by decide) (by decide) (k2_4_b w inj hw) (fun x : ℂ => -2*x)
+    (fun j => 2*(w j)*I-2*(w j)) (fun j => (w j)) ?_ ?_
+  · intro j
+    linear_combination (-I+1)*(hw j) + (-1/2)*Complex.I_sq
+  · intro j x hx
+    linear_combination (-2)*hx
+
+lemma k2_4_b1 (w : Fin 2 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^2 = 1/2*I+1/2) :
+    M (B (1*2) (-I+1)) (fun x : ℂ => -8*x^3) = ∑ j, (-8*(w j)*I^2+16*(w j)*I-8*(w j)) * log (1-((w j))) := by
+  refine full (by decide) (by decide) (k2_4_b w inj hw) (fun x : ℂ => -8*x^3)
+    (fun j => -8*(w j)*I^2+16*(w j)*I-8*(w j)) (fun j => (w j)) ?_ ?_
+  · intro j
+    linear_combination (-I+1)*(hw j) + (-1/2)*Complex.I_sq
+  · intro j x hx
+    linear_combination (-8*x^2+8*x*(w j)*I-8*x*(w j)-8*(w j)^2*I^2+16*(w j)^2*I-8*(w j)^2)*hx + (8*(w j)*I^3-24*(w j)*I^2+24*(w j)*I-8*(w j))*(hw j) + (4*(w j)*I^2-8*(w j)*I+4*(w j))*Complex.I_sq
+
+lemma k2_6_b (w : Fin 2 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^2 = 1/2*I+1/2) :
+    Family (I-1) (fun j => -(w j)*I-(w j)) := by
+  have hi (j) : (fun x : ℂ => 1/2*x*I-1/2*x) (-(w j)*I-(w j)) = w j := by
+    linear_combination (-1/2*(w j))*Complex.I_sq
+  constructor
+  · intro i j e
+    apply inj
+    exact (hi i).symm.trans ((congrArg (fun x : ℂ => 1/2*x*I-1/2*x) e).trans (hi j))
+  · intro j
+    linear_combination (I^2+2*I+1)*(hw j) + (1/2*I+3/2)*Complex.I_sq
+  · norm_num [Complex.sq_norm,Complex.normSq_apply]
+
+lemma k2_6_b0 (w : Fin 2 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^2 = 1/2*I+1/2) :
+    M (B (1*2) (I-1)) (fun x : ℂ => 2*x^3+2*x) = ∑ j, (-2*(w j)*I+2*(w j)) * log (1-((w j)*I)) := by
+  refine full (by decide) (by decide) (k2_6_b w inj hw) (fun x : ℂ => 2*x^3+2*x)
+    (fun j => -2*(w j)*I+2*(w j)) (fun j => (w j)*I) ?_ ?_
+  · intro j
+    linear_combination (-I^2-I)*(hw j) + (-1/2*I-1)*Complex.I_sq
+  · intro j x hx
+    linear_combination (2*x^2-2*x*(w j)*I-2*x*(w j)+2*(w j)^2*I^2+4*(w j)^2*I+2*(w j)^2+2)*hx + (-2*(w j)*I^3-6*(w j)*I^2-6*(w j)*I-2*(w j))*(hw j) + (-(w j)*I^2-4*(w j)*I-5*(w j))*Complex.I_sq
+
+lemma k2_6_b1 (w : Fin 2 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^2 = 1/2*I+1/2) :
+    M (B (1*2) (I-1)) (fun x : ℂ => 8*x^3+16*x) = ∑ j, (8*(w j)*I^2-16*(w j)*I+8*(w j)) * log (1-((w j)*I)) := by
+  refine full (by decide) (by decide) (k2_6_b w inj hw) (fun x : ℂ => 8*x^3+16*x)
+    (fun j => 8*(w j)*I^2-16*(w j)*I+8*(w j)) (fun j => (w j)*I) ?_ ?_
+  · intro j
+    linear_combination (-I^2-I)*(hw j) + (-1/2*I-1)*Complex.I_sq
+  · intro j x hx
+    linear_combination (8*x^2-8*x*(w j)*I-8*x*(w j)+8*(w j)^2*I^2+16*(w j)^2*I+8*(w j)^2+16)*hx + (-8*(w j)*I^3-24*(w j)*I^2-24*(w j)*I-8*(w j))*(hw j) + (-4*(w j)*I^2-16*(w j)*I-28*(w j))*Complex.I_sq
+
+lemma k2_12_b (w : Fin 2 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^2 = 1/2*I+1/2) :
+    Family (2*I+2) (fun j => 2*(w j)) := by
+  have hi (j) : (fun x : ℂ => 1/2*x) (2*(w j)) = w j := by
+    ring
+  constructor
+  · intro i j e
+    apply inj
+    exact (hi i).symm.trans ((congrArg (fun x : ℂ => 1/2*x) e).trans (hi j))
+  · intro j
+    linear_combination (4)*(hw j)
+  · norm_num [Complex.sq_norm,Complex.normSq_apply]
+
+lemma k2_12_bj (w : Fin 2 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^2 = 1/2*I+1/2) :
+    Family (I-1) (fun j => -(w j)*I-(w j)) := by
+  have hi (j) : (fun x : ℂ => 1/2*x*I-1/2*x) (-(w j)*I-(w j)) = w j := by
+    linear_combination (-1/2*(w j))*Complex.I_sq
+  constructor
+  · intro i j e
+    apply inj
+    exact (hi i).symm.trans ((congrArg (fun x : ℂ => 1/2*x*I-1/2*x) e).trans (hi j))
+  · intro j
+    linear_combination (I^2+2*I+1)*(hw j) + (1/2*I+3/2)*Complex.I_sq
+  · norm_num [Complex.sq_norm,Complex.normSq_apply]
+
+lemma k2_12_b0 (w : Fin 2 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^2 = 1/2*I+1/2) :
+    M (B (3*2) (2*I+2)) (fun x : ℂ => -x^7+x^5+2*x) - M (B (1*2) (I-1)) (fun x : ℂ => -x^7+x^5+2*x) = ∑ j, (-2*(w j)*I+2*(w j)) * (log (1-(-1/2*(w j)*I+1/2*(w j))) - log (1-((w j)*I))) := by
+  refine omitFibre (by decide) (by decide) (by decide) (k2_12_b w inj hw)
+    (k2_12_bj w inj hw) (fun x : ℂ => -x^7+x^5+2*x) (fun j => -2*(w j)*I+2*(w j))
+    (fun j => -1/2*(w j)*I+1/2*(w j)) (fun j => (w j)*I) ?_ ?_ ?_ ?_
+  · intro j
+    linear_combination (-I+1)*(hw j) + (-1/2)*Complex.I_sq
+  · intro j
+    linear_combination (-I^2-I)*(hw j) + (-1/2*I-1)*Complex.I_sq
+  · intro j x hx
+    linear_combination (x^2-x*(w j)*I-x*(w j)+(w j)^2*I^2+2*(w j)^2*I+(w j)^2)*hx + (-(w j)*I^3-3*(w j)*I^2-3*(w j)*I-(w j))*(hw j) + (-1/2*(w j)*I^2-2*(w j)*I-5/2*(w j))*Complex.I_sq
+  · intro j x hx
+    linear_combination (-x^5-x^4*(w j)*I-x^4*(w j)+x^3+x^2*(w j)*I-x^2*(w j)-2*x*(w j)^2*I-2*x*(w j)^2+2*(w j))*hx + (2*x^2*I-2*x^2-4*x*(w j)*I-4*x*(w j)+2*I^2+2)*(hw j) + (x^2-2*x*(w j)+I+1)*Complex.I_sq
+
+lemma k2_12_b1 (w : Fin 2 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^2 = 1/2*I+1/2) :
+    M (B (3*2) (2*I+2)) (fun x : ℂ => -8*x^7+8*x^5-8*x^3+16*x) - M (B (1*2) (I-1)) (fun x : ℂ => -8*x^7+8*x^5-8*x^3+16*x) = ∑ j, (8*(w j)*I^2-16*(w j)*I+8*(w j)) * (log (1-(-1/2*(w j)*I+1/2*(w j))) - log (1-((w j)*I))) := by
+  refine omitFibre (by decide) (by decide) (by decide) (k2_12_b w inj hw)
+    (k2_12_bj w inj hw) (fun x : ℂ => -8*x^7+8*x^5-8*x^3+16*x) (fun j => 8*(w j)*I^2-16*(w j)*I+8*(w j))
+    (fun j => -1/2*(w j)*I+1/2*(w j)) (fun j => (w j)*I) ?_ ?_ ?_ ?_
+  · intro j
+    linear_combination (-I+1)*(hw j) + (-1/2)*Complex.I_sq
+  · intro j
+    linear_combination (-I^2-I)*(hw j) + (-1/2*I-1)*Complex.I_sq
+  · intro j x hx
+    linear_combination (x^2-x*(w j)*I-x*(w j)+(w j)^2*I^2+2*(w j)^2*I+(w j)^2)*hx + (-(w j)*I^3-3*(w j)*I^2-3*(w j)*I-(w j))*(hw j) + (-1/2*(w j)*I^2-2*(w j)*I-5/2*(w j))*Complex.I_sq
+  · intro j x hx
+    linear_combination (-8*x^5-8*x^4*(w j)*I-8*x^4*(w j)+8*x^3+8*x^2*(w j)*I-8*x^2*(w j)-16*x*(w j)^2*I-16*x*(w j)^2-8*x-8*(w j)*I+8*(w j))*hx + (16*x^2*I-16*x^2-32*x*(w j)*I-32*x*(w j)-8*I^3+8*I^2-8*I+8)*(hw j) + (8*x^2-24*x*(w j)-4*I^2+4)*Complex.I_sq
+
+lemma k2_16_b (w : Fin 2 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^2 = 1/2*I+1/2) :
+    Family (-4*I+4) (fun j => -2*(w j)*I+2*(w j)) := by
+  have hi (j) : (fun x : ℂ => 1/4*x*I+1/4*x) (-2*(w j)*I+2*(w j)) = w j := by
+    linear_combination (-1/2*(w j))*Complex.I_sq
+  constructor
+  · intro i j e
+    apply inj
+    exact (hi i).symm.trans ((congrArg (fun x : ℂ => 1/4*x*I+1/4*x) e).trans (hi j))
+  · intro j
+    linear_combination (4*I^2-8*I+4)*(hw j) + (2*I-2)*Complex.I_sq
+  · norm_num [Complex.sq_norm,Complex.normSq_apply]
+
+lemma k2_16_bj (w : Fin 2 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^2 = 1/2*I+1/2) :
+    Family (I-1) (fun j => (w j)*I+(w j)) := by
+  have hi (j) : (fun x : ℂ => -1/2*x*I+1/2*x) ((w j)*I+(w j)) = w j := by
+    linear_combination (-1/2*(w j))*Complex.I_sq
+  constructor
+  · intro i j e
+    apply inj
+    exact (hi i).symm.trans ((congrArg (fun x : ℂ => -1/2*x*I+1/2*x) e).trans (hi j))
+  · intro j
+    linear_combination (I^2+2*I+1)*(hw j) + (1/2*I+3/2)*Complex.I_sq
+  · norm_num [Complex.sq_norm,Complex.normSq_apply]
+
+lemma k2_16_b0 (w : Fin 2 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^2 = 1/2*I+1/2) :
+    M (B (5*2) (-4*I+4)) (fun x : ℂ => x^5) - M (B (1*2) (I-1)) (fun x : ℂ => x^5) = ∑ j, (-2*(w j)*I+2*(w j)) * (log (1-(1/2*(w j))) - log (1-(-(w j)*I))) := by
+  refine omitFibre (by decide) (by decide) (by decide) (k2_16_b w inj hw)
+    (k2_16_bj w inj hw) (fun x : ℂ => x^5) (fun j => -2*(w j)*I+2*(w j))
+    (fun j => 1/2*(w j)) (fun j => -(w j)*I) ?_ ?_ ?_ ?_
+  · intro j
+    linear_combination (-I+1)*(hw j) + (-1/2)*Complex.I_sq
+  · intro j
+    linear_combination (-I^2-I)*(hw j) + (-1/2*I-1)*Complex.I_sq
+  · intro j x hx
+    linear_combination (x^4+x^3*(w j)*I+x^3*(w j)+x^2*(w j)^2*I^2+2*x^2*(w j)^2*I+x^2*(w j)^2+x*(w j)^3*I^3+3*x*(w j)^3*I^2+3*x*(w j)^3*I+x*(w j)^3+(w j)^4*I^4+4*(w j)^4*I^3+6*(w j)^4*I^2+4*(w j)^4*I+(w j)^4)*hx + ((w j)^3*I^5+5*(w j)^3*I^4+10*(w j)^3*I^3+10*(w j)^3*I^2+5*(w j)^3*I+(w j)^3+1/2*(w j)*I^6+3*(w j)*I^5+15/2*(w j)*I^4+10*(w j)*I^3+15/2*(w j)*I^2+3*(w j)*I+1/2*(w j))*(hw j) + (1/4*(w j)*I^5+7/4*(w j)*I^4+5*(w j)*I^3+7*(w j)*I^2+15/4*(w j)*I-7/4*(w j))*Complex.I_sq
+  · intro j x hx
+    linear_combination (x-(w j)*I-(w j))*hx
+
+lemma k2_16_b1 (w : Fin 2 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^2 = 1/2*I+1/2) :
+    M (B (5*2) (-4*I+4)) (fun x : ℂ => x^15) - M (B (1*2) (I-1)) (fun x : ℂ => x^15) = ∑ j, (8*(w j)*I^2-16*(w j)*I+8*(w j)) * (log (1-(1/2*(w j))) - log (1-(-(w j)*I))) := by
+  refine omitFibre (by decide) (by decide) (by decide) (k2_16_b w inj hw)
+    (k2_16_bj w inj hw) (fun x : ℂ => x^15) (fun j => 8*(w j)*I^2-16*(w j)*I+8*(w j))
+    (fun j => 1/2*(w j)) (fun j => -(w j)*I) ?_ ?_ ?_ ?_
+  · intro j
+    linear_combination (-I+1)*(hw j) + (-1/2)*Complex.I_sq
+  · intro j
+    linear_combination (-I^2-I)*(hw j) + (-1/2*I-1)*Complex.I_sq
+  · intro j x hx
+    linear_combination (x^4+x^3*(w j)*I+x^3*(w j)+x^2*(w j)^2*I^2+2*x^2*(w j)^2*I+x^2*(w j)^2+x*(w j)^3*I^3+3*x*(w j)^3*I^2+3*x*(w j)^3*I+x*(w j)^3+(w j)^4*I^4+4*(w j)^4*I^3+6*(w j)^4*I^2+4*(w j)^4*I+(w j)^4)*hx + ((w j)^3*I^5+5*(w j)^3*I^4+10*(w j)^3*I^3+10*(w j)^3*I^2+5*(w j)^3*I+(w j)^3+1/2*(w j)*I^6+3*(w j)*I^5+15/2*(w j)*I^4+10*(w j)*I^3+15/2*(w j)*I^2+3*(w j)*I+1/2*(w j))*(hw j) + (1/4*(w j)*I^5+7/4*(w j)*I^4+5*(w j)*I^3+7*(w j)*I^2+15/4*(w j)*I-7/4*(w j))*Complex.I_sq
+  · intro j x hx
+    linear_combination (x^11-x^10*(w j)*I-x^10*(w j)-2*x^6*(w j)*I+2*x^6*(w j)+2*x^5*(w j)^2*I^2-2*x^5*(w j)^2+4*x*(w j)^2*I^2-8*x*(w j)^2*I+4*x*(w j)^2-4*(w j)^3*I^3+4*(w j)^3*I^2+4*(w j)^3*I-4*(w j)^3)*hx + (-8*x*(w j)*I^3+24*x*(w j)*I^2-24*x*(w j)*I+8*x*(w j)+8*(w j)^2*I^4-16*(w j)^2*I^3+16*(w j)^2*I-8*(w j)^2+4*I^5-4*I^4-4*I+4)*(hw j) + (-4*x*(w j)*I^2+8*x*(w j)*I-4*x*(w j)+2*I^4-4*I^2+2)*Complex.I_sq
+
+end BBP.Zero.Images
+end
+
+-- ZeroImagesSplit2.lean
+/-! # Combining the block contributions at height 2 -/
+noncomputable section
+namespace BBP.Zero.Images
+open Polynomial Finset Module
+open Complex (I log)
+set_option maxHeartbeats 10000000
+set_option maxRecDepth 32768
+
+lemma split2_4 (f : ℂ → ℂ) :
+    M (O 2 4) f = M (B (1*2) (I+1)) f + M (B (1*2) (-I+1)) f := by
+  have e : O 2 4 = B (1*2) (I+1) * B (1*2) (-I+1) := by
+    apply Polynomial.funext
+    intro x
+    norm_num [O,B_eval]
+    linear_combination (1)*Complex.I_sq
+  exact by rw [e]; exact M_mul (B_ne (by decide) _) (B_ne (by decide) _) f
+
+lemma split2_6 (f : ℂ → ℂ) :
+    M (O 2 6) f = M (B (1*2) (-I-1)) f + M (B (1*2) (I-1)) f := by
+  have e : O 2 6 = B (1*2) (-I-1) * B (1*2) (I-1) := by
+    apply Polynomial.funext
+    intro x
+    norm_num [O,B_eval]
+    linear_combination (1)*Complex.I_sq
+  exact by rw [e]; exact M_mul (B_ne (by decide) _) (B_ne (by decide) _) f
+
+lemma split2_12 (f : ℂ → ℂ) :
+    M (O 2 12) f = (M (B (3*2) (-2*I+2)) f - M (B (1*2) (-I-1)) f) + (M (B (3*2) (2*I+2)) f - M (B (1*2) (I-1)) f) := by
+  have e : B (3*2) (-2*I+2) * B (3*2) (2*I+2) = O 2 12 * (B (1*2) (-I-1) * B (1*2) (I-1)) := by
+    apply Polynomial.funext
+    intro x
+    norm_num [O,B_eval]
+    linear_combination (x^8-2*x^6+2*x^4-4*x^2)*Complex.I_sq
+  exact removeTwo e (B_ne (by decide) _) (B_ne (by decide) _) f
+
+lemma split2_16 (f : ℂ → ℂ) :
+    M (O 2 16) f = (M (B (5*2) (4*I+4)) f - M (B (1*2) (-I-1)) f) + (M (B (5*2) (-4*I+4)) f - M (B (1*2) (I-1)) f) := by
+  have e : B (5*2) (4*I+4) * B (5*2) (-4*I+4) = O 2 16 * (B (1*2) (-I-1) * B (1*2) (I-1)) := by
+    apply Polynomial.funext
+    intro x
+    norm_num [O,B_eval]
+    linear_combination (x^16-2*x^14+2*x^12-4*x^8+8*x^4-16*x^2)*Complex.I_sq
+  exact removeTwo e (B_ne (by decide) _) (B_ne (by decide) _) f
+
+lemma row2_0_4 (w : Fin 2 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^2 = -1/2*I+1/2)
+    (v : Fin 2 → ℂ) (inv : Function.Injective v) (hv : ∀ j, (v j)^2 = 1/2*I+1/2) :
+    (-2:ℂ) * atom 2 4 0 =
+      (∑ j, (-2*(w j)*I-2*(w j)) * log (1-((w j)))) + (∑ j, (2*(v j)*I-2*(v j)) * log (1-((v j)))) := by
+  have e : (fun x : ℂ => -2*x) =
+      (fun x : ℂ => (-2) * (x * (x^2)^0)) := by
+    funext x
+    ring
+  calc
+    _ = M (O 2 4) (fun x : ℂ => -2*x) := by
+      rw [e]
+      simp only [M_mul_left,atom]
+    _ = _ := by
+      rw [split2_4,
+      k2_4_a0 w inj hw,
+      k2_4_b0 v inv hv]
+
+lemma row2_1_4 (w : Fin 2 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^2 = -1/2*I+1/2)
+    (v : Fin 2 → ℂ) (inv : Function.Injective v) (hv : ∀ j, (v j)^2 = 1/2*I+1/2) :
+    (-8:ℂ) * atom 2 4 1 =
+      (∑ j, (-8*(w j)*I^2-16*(w j)*I-8*(w j)) * log (1-((w j)))) + (∑ j, (-8*(v j)*I^2+16*(v j)*I-8*(v j)) * log (1-((v j)))) := by
+  have e : (fun x : ℂ => -8*x^3) =
+      (fun x : ℂ => (-8) * (x * (x^2)^1)) := by
+    funext x
+    ring
+  calc
+    _ = M (O 2 4) (fun x : ℂ => -8*x^3) := by
+      rw [e]
+      simp only [M_mul_left,atom]
+    _ = _ := by
+      rw [split2_4,
+      k2_4_a1 w inj hw,
+      k2_4_b1 v inv hv]
+
+lemma row2_0_6 (w : Fin 2 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^2 = -1/2*I+1/2)
+    (v : Fin 2 → ℂ) (inv : Function.Injective v) (hv : ∀ j, (v j)^2 = 1/2*I+1/2) :
+    (2:ℂ) * atom 2 6 0 + (2:ℂ) * atom 2 6 1 =
+      (∑ j, (2*(w j)*I+2*(w j)) * log (1-(-(w j)*I))) + (∑ j, (-2*(v j)*I+2*(v j)) * log (1-((v j)*I))) := by
+  have e : (fun x : ℂ => 2*x^3+2*x) =
+      (fun x : ℂ => (2) * (x * (x^2)^0) + (2) * (x * (x^2)^1)) := by
+    funext x
+    ring
+  calc
+    _ = M (O 2 6) (fun x : ℂ => 2*x^3+2*x) := by
+      rw [e]
+      simp only [M_add,M_mul_left,atom]
+    _ = _ := by
+      rw [split2_6,
+      k2_6_a0 w inj hw,
+      k2_6_b0 v inv hv]
+
+lemma row2_1_6 (w : Fin 2 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^2 = -1/2*I+1/2)
+    (v : Fin 2 → ℂ) (inv : Function.Injective v) (hv : ∀ j, (v j)^2 = 1/2*I+1/2) :
+    (16:ℂ) * atom 2 6 0 + (8:ℂ) * atom 2 6 1 =
+      (∑ j, (8*(w j)*I^2+16*(w j)*I+8*(w j)) * log (1-(-(w j)*I))) + (∑ j, (8*(v j)*I^2-16*(v j)*I+8*(v j)) * log (1-((v j)*I))) := by
+  have e : (fun x : ℂ => 8*x^3+16*x) =
+      (fun x : ℂ => (16) * (x * (x^2)^0) + (8) * (x * (x^2)^1)) := by
+    funext x
+    ring
+  calc
+    _ = M (O 2 6) (fun x : ℂ => 8*x^3+16*x) := by
+      rw [e]
+      simp only [M_add,M_mul_left,atom]
+    _ = _ := by
+      rw [split2_6,
+      k2_6_a1 w inj hw,
+      k2_6_b1 v inv hv]
+
+lemma row2_0_12 (w : Fin 2 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^2 = -1/2*I+1/2)
+    (v : Fin 2 → ℂ) (inv : Function.Injective v) (hv : ∀ j, (v j)^2 = 1/2*I+1/2) :
+    (2:ℂ) * atom 2 12 0 + (1:ℂ) * atom 2 12 2 + (-1:ℂ) * atom 2 12 3 =
+      (∑ j, (2*(w j)*I+2*(w j)) * (log (1-(1/2*(w j)*I+1/2*(w j))) - log (1-(-(w j)*I)))) + (∑ j, (-2*(v j)*I+2*(v j)) * (log (1-(-1/2*(v j)*I+1/2*(v j))) - log (1-((v j)*I)))) := by
+  have e : (fun x : ℂ => -x^7+x^5+2*x) =
+      (fun x : ℂ => (2) * (x * (x^2)^0) + (1) * (x * (x^2)^2) + (-1) * (x * (x^2)^3)) := by
+    funext x
+    ring
+  calc
+    _ = M (O 2 12) (fun x : ℂ => -x^7+x^5+2*x) := by
+      rw [e]
+      simp only [M_add,M_mul_left,atom]
+    _ = _ := by
+      rw [split2_12,
+      k2_12_a0 w inj hw,
+      k2_12_b0 v inv hv]
+
+lemma row2_1_12 (w : Fin 2 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^2 = -1/2*I+1/2)
+    (v : Fin 2 → ℂ) (inv : Function.Injective v) (hv : ∀ j, (v j)^2 = 1/2*I+1/2) :
+    (16:ℂ) * atom 2 12 0 + (-8:ℂ) * atom 2 12 1 + (8:ℂ) * atom 2 12 2 + (-8:ℂ) * atom 2 12 3 =
+      (∑ j, (8*(w j)*I^2+16*(w j)*I+8*(w j)) * (log (1-(1/2*(w j)*I+1/2*(w j))) - log (1-(-(w j)*I)))) + (∑ j, (8*(v j)*I^2-16*(v j)*I+8*(v j)) * (log (1-(-1/2*(v j)*I+1/2*(v j))) - log (1-((v j)*I)))) := by
+  have e : (fun x : ℂ => -8*x^7+8*x^5-8*x^3+16*x) =
+      (fun x : ℂ => (16) * (x * (x^2)^0) + (-8) * (x * (x^2)^1) + (8) * (x * (x^2)^2) + (-8) * (x * (x^2)^3)) := by
+    funext x
+    ring
+  calc
+    _ = M (O 2 12) (fun x : ℂ => -8*x^7+8*x^5-8*x^3+16*x) := by
+      rw [e]
+      simp only [M_add,M_mul_left,atom]
+    _ = _ := by
+      rw [split2_12,
+      k2_12_a1 w inj hw,
+      k2_12_b1 v inv hv]
+
+lemma row2_0_16 (w : Fin 2 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^2 = -1/2*I+1/2)
+    (v : Fin 2 → ℂ) (inv : Function.Injective v) (hv : ∀ j, (v j)^2 = 1/2*I+1/2) :
+    (1:ℂ) * atom 2 16 2 =
+      (∑ j, (2*(w j)*I+2*(w j)) * (log (1-(1/2*(w j))) - log (1-((w j)*I)))) + (∑ j, (-2*(v j)*I+2*(v j)) * (log (1-(1/2*(v j))) - log (1-(-(v j)*I)))) := by
+  have e : (fun x : ℂ => x^5) =
+      (fun x : ℂ => (1) * (x * (x^2)^2)) := by
+    funext x
+    ring
+  calc
+    _ = M (O 2 16) (fun x : ℂ => x^5) := by
+      rw [e]
+      simp only [M_mul_left,atom]
+    _ = _ := by
+      rw [split2_16,
+      k2_16_a0 w inj hw,
+      k2_16_b0 v inv hv]
+
+lemma row2_1_16 (w : Fin 2 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^2 = -1/2*I+1/2)
+    (v : Fin 2 → ℂ) (inv : Function.Injective v) (hv : ∀ j, (v j)^2 = 1/2*I+1/2) :
+    (1:ℂ) * atom 2 16 7 =
+      (∑ j, (8*(w j)*I^2+16*(w j)*I+8*(w j)) * (log (1-(1/2*(w j))) - log (1-((w j)*I)))) + (∑ j, (8*(v j)*I^2-16*(v j)*I+8*(v j)) * (log (1-(1/2*(v j))) - log (1-(-(v j)*I)))) := by
+  have e : (fun x : ℂ => x^15) =
+      (fun x : ℂ => (1) * (x * (x^2)^7)) := by
+    funext x
+    ring
+  calc
+    _ = M (O 2 16) (fun x : ℂ => x^15) := by
+      rw [e]
+      simp only [M_mul_left,atom]
+    _ = _ := by
+      rw [split2_16,
+      k2_16_a1 w inj hw,
+      k2_16_b1 v inv hv]
+
+end BBP.Zero.Images
+end
+
+-- ZeroTwo.lean
+/-!
+# A short principal-logarithm identity at dyadic order two
+
+The two relations use the same square root of (1-i)/2. In the first
+relation the odd fibres are weighted by 2/w. In the second the weight
+is multiplied by 4(1+i). The reflected fibres are obtained by conjugation.
+-/
+noncomputable section
+namespace BBP.Zero.Binary
+open Module
+open scoped ComplexConjugate
+open Complex (I log)
+set_option maxHeartbeats 1800000
+
+def oddLog (w : ℂ) := log (1-w) - log (1+w)
+
+private def half : ℂ := ⟨1/2,0⟩
+private def alpha : ℂ := ⟨1/2,1/2⟩
+private def square : ℂ := ⟨1/2,-1/2⟩
+
+private def fourLogs (w : ℂ) : ℂ :=
+  log (1-half*w) + log (1-alpha*w) + (log (1+I*w) + log (1+w))
+
+private def left (w : ℂ) : ℂ := (1-half*w)*(1-alpha*w)
+private def right (w : ℂ) : ℂ := (1+I*w)*(1+w)
+
+private lemma factors {w : ℂ} (hw : w^2 = square) :
+    left w = (⟨5/4,0⟩:ℂ) - (⟨1,1/2⟩:ℂ)*w ∧
+    right w = (⟨3/2,1/2⟩:ℂ) + (1+I)*w := by
+  have ha : half*alpha*square = (⟨5/4,0⟩:ℂ)-1 := by
+    apply Complex.ext <;> norm_num [half,alpha,square,Complex.mul_re,Complex.mul_im]
+  have hb : half+alpha = (⟨1,1/2⟩:ℂ) := by
+    apply Complex.ext <;> norm_num [half,alpha]
+  have hc : I*square = (⟨3/2,1/2⟩:ℂ)-1 := by
+    apply Complex.ext <;> norm_num [square,Complex.mul_re,Complex.mul_im]
+  constructor
+  · unfold left
+    linear_combination half*alpha*hw + ha - w*hb
+  · unfold right
+    linear_combination I*hw + hc
+
+private lemma branch {w : ℂ} (hw : w^2 = square) :
+    fourLogs w = log (left w * right w) := by
+  have small : ‖w‖ < 1 := by
+    by_contra! h
+    have hu : 1 ≤ ‖w‖^2 := one_le_pow₀ h
+    rw [← norm_pow,hw] at hu
+    have hv : 1 ≤ ‖square‖^2 := one_le_pow₀ hu
+    norm_num [Complex.sq_norm,Complex.normSq_apply,square] at hv
+  have hh : w.re*w.re + w.im*w.im < 1 := by
+    rw [← Complex.normSq_apply,← Complex.sq_norm]
+    nlinarith [norm_nonneg w]
+  have ha : 0 < (1-half*w).re := by
+    norm_num [half,Complex.mul_re]
+    nlinarith [sq_nonneg w.im,sq_nonneg (w.re-1)]
+  have hb : 0 < (1-alpha*w).re := by
+    norm_num [alpha,Complex.mul_re]
+    nlinarith [sq_nonneg (w.re-1),sq_nonneg (w.im+1)]
+  have hc : 0 < (1+I*w).re := by
+    norm_num [Complex.mul_re]
+    nlinarith [sq_nonneg w.re,sq_nonneg (w.im-1)]
+  have hd : 0 < (1+w).re := by
+    norm_num
+    nlinarith [sq_nonneg w.im,sq_nonneg (w.re+1)]
+  have hl : 0 < (left w).re := by
+    rw [(factors hw).1]
+    norm_num [Complex.mul_re]
+    nlinarith [sq_nonneg (w.re-1),sq_nonneg (w.im+1/2)]
+  have hr : 0 < (right w).re := by
+    rw [(factors hw).2]
+    norm_num [Complex.mul_re]
+    nlinarith [sq_nonneg (w.re+1),sq_nonneg (w.im-1)]
+  rw [fourLogs,combine ha hb,combine hc hd]
+  exact combine hl hr
+
+theorem odd_identity {w : ℂ} (hw : w^2 = (⟨1/2,-1/2⟩:ℂ)) :
+    oddLog ((⟨1/2,0⟩:ℂ)*w) + oddLog ((⟨1/2,1/2⟩:ℂ)*w) +
+      oddLog (-I*w) - oddLog w = 0 := by
+  have hn : (-w)^2 = square := by rw [neg_sq]; exact hw
+  have h : left w * right w = left (-w) * right (-w) := by
+    rw [(factors hw).1,(factors hw).2,(factors hn).1,(factors hn).2]
+    have he : (⟨5/4,0⟩:ℂ)*(1+I) = (⟨1,1/2⟩:ℂ)*(⟨3/2,1/2⟩:ℂ) := by
+      apply Complex.ext <;> norm_num [Complex.mul_re,Complex.mul_im]
+    linear_combination 2*w*he
+  have eq := (branch hw).trans ((congrArg log h).trans (branch hn).symm)
+  simp only [fourLogs,mul_neg,sub_neg_eq_add,← sub_eq_add_neg,half,alpha] at eq
+  simp only [oddLog,neg_mul,sub_neg_eq_add,← sub_eq_add_neg]
+  linear_combination eq
+
+#print axioms odd_identity
+
+end BBP.Zero.Binary
+end
+
+-- ZeroImagesClosed2.lean
+/-! # Kernel on the seven actual polynomial blocks at height 2 -/
+noncomputable section
+namespace BBP.Zero.Images
+open Polynomial Finset Module
+open Complex (I log)
+set_option maxHeartbeats 10000000
+set_option maxRecDepth 32768
+
+open BBP.Zero.Binary
+namespace Reflection
+private def half : ℂ := ⟨1/2,0⟩
+private def alpha : ℂ := ⟨1/2,-1/2⟩
+private def square : ℂ := ⟨1/2,1/2⟩
+
+private def fourLogs (w : ℂ) : ℂ :=
+  log (1-half*w) + log (1-alpha*w) + (log (1+(-I)*w) + log (1+w))
+
+private def left (w : ℂ) : ℂ := (1-half*w)*(1-alpha*w)
+private def right (w : ℂ) : ℂ := (1+(-I)*w)*(1+w)
+
+private lemma factors {w : ℂ} (hw : w^2 = square) :
+    left w = (⟨5/4,0⟩:ℂ) - (⟨1,-1/2⟩:ℂ)*w ∧
+    right w = (⟨3/2,-1/2⟩:ℂ) + (1+(-I))*w := by
+  have ha : half*alpha*square = (⟨5/4,0⟩:ℂ)-1 := by
+    apply Complex.ext <;> norm_num [half,alpha,square,Complex.mul_re,Complex.mul_im]
+  have hb : half+alpha = (⟨1,-1/2⟩:ℂ) := by
+    apply Complex.ext <;> norm_num [half,alpha]
+  have hc : (-I)*square = (⟨3/2,-1/2⟩:ℂ)-1 := by
+    apply Complex.ext <;> norm_num [square,Complex.mul_re,Complex.mul_im]
+  constructor
+  · unfold left
+    linear_combination half*alpha*hw + ha - w*hb
+  · unfold right
+    linear_combination (-I)*hw + hc
+
+private lemma branch {w : ℂ} (hw : w^2 = square) :
+    fourLogs w = log (left w * right w) := by
+  have small : ‖w‖ < 1 := by
+    by_contra! h
+    have hu : 1 ≤ ‖w‖^2 := one_le_pow₀ h
+    rw [← norm_pow,hw] at hu
+    have hv : 1 ≤ ‖square‖^2 := one_le_pow₀ hu
+    norm_num [Complex.sq_norm,Complex.normSq_apply,square] at hv
+  have hh : w.re*w.re + w.im*w.im < 1 := by
+    rw [← Complex.normSq_apply,← Complex.sq_norm]
+    nlinarith [norm_nonneg w]
+  have ha : 0 < (1-half*w).re := by
+    norm_num [half,Complex.mul_re]
+    nlinarith [sq_nonneg w.im,sq_nonneg (w.re-1)]
+  have hb : 0 < (1-alpha*w).re := by
+    norm_num [alpha,Complex.mul_re]
+    nlinarith [sq_nonneg (w.re-1),sq_nonneg (w.im-1)]
+  have hc : 0 < (1+(-I)*w).re := by
+    norm_num [Complex.mul_re]
+    nlinarith [sq_nonneg w.re,sq_nonneg (w.im+1)]
+  have hd : 0 < (1+w).re := by
+    norm_num
+    nlinarith [sq_nonneg w.im,sq_nonneg (w.re+1)]
+  have hl : 0 < (left w).re := by
+    rw [(factors hw).1]
+    norm_num [Complex.mul_re]
+    nlinarith [sq_nonneg (w.re-1),sq_nonneg (w.im-1/2)]
+  have hr : 0 < (right w).re := by
+    rw [(factors hw).2]
+    norm_num [Complex.mul_re]
+    nlinarith [sq_nonneg (w.re+1),sq_nonneg (w.im+1)]
+  rw [fourLogs,combine ha hb,combine hc hd]
+  exact combine hl hr
+
+theorem reflected {w : ℂ} (hw : w^2 = (⟨1/2,1/2⟩:ℂ)) :
+    oddLog ((⟨1/2,0⟩:ℂ)*w) + oddLog ((⟨1/2,-1/2⟩:ℂ)*w) +
+      oddLog (I*w) - oddLog w = 0 := by
+  have hn : (-w)^2 = square := by rw [neg_sq]; exact hw
+  have h : left w * right w = left (-w) * right (-w) := by
+    rw [(factors hw).1,(factors hw).2,(factors hn).1,(factors hn).2]
+    have he : (⟨5/4,0⟩:ℂ)*(1+(-I)) = (⟨1,-1/2⟩:ℂ)*(⟨3/2,-1/2⟩:ℂ) := by
+      apply Complex.ext <;> norm_num [Complex.mul_re,Complex.mul_im]
+    linear_combination 2*w*he
+  have eq := (branch hw).trans ((congrArg log h).trans (branch hn).symm)
+  simp only [fourLogs,mul_neg,neg_mul,sub_neg_eq_add,← sub_eq_add_neg,half,alpha] at eq
+  simp only [oddLog]
+  linear_combination eq
+
+end Reflection
+
+lemma pair {t q : ℂ} (ht : t^2 = q) (hn : q ≠ 0) :
+    Function.Injective (![t,-t] : Fin 2 → ℂ) ∧
+    ∀ j, (![t,-t] j)^2 = q := by
+  have h : t ≠ 0 := fun e => hn (by rw [← ht,e]; norm_num)
+  constructor
+  · intro i j e
+    fin_cases i <;> fin_cases j <;> first | rfl |
+      (exfalso; apply h; norm_num at e; linear_combination e/2) |
+      (exfalso; apply h; norm_num at e; linear_combination -e/2)
+  · intro j
+    fin_cases j <;> simp [ht]
+
+theorem raw2 : 2 ≤ finrank ℚ (raw 2).ker := by
+
+  obtain ⟨u,hu⟩ := IsAlgClosed.exists_pow_nat_eq (-1/2*I+1/2) (by decide : 0 < 2)
+  obtain ⟨t,ht⟩ := IsAlgClosed.exists_pow_nat_eq (1/2*I+1/2) (by decide : 0 < 2)
+  have h₀ : u^2 = (⟨1/2,-1/2⟩:ℂ) := by
+    rw [hu]
+    apply Complex.ext <;> norm_num [Complex.mul_re,Complex.mul_im]
+  have h₁ : t^2 = (⟨1/2,1/2⟩:ℂ) := by
+    rw [ht]
+    apply Complex.ext <;> norm_num [Complex.mul_re,Complex.mul_im]
+  have hA := Binary.odd_identity h₀
+  have hB := Reflection.reflected h₁
+  have ca : (⟨1/2,1/2⟩:ℂ) = (1+I)/2 := by apply Complex.ext <;> norm_num
+  have cb : (⟨1/2,-1/2⟩:ℂ) = (1-I)/2 := by apply Complex.ext <;> norm_num
+  have cc : (⟨1/2,0⟩:ℂ) = 1/2 := by apply Complex.ext <;> norm_num
+  simp only [Binary.oddLog,ca,cb,cc] at hA hB
+  obtain ⟨inj,hw⟩ := pair hu (fun e => by
+    have he := congrArg Complex.re e
+    norm_num [Complex.mul_re,Complex.mul_im] at he)
+  obtain ⟨inv,hv⟩ := pair ht (fun e => by
+    have he := congrArg Complex.re e
+    norm_num [Complex.mul_re,Complex.mul_im] at he)
+  apply kernel2
+  · simp only [raw,columns_b]
+    change ((-2:ℂ) * atom 2 4 0) + ((2:ℂ) * atom 2 6 0) + ((2:ℂ) * atom 2 6 1) + ((2:ℂ) * atom 2 12 0) + (atom 2 12 2) + ((-1:ℂ) * atom 2 12 3) + (atom 2 16 2) = 0
+    calc
+      _ = ((-2:ℂ) * atom 2 4 0) + ((2:ℂ) * atom 2 6 0 + (2:ℂ) * atom 2 6 1) + ((2:ℂ) * atom 2 12 0 + (1:ℂ) * atom 2 12 2 + (-1:ℂ) * atom 2 12 3) + ((1:ℂ) * atom 2 16 2) := by ring
+      _ = 0 := by
+        rw [row2_0_4 _ inj hw _ inv hv,
+        row2_0_6 _ inj hw _ inv hv,
+        row2_0_12 _ inj hw _ inv hv,
+        row2_0_16 _ inj hw _ inv hv]
+        norm_num [Fin.sum_univ_two]
+        ring_nf at hA hB ⊢
+        linear_combination 2*(1+I)*u*hA + 2*(1-I)*t*hB
+  · simp only [raw,columns_b]
+    change ((-8:ℂ) * atom 2 4 1) + ((16:ℂ) * atom 2 6 0) + ((8:ℂ) * atom 2 6 1) + ((16:ℂ) * atom 2 12 0) + ((-8:ℂ) * atom 2 12 1) + ((8:ℂ) * atom 2 12 2) + ((-8:ℂ) * atom 2 12 3) + (atom 2 16 7) = 0
+    calc
+      _ = ((-8:ℂ) * atom 2 4 1) + ((16:ℂ) * atom 2 6 0 + (8:ℂ) * atom 2 6 1) + ((16:ℂ) * atom 2 12 0 + (-8:ℂ) * atom 2 12 1 + (8:ℂ) * atom 2 12 2 + (-8:ℂ) * atom 2 12 3) + ((1:ℂ) * atom 2 16 7) := by ring
+      _ = 0 := by
+        rw [row2_1_4 _ inj hw _ inv hv,
+        row2_1_6 _ inj hw _ inv hv,
+        row2_1_12 _ inj hw _ inv hv,
+        row2_1_16 _ inj hw _ inv hv]
+        norm_num [Fin.sum_univ_two]
+        ring_nf at hA hB ⊢
+        linear_combination 16*I*u*hA - 16*I*t*hB
+
+#print axioms raw2
+
+end BBP.Zero.Images
+end
+
+-- ZeroImagesH3.lean
+/-! # Dyadic binomial reductions at height 3 -/
+noncomputable section
+namespace BBP.Zero.Images
+open Polynomial Finset Module
+open Complex (I log)
+set_option maxHeartbeats 10000000
+set_option maxRecDepth 32768
+
+lemma k3_0_a (w : Fin 3 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^3 = 1/2) :
+    Family (2) (fun j => 2*(w j)^2) := by
+  have hi (j) : (fun x : ℂ => 1/2*x^2) (2*(w j)^2) = w j := by
+    linear_combination (2*(w j))*(hw j)
+  constructor
+  · intro i j e
+    apply inj
+    exact (hi i).symm.trans ((congrArg (fun x : ℂ => 1/2*x^2) e).trans (hi j))
+  · intro j
+    linear_combination (8*(w j)^3+4)*(hw j)
+  · norm_num [Complex.sq_norm,Complex.normSq_apply]
+
+lemma k3_0_a0 (w : Fin 3 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^3 = 1/2) :
+    M (B (2*3) (2)) (fun x : ℂ => -2*x^4) = ∑ j, (-4*(w j)) * log (1-((w j))) := by
+  refine full (by decide) (by decide) (k3_0_a w inj hw) (fun x : ℂ => -2*x^4)
+    (fun j => -4*(w j)) (fun j => (w j)) ?_ ?_
+  · intro j
+    linear_combination (2)*(hw j)
+  · intro j x hx
+    linear_combination (-2*x^2-4*(w j)^2)*hx + (-8*(w j))*(hw j)
+
+lemma k3_0_a1 (w : Fin 3 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^3 = 1/2) :
+    M (B (2*3) (2)) (fun x : ℂ => 12*x^4) = ∑ j, (24*(w j)) * log (1-((w j))) := by
+  refine full (by decide) (by decide) (k3_0_a w inj hw) (fun x : ℂ => 12*x^4)
+    (fun j => 24*(w j)) (fun j => (w j)) ?_ ?_
+  · intro j
+    linear_combination (2)*(hw j)
+  · intro j x hx
+    linear_combination (12*x^2+24*(w j)^2)*hx + (48*(w j))*(hw j)
+
+lemma k3_2_a (w : Fin 3 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^3 = 1/2) :
+    Family (-2) (fun j => -2*(w j)^2) := by
+  have hi (j) : (fun x : ℂ => 1/2*x^2) (-2*(w j)^2) = w j := by
+    linear_combination (2*(w j))*(hw j)
+  constructor
+  · intro i j e
+    apply inj
+    exact (hi i).symm.trans ((congrArg (fun x : ℂ => 1/2*x^2) e).trans (hi j))
+  · intro j
+    linear_combination (-8*(w j)^3-4)*(hw j)
+  · norm_num [Complex.sq_norm,Complex.normSq_apply]
+
+lemma k3_2_a0 (w : Fin 3 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^3 = 1/2) :
+    M (B (2*3) (-2)) (fun x : ℂ => -3*x^4) = ∑ j, (-6*(w j)) * log (1-(-(w j))) := by
+  refine full (by decide) (by decide) (k3_2_a w inj hw) (fun x : ℂ => -3*x^4)
+    (fun j => -6*(w j)) (fun j => -(w j)) ?_ ?_
+  · intro j
+    linear_combination (2)*(hw j)
+  · intro j x hx
+    linear_combination (-3*x^2+6*(w j)^2)*hx + (-12*(w j))*(hw j)
+
+lemma k3_2_a1 (w : Fin 3 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^3 = 1/2) :
+    M (B (2*3) (-2)) (fun x : ℂ => 12*x^4) = ∑ j, (24*(w j)) * log (1-(-(w j))) := by
+  refine full (by decide) (by decide) (k3_2_a w inj hw) (fun x : ℂ => 12*x^4)
+    (fun j => 24*(w j)) (fun j => -(w j)) ?_ ?_
+  · intro j
+    linear_combination (2)*(hw j)
+  · intro j x hx
+    linear_combination (12*x^2-24*(w j)^2)*hx + (48*(w j))*(hw j)
+
+lemma k3_4_a (w : Fin 3 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^3 = 1/2) :
+    Family (I+1) (fun j => (w j)*I-(w j)) := by
+  have hi (j) : (fun x : ℂ => -1/2*x*I-1/2*x) ((w j)*I-(w j)) = w j := by
+    linear_combination (-1/2*(w j))*Complex.I_sq
+  constructor
+  · intro i j e
+    apply inj
+    exact (hi i).symm.trans ((congrArg (fun x : ℂ => -1/2*x*I-1/2*x) e).trans (hi j))
+  · intro j
+    linear_combination (I^3-3*I^2+3*I-1)*(hw j) + (1/2*I-3/2)*Complex.I_sq
+  · norm_num [Complex.sq_norm,Complex.normSq_apply]
+
+lemma k3_4_a0 (w : Fin 3 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^3 = 1/2) :
+    M (B (1*3) (I+1)) (fun x : ℂ => x^4) = ∑ j, (-2*(w j)) * log (1-(-(w j)^2*I-(w j)^2)) := by
+  refine full (by decide) (by decide) (k3_4_a w inj hw) (fun x : ℂ => x^4)
+    (fun j => -2*(w j)) (fun j => -(w j)^2*I-(w j)^2) ?_ ?_
+  · intro j
+    linear_combination (-I^2+1)*(hw j) + (-1/2)*Complex.I_sq
+  · intro j x hx
+    linear_combination (x^3+x^2*(w j)*I-x^2*(w j)+x*(w j)^2*I^2-2*x*(w j)^2*I+x*(w j)^2+(w j)^3*I^3-3*(w j)^3*I^2+3*(w j)^3*I-(w j)^3)*hx + ((w j)*I^4-4*(w j)*I^3+6*(w j)*I^2-4*(w j)*I+(w j))*(hw j) + (1/2*(w j)*I^2-2*(w j)*I+5/2*(w j))*Complex.I_sq
+
+lemma k3_6_a (w : Fin 3 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^3 = 1/2) :
+    Family (I-1) (fun j => (w j)*I+(w j)) := by
+  have hi (j) : (fun x : ℂ => -1/2*x*I+1/2*x) ((w j)*I+(w j)) = w j := by
+    linear_combination (-1/2*(w j))*Complex.I_sq
+  constructor
+  · intro i j e
+    apply inj
+    exact (hi i).symm.trans ((congrArg (fun x : ℂ => -1/2*x*I+1/2*x) e).trans (hi j))
+  · intro j
+    linear_combination (I^3+3*I^2+3*I+1)*(hw j) + (1/2*I+3/2)*Complex.I_sq
+  · norm_num [Complex.sq_norm,Complex.normSq_apply]
+
+lemma k3_6_a1 (w : Fin 3 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^3 = 1/2) :
+    M (B (1*3) (I-1)) (fun x : ℂ => 4*x^4) = ∑ j, (-8*(w j)) * log (1-(-(w j)^2*I+(w j)^2)) := by
+  refine full (by decide) (by decide) (k3_6_a w inj hw) (fun x : ℂ => 4*x^4)
+    (fun j => -8*(w j)) (fun j => -(w j)^2*I+(w j)^2) ?_ ?_
+  · intro j
+    linear_combination (-I^2+1)*(hw j) + (-1/2)*Complex.I_sq
+  · intro j x hx
+    linear_combination (4*x^3+4*x^2*(w j)*I+4*x^2*(w j)+4*x*(w j)^2*I^2+8*x*(w j)^2*I+4*x*(w j)^2+4*(w j)^3*I^3+12*(w j)^3*I^2+12*(w j)^3*I+4*(w j)^3)*hx + (4*(w j)*I^4+16*(w j)*I^3+24*(w j)*I^2+16*(w j)*I+4*(w j))*(hw j) + (2*(w j)*I^2+8*(w j)*I+10*(w j))*Complex.I_sq
+
+lemma k3_16_a (w : Fin 3 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^3 = 1/2) :
+    Family (4*I+4) (fun j => 2*(w j)^2*I-2*(w j)^2) := by
+  have hi (j) : (fun x : ℂ => 1/4*x^2*I) (2*(w j)^2*I-2*(w j)^2) = w j := by
+    linear_combination ((w j)*I^3-2*(w j)*I^2+(w j)*I)*(hw j) + (1/2*(w j)*I-(w j))*Complex.I_sq
+  constructor
+  · intro i j e
+    apply inj
+    exact (hi i).symm.trans ((congrArg (fun x : ℂ => 1/4*x^2*I) e).trans (hi j))
+  · intro j
+    linear_combination (8*(w j)^3*I^3-24*(w j)^3*I^2+24*(w j)^3*I-8*(w j)^3+4*I^3-12*I^2+12*I-4)*(hw j) + (2*I-6)*Complex.I_sq
+  · norm_num [Complex.sq_norm,Complex.normSq_apply]
+
+lemma k3_16_aj (w : Fin 3 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^3 = 1/2) :
+    Family (-I-1) (fun j => -(w j)*I+(w j)) := by
+  have hi (j) : (fun x : ℂ => 1/2*x*I+1/2*x) (-(w j)*I+(w j)) = w j := by
+    linear_combination (-1/2*(w j))*Complex.I_sq
+  constructor
+  · intro i j e
+    apply inj
+    exact (hi i).symm.trans ((congrArg (fun x : ℂ => 1/2*x*I+1/2*x) e).trans (hi j))
+  · intro j
+    linear_combination (-I^3+3*I^2-3*I+1)*(hw j) + (-1/2*I+3/2)*Complex.I_sq
+  · norm_num [Complex.sq_norm,Complex.normSq_apply]
+
+lemma k3_16_a1 (w : Fin 3 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^3 = 1/2) :
+    M (B (5*3) (4*I+4)) (fun x : ℂ => x^22-x^19+2*x^13-2*x^10-4*x^7+8*x^4-8*x) - M (B (1*3) (-I-1)) (fun x : ℂ => x^22-x^19+2*x^13-2*x^10-4*x^7+8*x^4-8*x) = ∑ j, (8*(w j)) * (log (1-(-1/2*(w j)*I-1/2*(w j))) - log (1-((w j)^2*I+(w j)^2))) := by
+  refine omitFibre (by decide) (by decide) (by decide) (k3_16_a w inj hw)
+    (k3_16_aj w inj hw) (fun x : ℂ => x^22-x^19+2*x^13-2*x^10-4*x^7+8*x^4-8*x) (fun j => 8*(w j))
+    (fun j => -1/2*(w j)*I-1/2*(w j)) (fun j => (w j)^2*I+(w j)^2) ?_ ?_ ?_ ?_
+  · intro j
+    linear_combination (-I^2+1)*(hw j) + (-1/2)*Complex.I_sq
+  · intro j
+    linear_combination (-I^2+1)*(hw j) + (-1/2)*Complex.I_sq
+  · intro j x hx
+    linear_combination (x^4-x^3*(w j)*I+x^3*(w j)+x^2*(w j)^2*I^2-2*x^2*(w j)^2*I+x^2*(w j)^2-x*(w j)^3*I^3+3*x*(w j)^3*I^2-3*x*(w j)^3*I+x*(w j)^3+(w j)^4*I^4-4*(w j)^4*I^3+6*(w j)^4*I^2-4*(w j)^4*I+(w j)^4)*hx + (-(w j)^2*I^5+5*(w j)^2*I^4-10*(w j)^2*I^3+10*(w j)^2*I^2-5*(w j)^2*I+(w j)^2)*(hw j) + (-1/2*(w j)^2*I^3+5/2*(w j)^2*I^2-9/2*(w j)^2*I+5/2*(w j)^2)*Complex.I_sq
+  · intro j x hx
+    linear_combination (x^18+x^17*(w j)*I-x^17*(w j)-x^15-x^14*(w j)*I+x^14*(w j)+2*x^13*(w j)^2*I-2*x^13*(w j)^2+2*x^12*(w j)^3*I^2-4*x^12*(w j)^3*I+2*x^12*(w j)^3-2*x^10*(w j)^2*I+2*x^10*(w j)^2-2*x^9*(w j)^3*I^2+4*x^9*(w j)^3*I-2*x^9*(w j)^3+2*x^9+4*x^8*(w j)^4*I^2-8*x^8*(w j)^4*I+4*x^8*(w j)^4+2*x^8*(w j)*I-2*x^8*(w j)+4*x^7*(w j)^5*I^3-12*x^7*(w j)^5*I^2+12*x^7*(w j)^5*I-4*x^7*(w j)^5-2*x^6-4*x^5*(w j)^4*I^2+8*x^5*(w j)^4*I-4*x^5*(w j)^4-2*x^5*(w j)*I+2*x^5*(w j)-4*x^4*(w j)^5*I^3+12*x^4*(w j)^5*I^2-12*x^4*(w j)^5*I+4*x^4*(w j)^5+4*x^4*(w j)^2*I-4*x^4*(w j)^2+8*x^3*(w j)^6*I^3-24*x^3*(w j)^6*I^2+24*x^3*(w j)^6*I-8*x^3*(w j)^6+4*x^3*(w j)^3*I^2-8*x^3*(w j)^3*I+4*x^3*(w j)^3-4*x^3+8*x^2*(w j)^7*I^4-32*x^2*(w j)^7*I^3+48*x^2*(w j)^7*I^2-32*x^2*(w j)^7*I+8*x^2*(w j)^7-4*x^2*(w j)*I+4*x^2*(w j)-4*x*(w j)^2*I+4*x*(w j)^2-8*(w j)^6*I^3+24*(w j)^6*I^2-24*(w j)^6*I+8*(w j)^6-4*(w j)^3*I^2+8*(w j)^3*I-4*(w j)^3+8)*hx + (-8*x^4*(w j)^4*I^4+32*x^4*(w j)^4*I^3-48*x^4*(w j)^4*I^2+32*x^4*(w j)^4*I-8*x^4*(w j)^4-4*x^4*(w j)*I^4+16*x^4*(w j)*I^3-16*x^4*(w j)*I^2+4*x^4*(w j)+16*x^3*(w j)^5*I^4-64*x^3*(w j)^5*I^3+96*x^3*(w j)^5*I^2-64*x^3*(w j)^5*I+16*x^3*(w j)^5+8*x^3*(w j)^2*I^4-24*x^3*(w j)^2*I^3+24*x^3*(w j)^2*I^2-8*x^3*(w j)^2*I+16*x^2*(w j)^6*I^5-80*x^2*(w j)^6*I^4+160*x^2*(w j)^6*I^3-160*x^2*(w j)^6*I^2+80*x^2*(w j)^6*I-16*x^2*(w j)^6+8*x^2*(w j)^3*I^5-40*x^2*(w j)^3*I^4+80*x^2*(w j)^3*I^3-80*x^2*(w j)^3*I^2+40*x^2*(w j)^3*I-8*x^2*(w j)^3+4*x^2*I^5-20*x^2*I^4+40*x^2*I^3-48*x^2*I^2+36*x^2*I-12*x^2-8*x*(w j)*I^2+16*x*(w j)*I-8*x*(w j)-16*(w j)^5*I^4+64*(w j)^5*I^3-96*(w j)^5*I^2+64*(w j)^5*I-16*(w j)^5-8*(w j)^2*I^4+24*(w j)^2*I^3-24*(w j)^2*I^2+8*(w j)^2*I)*(hw j) + (-2*x^4*(w j)*I^2+8*x^4*(w j)*I-6*x^4*(w j)+4*x^3*(w j)^2*I^2-12*x^3*(w j)^2*I+8*x^3*(w j)^2+2*x^2*I^3-10*x^2*I^2+18*x^2*I-14*x^2-4*x*(w j)-4*(w j)^2*I^2+12*(w j)^2*I-8*(w j)^2)*Complex.I_sq
+
+lemma k3_4_b (w : Fin 3 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^3 = 1/2) :
+    Family (-I+1) (fun j => -(w j)*I-(w j)) := by
+  have hi (j) : (fun x : ℂ => 1/2*x*I-1/2*x) (-(w j)*I-(w j)) = w j := by
+    linear_combination (-1/2*(w j))*Complex.I_sq
+  constructor
+  · intro i j e
+    apply inj
+    exact (hi i).symm.trans ((congrArg (fun x : ℂ => 1/2*x*I-1/2*x) e).trans (hi j))
+  · intro j
+    linear_combination (-I^3-3*I^2-3*I-1)*(hw j) + (-1/2*I-3/2)*Complex.I_sq
+  · norm_num [Complex.sq_norm,Complex.normSq_apply]
+
+lemma k3_4_b0 (w : Fin 3 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^3 = 1/2) :
+    M (B (1*3) (-I+1)) (fun x : ℂ => x^4) = ∑ j, (-2*(w j)) * log (1-((w j)^2*I-(w j)^2)) := by
+  refine full (by decide) (by decide) (k3_4_b w inj hw) (fun x : ℂ => x^4)
+    (fun j => -2*(w j)) (fun j => (w j)^2*I-(w j)^2) ?_ ?_
+  · intro j
+    linear_combination (-I^2+1)*(hw j) + (-1/2)*Complex.I_sq
+  · intro j x hx
+    linear_combination (x^3-x^2*(w j)*I-x^2*(w j)+x*(w j)^2*I^2+2*x*(w j)^2*I+x*(w j)^2-(w j)^3*I^3-3*(w j)^3*I^2-3*(w j)^3*I-(w j)^3)*hx + ((w j)*I^4+4*(w j)*I^3+6*(w j)*I^2+4*(w j)*I+(w j))*(hw j) + (1/2*(w j)*I^2+2*(w j)*I+5/2*(w j))*Complex.I_sq
+
+lemma k3_6_b (w : Fin 3 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^3 = 1/2) :
+    Family (-I-1) (fun j => -(w j)*I+(w j)) := by
+  have hi (j) : (fun x : ℂ => 1/2*x*I+1/2*x) (-(w j)*I+(w j)) = w j := by
+    linear_combination (-1/2*(w j))*Complex.I_sq
+  constructor
+  · intro i j e
+    apply inj
+    exact (hi i).symm.trans ((congrArg (fun x : ℂ => 1/2*x*I+1/2*x) e).trans (hi j))
+  · intro j
+    linear_combination (-I^3+3*I^2-3*I+1)*(hw j) + (-1/2*I+3/2)*Complex.I_sq
+  · norm_num [Complex.sq_norm,Complex.normSq_apply]
+
+lemma k3_6_b1 (w : Fin 3 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^3 = 1/2) :
+    M (B (1*3) (-I-1)) (fun x : ℂ => 4*x^4) = ∑ j, (-8*(w j)) * log (1-((w j)^2*I+(w j)^2)) := by
+  refine full (by decide) (by decide) (k3_6_b w inj hw) (fun x : ℂ => 4*x^4)
+    (fun j => -8*(w j)) (fun j => (w j)^2*I+(w j)^2) ?_ ?_
+  · intro j
+    linear_combination (-I^2+1)*(hw j) + (-1/2)*Complex.I_sq
+  · intro j x hx
+    linear_combination (4*x^3-4*x^2*(w j)*I+4*x^2*(w j)+4*x*(w j)^2*I^2-8*x*(w j)^2*I+4*x*(w j)^2-4*(w j)^3*I^3+12*(w j)^3*I^2-12*(w j)^3*I+4*(w j)^3)*hx + (4*(w j)*I^4-16*(w j)*I^3+24*(w j)*I^2-16*(w j)*I+4*(w j))*(hw j) + (2*(w j)*I^2-8*(w j)*I+10*(w j))*Complex.I_sq
+
+lemma k3_16_b (w : Fin 3 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^3 = 1/2) :
+    Family (-4*I+4) (fun j => -2*(w j)^2*I-2*(w j)^2) := by
+  have hi (j) : (fun x : ℂ => -1/4*x^2*I) (-2*(w j)^2*I-2*(w j)^2) = w j := by
+    linear_combination (-(w j)*I^3-2*(w j)*I^2-(w j)*I)*(hw j) + (-1/2*(w j)*I-(w j))*Complex.I_sq
+  constructor
+  · intro i j e
+    apply inj
+    exact (hi i).symm.trans ((congrArg (fun x : ℂ => -1/4*x^2*I) e).trans (hi j))
+  · intro j
+    linear_combination (-8*(w j)^3*I^3-24*(w j)^3*I^2-24*(w j)^3*I-8*(w j)^3-4*I^3-12*I^2-12*I-4)*(hw j) + (-2*I-6)*Complex.I_sq
+  · norm_num [Complex.sq_norm,Complex.normSq_apply]
+
+lemma k3_16_bj (w : Fin 3 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^3 = 1/2) :
+    Family (I-1) (fun j => (w j)*I+(w j)) := by
+  have hi (j) : (fun x : ℂ => -1/2*x*I+1/2*x) ((w j)*I+(w j)) = w j := by
+    linear_combination (-1/2*(w j))*Complex.I_sq
+  constructor
+  · intro i j e
+    apply inj
+    exact (hi i).symm.trans ((congrArg (fun x : ℂ => -1/2*x*I+1/2*x) e).trans (hi j))
+  · intro j
+    linear_combination (I^3+3*I^2+3*I+1)*(hw j) + (1/2*I+3/2)*Complex.I_sq
+  · norm_num [Complex.sq_norm,Complex.normSq_apply]
+
+lemma k3_16_b1 (w : Fin 3 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^3 = 1/2) :
+    M (B (5*3) (-4*I+4)) (fun x : ℂ => x^22-x^19+2*x^13-2*x^10-4*x^7+8*x^4-8*x) - M (B (1*3) (I-1)) (fun x : ℂ => x^22-x^19+2*x^13-2*x^10-4*x^7+8*x^4-8*x) = ∑ j, (8*(w j)) * (log (1-(1/2*(w j)*I-1/2*(w j))) - log (1-(-(w j)^2*I+(w j)^2))) := by
+  refine omitFibre (by decide) (by decide) (by decide) (k3_16_b w inj hw)
+    (k3_16_bj w inj hw) (fun x : ℂ => x^22-x^19+2*x^13-2*x^10-4*x^7+8*x^4-8*x) (fun j => 8*(w j))
+    (fun j => 1/2*(w j)*I-1/2*(w j)) (fun j => -(w j)^2*I+(w j)^2) ?_ ?_ ?_ ?_
+  · intro j
+    linear_combination (-I^2+1)*(hw j) + (-1/2)*Complex.I_sq
+  · intro j
+    linear_combination (-I^2+1)*(hw j) + (-1/2)*Complex.I_sq
+  · intro j x hx
+    linear_combination (x^4+x^3*(w j)*I+x^3*(w j)+x^2*(w j)^2*I^2+2*x^2*(w j)^2*I+x^2*(w j)^2+x*(w j)^3*I^3+3*x*(w j)^3*I^2+3*x*(w j)^3*I+x*(w j)^3+(w j)^4*I^4+4*(w j)^4*I^3+6*(w j)^4*I^2+4*(w j)^4*I+(w j)^4)*hx + ((w j)^2*I^5+5*(w j)^2*I^4+10*(w j)^2*I^3+10*(w j)^2*I^2+5*(w j)^2*I+(w j)^2)*(hw j) + (1/2*(w j)^2*I^3+5/2*(w j)^2*I^2+9/2*(w j)^2*I+5/2*(w j)^2)*Complex.I_sq
+  · intro j x hx
+    linear_combination (x^18-x^17*(w j)*I-x^17*(w j)-x^15+x^14*(w j)*I+x^14*(w j)-2*x^13*(w j)^2*I-2*x^13*(w j)^2+2*x^12*(w j)^3*I^2+4*x^12*(w j)^3*I+2*x^12*(w j)^3+2*x^10*(w j)^2*I+2*x^10*(w j)^2-2*x^9*(w j)^3*I^2-4*x^9*(w j)^3*I-2*x^9*(w j)^3+2*x^9+4*x^8*(w j)^4*I^2+8*x^8*(w j)^4*I+4*x^8*(w j)^4-2*x^8*(w j)*I-2*x^8*(w j)-4*x^7*(w j)^5*I^3-12*x^7*(w j)^5*I^2-12*x^7*(w j)^5*I-4*x^7*(w j)^5-2*x^6-4*x^5*(w j)^4*I^2-8*x^5*(w j)^4*I-4*x^5*(w j)^4+2*x^5*(w j)*I+2*x^5*(w j)+4*x^4*(w j)^5*I^3+12*x^4*(w j)^5*I^2+12*x^4*(w j)^5*I+4*x^4*(w j)^5-4*x^4*(w j)^2*I-4*x^4*(w j)^2-8*x^3*(w j)^6*I^3-24*x^3*(w j)^6*I^2-24*x^3*(w j)^6*I-8*x^3*(w j)^6+4*x^3*(w j)^3*I^2+8*x^3*(w j)^3*I+4*x^3*(w j)^3-4*x^3+8*x^2*(w j)^7*I^4+32*x^2*(w j)^7*I^3+48*x^2*(w j)^7*I^2+32*x^2*(w j)^7*I+8*x^2*(w j)^7+4*x^2*(w j)*I+4*x^2*(w j)+4*x*(w j)^2*I+4*x*(w j)^2+8*(w j)^6*I^3+24*(w j)^6*I^2+24*(w j)^6*I+8*(w j)^6-4*(w j)^3*I^2-8*(w j)^3*I-4*(w j)^3+8)*hx + (-8*x^4*(w j)^4*I^4-32*x^4*(w j)^4*I^3-48*x^4*(w j)^4*I^2-32*x^4*(w j)^4*I-8*x^4*(w j)^4-4*x^4*(w j)*I^4-16*x^4*(w j)*I^3-16*x^4*(w j)*I^2+4*x^4*(w j)+16*x^3*(w j)^5*I^4+64*x^3*(w j)^5*I^3+96*x^3*(w j)^5*I^2+64*x^3*(w j)^5*I+16*x^3*(w j)^5+8*x^3*(w j)^2*I^4+24*x^3*(w j)^2*I^3+24*x^3*(w j)^2*I^2+8*x^3*(w j)^2*I-16*x^2*(w j)^6*I^5-80*x^2*(w j)^6*I^4-160*x^2*(w j)^6*I^3-160*x^2*(w j)^6*I^2-80*x^2*(w j)^6*I-16*x^2*(w j)^6-8*x^2*(w j)^3*I^5-40*x^2*(w j)^3*I^4-80*x^2*(w j)^3*I^3-80*x^2*(w j)^3*I^2-40*x^2*(w j)^3*I-8*x^2*(w j)^3-4*x^2*I^5-20*x^2*I^4-40*x^2*I^3-48*x^2*I^2-36*x^2*I-12*x^2-8*x*(w j)*I^2-16*x*(w j)*I-8*x*(w j)-16*(w j)^5*I^4-64*(w j)^5*I^3-96*(w j)^5*I^2-64*(w j)^5*I-16*(w j)^5-8*(w j)^2*I^4-24*(w j)^2*I^3-24*(w j)^2*I^2-8*(w j)^2*I)*(hw j) + (-2*x^4*(w j)*I^2-8*x^4*(w j)*I-6*x^4*(w j)+4*x^3*(w j)^2*I^2+12*x^3*(w j)^2*I+8*x^3*(w j)^2-2*x^2*I^3-10*x^2*I^2-18*x^2*I-14*x^2-4*x*(w j)-4*(w j)^2*I^2-12*(w j)^2*I-8*(w j)^2)*Complex.I_sq
+
+end BBP.Zero.Images
+end
+
+-- ZeroImagesSplit3.lean
+/-! # Combining the block contributions at height 3 -/
+noncomputable section
+namespace BBP.Zero.Images
+open Polynomial Finset Module
+open Complex (I log)
+set_option maxHeartbeats 10000000
+set_option maxRecDepth 32768
+
+lemma split3_0 (f : ℂ → ℂ) :
+    M (O 3 0) f = M (B (2*3) (2)) f := by
+  have e : O 3 0 = B (2*3) (2) := by
+    apply Polynomial.funext
+    intro x
+    norm_num [O,B_eval]
+    ring
+  exact by rw [e]
+
+lemma split3_2 (f : ℂ → ℂ) :
+    M (O 3 2) f = M (B (2*3) (-2)) f := by
+  have e : O 3 2 = B (2*3) (-2) := by
+    apply Polynomial.funext
+    intro x
+    norm_num [O,B_eval]
+    ring
+  exact by rw [e]
+
+lemma split3_4 (f : ℂ → ℂ) :
+    M (O 3 4) f = M (B (1*3) (I+1)) f + M (B (1*3) (-I+1)) f := by
+  have e : O 3 4 = B (1*3) (I+1) * B (1*3) (-I+1) := by
+    apply Polynomial.funext
+    intro x
+    norm_num [O,B_eval]
+    linear_combination (1)*Complex.I_sq
+  exact by rw [e]; exact M_mul (B_ne (by decide) _) (B_ne (by decide) _) f
+
+lemma split3_6 (f : ℂ → ℂ) :
+    M (O 3 6) f = M (B (1*3) (I-1)) f + M (B (1*3) (-I-1)) f := by
+  have e : O 3 6 = B (1*3) (I-1) * B (1*3) (-I-1) := by
+    apply Polynomial.funext
+    intro x
+    norm_num [O,B_eval]
+    linear_combination (1)*Complex.I_sq
+  exact by rw [e]; exact M_mul (B_ne (by decide) _) (B_ne (by decide) _) f
+
+lemma split3_16 (f : ℂ → ℂ) :
+    M (O 3 16) f = (M (B (5*3) (4*I+4)) f - M (B (1*3) (-I-1)) f) + (M (B (5*3) (-4*I+4)) f - M (B (1*3) (I-1)) f) := by
+  have e : B (5*3) (4*I+4) * B (5*3) (-4*I+4) = O 3 16 * (B (1*3) (-I-1) * B (1*3) (I-1)) := by
+    apply Polynomial.funext
+    intro x
+    norm_num [O,B_eval]
+    linear_combination (x^24-2*x^21+2*x^18-4*x^12+8*x^6-16*x^3)*Complex.I_sq
+  exact removeTwo e (B_ne (by decide) _) (B_ne (by decide) _) f
+
+lemma row3_0_0 (w : Fin 3 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^3 = 1/2) :
+    (-2:ℂ) * atom 3 0 1 =
+      (∑ j, (-4*(w j)) * log (1-((w j)))) := by
+  have e : (fun x : ℂ => -2*x^4) =
+      (fun x : ℂ => (-2) * (x * (x^3)^1)) := by
+    funext x
+    ring
+  calc
+    _ = M (O 3 0) (fun x : ℂ => -2*x^4) := by
+      rw [e]
+      simp only [M_mul_left,atom]
+    _ = _ := by
+      rw [split3_0,
+      k3_0_a0 w inj hw]
+
+lemma row3_1_0 (w : Fin 3 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^3 = 1/2) :
+    (12:ℂ) * atom 3 0 1 =
+      (∑ j, (24*(w j)) * log (1-((w j)))) := by
+  have e : (fun x : ℂ => 12*x^4) =
+      (fun x : ℂ => (12) * (x * (x^3)^1)) := by
+    funext x
+    ring
+  calc
+    _ = M (O 3 0) (fun x : ℂ => 12*x^4) := by
+      rw [e]
+      simp only [M_mul_left,atom]
+    _ = _ := by
+      rw [split3_0,
+      k3_0_a1 w inj hw]
+
+lemma row3_0_2 (w : Fin 3 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^3 = 1/2) :
+    (-3:ℂ) * atom 3 2 1 =
+      (∑ j, (-6*(w j)) * log (1-(-(w j)))) := by
+  have e : (fun x : ℂ => -3*x^4) =
+      (fun x : ℂ => (-3) * (x * (x^3)^1)) := by
+    funext x
+    ring
+  calc
+    _ = M (O 3 2) (fun x : ℂ => -3*x^4) := by
+      rw [e]
+      simp only [M_mul_left,atom]
+    _ = _ := by
+      rw [split3_2,
+      k3_2_a0 w inj hw]
+
+lemma row3_1_2 (w : Fin 3 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^3 = 1/2) :
+    (12:ℂ) * atom 3 2 1 =
+      (∑ j, (24*(w j)) * log (1-(-(w j)))) := by
+  have e : (fun x : ℂ => 12*x^4) =
+      (fun x : ℂ => (12) * (x * (x^3)^1)) := by
+    funext x
+    ring
+  calc
+    _ = M (O 3 2) (fun x : ℂ => 12*x^4) := by
+      rw [e]
+      simp only [M_mul_left,atom]
+    _ = _ := by
+      rw [split3_2,
+      k3_2_a1 w inj hw]
+
+lemma row3_0_4 (w : Fin 3 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^3 = 1/2) :
+    (1:ℂ) * atom 3 4 1 =
+      (∑ j, (-2*(w j)) * log (1-(-(w j)^2*I-(w j)^2))) + (∑ j, (-2*(w j)) * log (1-((w j)^2*I-(w j)^2))) := by
+  have e : (fun x : ℂ => x^4) =
+      (fun x : ℂ => (1) * (x * (x^3)^1)) := by
+    funext x
+    ring
+  calc
+    _ = M (O 3 4) (fun x : ℂ => x^4) := by
+      rw [e]
+      simp only [M_mul_left,atom]
+    _ = _ := by
+      rw [split3_4,
+      k3_4_a0 w inj hw,
+      k3_4_b0 w inj hw]
+
+lemma row3_1_6 (w : Fin 3 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^3 = 1/2) :
+    (4:ℂ) * atom 3 6 1 =
+      (∑ j, (-8*(w j)) * log (1-(-(w j)^2*I+(w j)^2))) + (∑ j, (-8*(w j)) * log (1-((w j)^2*I+(w j)^2))) := by
+  have e : (fun x : ℂ => 4*x^4) =
+      (fun x : ℂ => (4) * (x * (x^3)^1)) := by
+    funext x
+    ring
+  calc
+    _ = M (O 3 6) (fun x : ℂ => 4*x^4) := by
+      rw [e]
+      simp only [M_mul_left,atom]
+    _ = _ := by
+      rw [split3_6,
+      k3_6_a1 w inj hw,
+      k3_6_b1 w inj hw]
+
+lemma row3_1_16 (w : Fin 3 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^3 = 1/2) :
+    (-8:ℂ) * atom 3 16 0 + (8:ℂ) * atom 3 16 1 + (-4:ℂ) * atom 3 16 2 + (-2:ℂ) * atom 3 16 3 + (2:ℂ) * atom 3 16 4 + (-1:ℂ) * atom 3 16 6 + (1:ℂ) * atom 3 16 7 =
+      (∑ j, (8*(w j)) * (log (1-(-1/2*(w j)*I-1/2*(w j))) - log (1-((w j)^2*I+(w j)^2)))) + (∑ j, (8*(w j)) * (log (1-(1/2*(w j)*I-1/2*(w j))) - log (1-(-(w j)^2*I+(w j)^2)))) := by
+  have e : (fun x : ℂ => x^22-x^19+2*x^13-2*x^10-4*x^7+8*x^4-8*x) =
+      (fun x : ℂ => (-8) * (x * (x^3)^0) + (8) * (x * (x^3)^1) + (-4) * (x * (x^3)^2) + (-2) * (x * (x^3)^3) + (2) * (x * (x^3)^4) + (-1) * (x * (x^3)^6) + (1) * (x * (x^3)^7)) := by
+    funext x
+    ring
+  calc
+    _ = M (O 3 16) (fun x : ℂ => x^22-x^19+2*x^13-2*x^10-4*x^7+8*x^4-8*x) := by
+      rw [e]
+      simp only [M_add,M_mul_left,atom]
+    _ = _ := by
+      rw [split3_16,
+      k3_16_a1 w inj hw,
+      k3_16_b1 w inj hw]
+
+end BBP.Zero.Images
+end
+
+-- ZeroImagesClosed3.lean
+/-! # Kernel on the seven actual polynomial blocks at height 3 -/
+noncomputable section
+namespace BBP.Zero.Images
+open Polynomial Finset Module
+open Complex (I log)
+set_option maxHeartbeats 10000000
+set_option maxRecDepth 32768
+
+theorem raw3 : 2 ≤ finrank ℚ (raw 3).ker := by
+
+  obtain ⟨w,inj,hw,hs⟩ := roots (by decide : 1 < 3) (q:=1/2) (by norm_num)
+  have ca : Cube.a = 1+I := by apply Complex.ext <;> norm_num [Cube.a]
+  have cb : Cube.b = 1-I := by apply Complex.ext <;> norm_num [Cube.b]
+  have cc : Cube.c = (1+I)/2 := by apply Complex.ext <;> norm_num [Cube.c]
+  have cd : Cube.d = (1-I)/2 := by apply Complex.ext <;> norm_num [Cube.d]
+  have hL (i) := Cube.log_rows (w:=w i) (by rw [hw]; apply Complex.ext <;> norm_num)
+  have hA (i) : log (1-w i) + log (1+w i) = log (Cube.A (w i)) := by
+    have hn : ‖w i‖ < 1 := by
+      by_contra! e
+      have he : 1 ≤ ‖w i‖^3 := one_le_pow₀ e
+      rw [← norm_pow,hw] at he
+      norm_num at he
+    have hh := abs_lt.mp ((Complex.abs_re_le_norm (w i)).trans_lt hn)
+    rw [combine (z:=1-w i) (w:=1+w i) (by rw [Complex.sub_re,Complex.one_re];linarith [hh.2])
+      (by rw [Complex.add_re,Complex.one_re];linarith [hh.1])]
+    congr 1
+    unfold Cube.A
+    ring
+  apply kernel3
+  · simp only [raw,columns_b]
+    change ((-2:ℂ) * atom 3 0 1) + ((-3:ℂ) * atom 3 2 1) + (atom 3 4 1) = 0
+    calc
+      _ = ((-2:ℂ) * atom 3 0 1) + ((-3:ℂ) * atom 3 2 1) + ((1:ℂ) * atom 3 4 1) := by ring
+      _ = 0 := by
+        rw [row3_0_0 w inj hw,
+        row3_0_2 w inj hw,
+        row3_0_4 w inj hw]
+        simp only [← Finset.sum_add_distrib]
+        refine Eq.trans (b:=∑ j, (-2*w j)*log (3/4)) (sum_congr rfl ?_) ?_
+        · intro j _
+          have he := (hL j).1
+          simp only [Cube.P,ca,cb] at he
+          ring_nf at he ⊢
+          linear_combination -2*w j*he
+        · rw [← Finset.sum_mul,← Finset.mul_sum,hs,mul_zero,zero_mul]
+  · simp only [raw,columns_b]
+    change ((12:ℂ) * atom 3 0 1) + ((12:ℂ) * atom 3 2 1) + ((4:ℂ) * atom 3 6 1) + ((-8:ℂ) * atom 3 16 0) + ((8:ℂ) * atom 3 16 1) + ((-4:ℂ) * atom 3 16 2) + ((-2:ℂ) * atom 3 16 3) + ((2:ℂ) * atom 3 16 4) + ((-1:ℂ) * atom 3 16 6) + (atom 3 16 7) = 0
+    calc
+      _ = ((12:ℂ) * atom 3 0 1) + ((12:ℂ) * atom 3 2 1) + ((4:ℂ) * atom 3 6 1) + ((-8:ℂ) * atom 3 16 0 + (8:ℂ) * atom 3 16 1 + (-4:ℂ) * atom 3 16 2 + (-2:ℂ) * atom 3 16 3 + (2:ℂ) * atom 3 16 4 + (-1:ℂ) * atom 3 16 6 + (1:ℂ) * atom 3 16 7) := by ring
+      _ = 0 := by
+        rw [row3_1_0 w inj hw,
+        row3_1_2 w inj hw,
+        row3_1_6 w inj hw,
+        row3_1_16 w inj hw]
+        simp only [← Finset.sum_add_distrib]
+        refine Eq.trans (b:=∑ j, (8*w j)*log (3/8)) (sum_congr rfl ?_) ?_
+        · intro j _
+          have he := (hL j).2
+          simp only [Cube.D,Cube.Q,ca,cb,cc,cd] at he
+          have ha := hA j
+          ring_nf at he ⊢
+          linear_combination 8*w j*he + 24*w j*ha
+        · rw [← Finset.sum_mul,← Finset.mul_sum,hs,mul_zero,zero_mul]
+
+#print axioms raw3
+
+end BBP.Zero.Images
+end
+
+-- ZeroImagesH5.lean
+/-! # Dyadic binomial reductions at height 5 -/
+noncomputable section
+namespace BBP.Zero.Images
+open Polynomial Finset Module
+open Complex (I log)
+set_option maxHeartbeats 10000000
+set_option maxRecDepth 32768
+
+lemma k5_0_a (w : Fin 5 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^5 = 1/2) :
+    Family (2) (fun j => 2*(w j)^4) := by
+  have hi (j) : (fun x : ℂ => 1/2*x^4) (2*(w j)^4) = w j := by
+    linear_combination (8*(w j)^11+4*(w j)^6+2*(w j))*(hw j)
+  constructor
+  · intro i j e
+    apply inj
+    exact (hi i).symm.trans ((congrArg (fun x : ℂ => 1/2*x^4) e).trans (hi j))
+  · intro j
+    linear_combination (32*(w j)^15+16*(w j)^10+8*(w j)^5+4)*(hw j)
+  · norm_num [Complex.sq_norm,Complex.normSq_apply]
+
+lemma k5_0_a0 (w : Fin 5 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^5 = 1/2) :
+    M (B (2*5) (2)) (fun x : ℂ => -3*x^6) = ∑ j, (-6*(w j)^2) * log (1-((w j))) := by
+  refine full (by decide) (by decide) (k5_0_a w inj hw) (fun x : ℂ => -3*x^6)
+    (fun j => -6*(w j)^2) (fun j => (w j)) ?_ ?_
+  · intro j
+    linear_combination (2)*(hw j)
+  · intro j x hx
+    linear_combination (-3*x^4-6*x^2*(w j)^4-12*(w j)^8)*hx + (-24*(w j)^7-12*(w j)^2)*(hw j)
+
+lemma k5_2_a (w : Fin 5 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^5 = 1/2) :
+    Family (-2) (fun j => -2*(w j)^4) := by
+  have hi (j) : (fun x : ℂ => 1/2*x^4) (-2*(w j)^4) = w j := by
+    linear_combination (8*(w j)^11+4*(w j)^6+2*(w j))*(hw j)
+  constructor
+  · intro i j e
+    apply inj
+    exact (hi i).symm.trans ((congrArg (fun x : ℂ => 1/2*x^4) e).trans (hi j))
+  · intro j
+    linear_combination (-32*(w j)^15-16*(w j)^10-8*(w j)^5-4)*(hw j)
+  · norm_num [Complex.sq_norm,Complex.normSq_apply]
+
+lemma k5_2_a0 (w : Fin 5 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^5 = 1/2) :
+    M (B (2*5) (-2)) (fun x : ℂ => x^6) = ∑ j, (-2*(w j)^2) * log (1-(-(w j))) := by
+  refine full (by decide) (by decide) (k5_2_a w inj hw) (fun x : ℂ => x^6)
+    (fun j => -2*(w j)^2) (fun j => -(w j)) ?_ ?_
+  · intro j
+    linear_combination (2)*(hw j)
+  · intro j x hx
+    linear_combination (x^4-2*x^2*(w j)^4+4*(w j)^8)*hx + (-8*(w j)^7-4*(w j)^2)*(hw j)
+
+lemma k5_8_a (w : Fin 5 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^5 = 1/2) :
+    Family (-8) (fun j => -2*(w j)^2) := by
+  have hi (j) : (fun x : ℂ => -1/4*x^3) (-2*(w j)^2) = w j := by
+    linear_combination (2*(w j))*(hw j)
+  constructor
+  · intro i j e
+    apply inj
+    exact (hi i).symm.trans ((congrArg (fun x : ℂ => -1/4*x^3) e).trans (hi j))
+  · intro j
+    linear_combination (-32*(w j)^5-16)*(hw j)
+  · norm_num [Complex.sq_norm,Complex.normSq_apply]
+
+lemma k5_8_aj (w : Fin 5 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^5 = 1/2) :
+    Family (-2) (fun j => -2*(w j)^4) := by
+  have hi (j) : (fun x : ℂ => 1/2*x^4) (-2*(w j)^4) = w j := by
+    linear_combination (8*(w j)^11+4*(w j)^6+2*(w j))*(hw j)
+  constructor
+  · intro i j e
+    apply inj
+    exact (hi i).symm.trans ((congrArg (fun x : ℂ => 1/2*x^4) e).trans (hi j))
+  · intro j
+    linear_combination (-32*(w j)^15-16*(w j)^10-8*(w j)^5-4)*(hw j)
+  · norm_num [Complex.sq_norm,Complex.normSq_apply]
+
+lemma k5_8_a0 (w : Fin 5 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^5 = 1/2) :
+    M (B (6*5) (-8)) (fun x : ℂ => -x^6) - M (B (2*5) (-2)) (fun x : ℂ => -x^6) = ∑ j, (2*(w j)^2) * (log (1-(-(w j)^3)) - log (1-(-(w j)))) := by
+  refine omitFibre (by decide) (by decide) (by decide) (k5_8_a w inj hw)
+    (k5_8_aj w inj hw) (fun x : ℂ => -x^6) (fun j => 2*(w j)^2)
+    (fun j => -(w j)^3) (fun j => -(w j)) ?_ ?_ ?_ ?_
+  · intro j
+    linear_combination (2)*(hw j)
+  · intro j
+    linear_combination (2)*(hw j)
+  · intro j x hx
+    linear_combination (x^4-2*x^2*(w j)^4+4*(w j)^8)*hx + (-8*(w j)^7-4*(w j)^2)*(hw j)
+  · intro j x hx
+    linear_combination (-x^2-2*(w j)^4)*hx
+
+lemma k5_4_a (w : Fin 5 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^5 = 1/2) :
+    Family (I+1) (fun j => -(w j)^2*I-(w j)^2) := by
+  have hi (j) : (fun x : ℂ => 1/2*x^3*I+1/2*x^3) (-(w j)^2*I-(w j)^2) = w j := by
+    linear_combination (-1/2*(w j)*I^4-2*(w j)*I^3-3*(w j)*I^2-2*(w j)*I-1/2*(w j))*(hw j) + (-1/4*(w j)*I^2-(w j)*I-5/4*(w j))*Complex.I_sq
+  constructor
+  · intro i j e
+    apply inj
+    exact (hi i).symm.trans ((congrArg (fun x : ℂ => 1/2*x^3*I+1/2*x^3) e).trans (hi j))
+  · intro j
+    linear_combination (-(w j)^5*I^5-5*(w j)^5*I^4-10*(w j)^5*I^3-10*(w j)^5*I^2-5*(w j)^5*I-(w j)^5-1/2*I^5-5/2*I^4-5*I^3-5*I^2-5/2*I-1/2)*(hw j) + (-1/4*I^3-5/4*I^2-9/4*I-5/4)*Complex.I_sq
+  · norm_num [Complex.sq_norm,Complex.normSq_apply]
+
+lemma k5_4_a0 (w : Fin 5 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^5 = 1/2) :
+    M (B (1*5) (I+1)) (fun x : ℂ => -4*x^6+8*x) = ∑ j, (-8*(w j)^2) * log (1-((w j)^3*I-(w j)^3)) := by
+  refine full (by decide) (by decide) (k5_4_a w inj hw) (fun x : ℂ => -4*x^6+8*x)
+    (fun j => -8*(w j)^2) (fun j => (w j)^3*I-(w j)^3) ?_ ?_
+  · intro j
+    linear_combination (-I^2+1)*(hw j) + (-1/2)*Complex.I_sq
+  · intro j x hx
+    linear_combination (-4*x^5+4*x^4*(w j)^2*I+4*x^4*(w j)^2-4*x^3*(w j)^4*I^2-8*x^3*(w j)^4*I-4*x^3*(w j)^4+4*x^2*(w j)^6*I^3+12*x^2*(w j)^6*I^2+12*x^2*(w j)^6*I+4*x^2*(w j)^6-4*x*(w j)^8*I^4-16*x*(w j)^8*I^3-24*x*(w j)^8*I^2-16*x*(w j)^8*I-4*x*(w j)^8+4*(w j)^10*I^5+20*(w j)^10*I^4+40*(w j)^10*I^3+40*(w j)^10*I^2+20*(w j)^10*I+4*(w j)^10+8)*hx + (-4*(w j)^7*I^6-24*(w j)^7*I^5-60*(w j)^7*I^4-80*(w j)^7*I^3-60*(w j)^7*I^2-24*(w j)^7*I-4*(w j)^7-2*(w j)^2*I^6-12*(w j)^2*I^5-30*(w j)^2*I^4-40*(w j)^2*I^3-30*(w j)^2*I^2-12*(w j)^2*I-2*(w j)^2)*(hw j) + (-(w j)^2*I^4-6*(w j)^2*I^3-14*(w j)^2*I^2-14*(w j)^2*I-(w j)^2)*Complex.I_sq
+
+lemma k5_6_a (w : Fin 5 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^5 = 1/2) :
+    Family (I-1) (fun j => -(w j)^2*I+(w j)^2) := by
+  have hi (j) : (fun x : ℂ => 1/2*x^3*I-1/2*x^3) (-(w j)^2*I+(w j)^2) = w j := by
+    linear_combination (-1/2*(w j)*I^4+2*(w j)*I^3-3*(w j)*I^2+2*(w j)*I-1/2*(w j))*(hw j) + (-1/4*(w j)*I^2+(w j)*I-5/4*(w j))*Complex.I_sq
+  constructor
+  · intro i j e
+    apply inj
+    exact (hi i).symm.trans ((congrArg (fun x : ℂ => 1/2*x^3*I-1/2*x^3) e).trans (hi j))
+  · intro j
+    linear_combination (-(w j)^5*I^5+5*(w j)^5*I^4-10*(w j)^5*I^3+10*(w j)^5*I^2-5*(w j)^5*I+(w j)^5-1/2*I^5+5/2*I^4-5*I^3+5*I^2-5/2*I+1/2)*(hw j) + (-1/4*I^3+5/4*I^2-9/4*I+5/4)*Complex.I_sq
+  · norm_num [Complex.sq_norm,Complex.normSq_apply]
+
+lemma k5_6_a0 (w : Fin 5 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^5 = 1/2) :
+    M (B (1*5) (I-1)) (fun x : ℂ => -5*x^6-10*x) = ∑ j, (-10*(w j)^2) * log (1-((w j)^3*I+(w j)^3)) := by
+  refine full (by decide) (by decide) (k5_6_a w inj hw) (fun x : ℂ => -5*x^6-10*x)
+    (fun j => -10*(w j)^2) (fun j => (w j)^3*I+(w j)^3) ?_ ?_
+  · intro j
+    linear_combination (-I^2+1)*(hw j) + (-1/2)*Complex.I_sq
+  · intro j x hx
+    linear_combination (-5*x^5+5*x^4*(w j)^2*I-5*x^4*(w j)^2-5*x^3*(w j)^4*I^2+10*x^3*(w j)^4*I-5*x^3*(w j)^4+5*x^2*(w j)^6*I^3-15*x^2*(w j)^6*I^2+15*x^2*(w j)^6*I-5*x^2*(w j)^6-5*x*(w j)^8*I^4+20*x*(w j)^8*I^3-30*x*(w j)^8*I^2+20*x*(w j)^8*I-5*x*(w j)^8+5*(w j)^10*I^5-25*(w j)^10*I^4+50*(w j)^10*I^3-50*(w j)^10*I^2+25*(w j)^10*I-5*(w j)^10-10)*hx + (-5*(w j)^7*I^6+30*(w j)^7*I^5-75*(w j)^7*I^4+100*(w j)^7*I^3-75*(w j)^7*I^2+30*(w j)^7*I-5*(w j)^7-5/2*(w j)^2*I^6+15*(w j)^2*I^5-75/2*(w j)^2*I^4+50*(w j)^2*I^3-75/2*(w j)^2*I^2+15*(w j)^2*I-5/2*(w j)^2)*(hw j) + (-5/4*(w j)^2*I^4+15/2*(w j)^2*I^3-35/2*(w j)^2*I^2+35/2*(w j)^2*I-5/4*(w j)^2)*Complex.I_sq
+
+lemma k5_12_a (w : Fin 5 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^5 = 1/2) :
+    Family (2*I+2) (fun j => -(w j)*I-(w j)) := by
+  have hi (j) : (fun x : ℂ => 1/2*x*I-1/2*x) (-(w j)*I-(w j)) = w j := by
+    linear_combination (-1/2*(w j))*Complex.I_sq
+  constructor
+  · intro i j e
+    apply inj
+    exact (hi i).symm.trans ((congrArg (fun x : ℂ => 1/2*x*I-1/2*x) e).trans (hi j))
+  · intro j
+    linear_combination (-I^5-5*I^4-10*I^3-10*I^2-5*I-1)*(hw j) + (-1/2*I^3-5/2*I^2-9/2*I-5/2)*Complex.I_sq
+  · norm_num [Complex.sq_norm,Complex.normSq_apply]
+
+lemma k5_12_aj (w : Fin 5 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^5 = 1/2) :
+    Family (I-1) (fun j => -(w j)^2*I+(w j)^2) := by
+  have hi (j) : (fun x : ℂ => 1/2*x^3*I-1/2*x^3) (-(w j)^2*I+(w j)^2) = w j := by
+    linear_combination (-1/2*(w j)*I^4+2*(w j)*I^3-3*(w j)*I^2+2*(w j)*I-1/2*(w j))*(hw j) + (-1/4*(w j)*I^2+(w j)*I-5/4*(w j))*Complex.I_sq
+  constructor
+  · intro i j e
+    apply inj
+    exact (hi i).symm.trans ((congrArg (fun x : ℂ => 1/2*x^3*I-1/2*x^3) e).trans (hi j))
+  · intro j
+    linear_combination (-(w j)^5*I^5+5*(w j)^5*I^4-10*(w j)^5*I^3+10*(w j)^5*I^2-5*(w j)^5*I+(w j)^5-1/2*I^5+5/2*I^4-5*I^3+5*I^2-5/2*I+1/2)*(hw j) + (-1/4*I^3+5/4*I^2-9/4*I+5/4)*Complex.I_sq
+  · norm_num [Complex.sq_norm,Complex.normSq_apply]
+
+lemma k5_12_a0 (w : Fin 5 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^5 = 1/2) :
+    M (B (3*5) (2*I+2)) (fun x : ℂ => 2*x^16-2*x^11+2*x^6-4*x) - M (B (1*5) (I-1)) (fun x : ℂ => 2*x^16-2*x^11+2*x^6-4*x) = ∑ j, (-4*(w j)^2) * (log (1-((w j)^4*I-(w j)^4)) - log (1-((w j)^3*I+(w j)^3))) := by
+  refine omitFibre (by decide) (by decide) (by decide) (k5_12_a w inj hw)
+    (k5_12_aj w inj hw) (fun x : ℂ => 2*x^16-2*x^11+2*x^6-4*x) (fun j => -4*(w j)^2)
+    (fun j => (w j)^4*I-(w j)^4) (fun j => (w j)^3*I+(w j)^3) ?_ ?_ ?_ ?_
+  · intro j
+    linear_combination (-I^2+1)*(hw j) + (-1/2)*Complex.I_sq
+  · intro j
+    linear_combination (-I^2+1)*(hw j) + (-1/2)*Complex.I_sq
+  · intro j x hx
+    linear_combination (x^2-x*(w j)^2*I+x*(w j)^2+(w j)^4*I^2-2*(w j)^4*I+(w j)^4)*hx + (-(w j)*I^3+3*(w j)*I^2-3*(w j)*I+(w j))*(hw j) + (-1/2*(w j)*I+3/2*(w j))*Complex.I_sq
+  · intro j x hx
+    linear_combination (2*x^14+2*x^13*(w j)^2*I-2*x^13*(w j)^2-2*x^11*(w j)*I-2*x^11*(w j)-2*x^10*(w j)^3*I^2+2*x^10*(w j)^3-2*x^9+2*x^8*(w j)^2*I^2+2*x^8*(w j)^2*I+4*x^8*(w j)^2+2*x^7*(w j)^4*I^3+2*x^7*(w j)^4*I^2-2*x^7*(w j)^4*I-2*x^7*(w j)^4+2*x^6*(w j)*I+2*x^6*(w j)-2*x^5*(w j)^3*I^3-4*x^5*(w j)^3*I^2-6*x^5*(w j)^3*I-4*x^5*(w j)^3-2*x^4*(w j)^5*I^4-4*x^4*(w j)^5*I^3+4*x^4*(w j)^5*I+2*x^4*(w j)^5+2*x^4-2*x^3*(w j)^2*I^2-2*x^3*(w j)^2*I-4*x^3*(w j)^2+2*x^2*(w j)^4*I^4+6*x^2*(w j)^4*I^3+10*x^2*(w j)^4*I^2+10*x^2*(w j)^4*I+4*x^2*(w j)^4+2*x*(w j)^6*I^5+6*x*(w j)^6*I^4+4*x*(w j)^6*I^3-4*x*(w j)^6*I^2-6*x*(w j)^6*I-2*x*(w j)^6-2*x*(w j)*I-2*x*(w j)+2*(w j)^3*I^3+4*(w j)^3*I^2+6*(w j)^3*I+4*(w j)^3)*hx + (-2*x^2*I^5-8*x^2*I^4-16*x^2*I^3-20*x^2*I^2-14*x^2*I-4*x^2-2*x*(w j)^2*I^6-8*x*(w j)^2*I^5-10*x*(w j)^2*I^4+10*x*(w j)^2*I^2+8*x*(w j)^2*I+2*x*(w j)^2)*(hw j) + (-x^2*I^3-4*x^2*I^2-7*x^2*I-6*x^2-x*(w j)^2*I^4-4*x*(w j)^2*I^3-4*x*(w j)^2*I^2+4*x*(w j)^2*I+11*x*(w j)^2-2*(w j)^4*I^2-6*(w j)^4*I-8*(w j)^4)*Complex.I_sq
+
+lemma k5_4_b (w : Fin 5 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^5 = 1/2) :
+    Family (-I+1) (fun j => (w j)^2*I-(w j)^2) := by
+  have hi (j) : (fun x : ℂ => -1/2*x^3*I+1/2*x^3) ((w j)^2*I-(w j)^2) = w j := by
+    linear_combination (-1/2*(w j)*I^4+2*(w j)*I^3-3*(w j)*I^2+2*(w j)*I-1/2*(w j))*(hw j) + (-1/4*(w j)*I^2+(w j)*I-5/4*(w j))*Complex.I_sq
+  constructor
+  · intro i j e
+    apply inj
+    exact (hi i).symm.trans ((congrArg (fun x : ℂ => -1/2*x^3*I+1/2*x^3) e).trans (hi j))
+  · intro j
+    linear_combination ((w j)^5*I^5-5*(w j)^5*I^4+10*(w j)^5*I^3-10*(w j)^5*I^2+5*(w j)^5*I-(w j)^5+1/2*I^5-5/2*I^4+5*I^3-5*I^2+5/2*I-1/2)*(hw j) + (1/4*I^3-5/4*I^2+9/4*I-5/4)*Complex.I_sq
+  · norm_num [Complex.sq_norm,Complex.normSq_apply]
+
+lemma k5_4_b0 (w : Fin 5 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^5 = 1/2) :
+    M (B (1*5) (-I+1)) (fun x : ℂ => -4*x^6+8*x) = ∑ j, (-8*(w j)^2) * log (1-(-(w j)^3*I-(w j)^3)) := by
+  refine full (by decide) (by decide) (k5_4_b w inj hw) (fun x : ℂ => -4*x^6+8*x)
+    (fun j => -8*(w j)^2) (fun j => -(w j)^3*I-(w j)^3) ?_ ?_
+  · intro j
+    linear_combination (-I^2+1)*(hw j) + (-1/2)*Complex.I_sq
+  · intro j x hx
+    linear_combination (-4*x^5-4*x^4*(w j)^2*I+4*x^4*(w j)^2-4*x^3*(w j)^4*I^2+8*x^3*(w j)^4*I-4*x^3*(w j)^4-4*x^2*(w j)^6*I^3+12*x^2*(w j)^6*I^2-12*x^2*(w j)^6*I+4*x^2*(w j)^6-4*x*(w j)^8*I^4+16*x*(w j)^8*I^3-24*x*(w j)^8*I^2+16*x*(w j)^8*I-4*x*(w j)^8-4*(w j)^10*I^5+20*(w j)^10*I^4-40*(w j)^10*I^3+40*(w j)^10*I^2-20*(w j)^10*I+4*(w j)^10+8)*hx + (-4*(w j)^7*I^6+24*(w j)^7*I^5-60*(w j)^7*I^4+80*(w j)^7*I^3-60*(w j)^7*I^2+24*(w j)^7*I-4*(w j)^7-2*(w j)^2*I^6+12*(w j)^2*I^5-30*(w j)^2*I^4+40*(w j)^2*I^3-30*(w j)^2*I^2+12*(w j)^2*I-2*(w j)^2)*(hw j) + (-(w j)^2*I^4+6*(w j)^2*I^3-14*(w j)^2*I^2+14*(w j)^2*I-(w j)^2)*Complex.I_sq
+
+lemma k5_6_b (w : Fin 5 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^5 = 1/2) :
+    Family (-I-1) (fun j => (w j)^2*I+(w j)^2) := by
+  have hi (j) : (fun x : ℂ => -1/2*x^3*I-1/2*x^3) ((w j)^2*I+(w j)^2) = w j := by
+    linear_combination (-1/2*(w j)*I^4-2*(w j)*I^3-3*(w j)*I^2-2*(w j)*I-1/2*(w j))*(hw j) + (-1/4*(w j)*I^2-(w j)*I-5/4*(w j))*Complex.I_sq
+  constructor
+  · intro i j e
+    apply inj
+    exact (hi i).symm.trans ((congrArg (fun x : ℂ => -1/2*x^3*I-1/2*x^3) e).trans (hi j))
+  · intro j
+    linear_combination ((w j)^5*I^5+5*(w j)^5*I^4+10*(w j)^5*I^3+10*(w j)^5*I^2+5*(w j)^5*I+(w j)^5+1/2*I^5+5/2*I^4+5*I^3+5*I^2+5/2*I+1/2)*(hw j) + (1/4*I^3+5/4*I^2+9/4*I+5/4)*Complex.I_sq
+  · norm_num [Complex.sq_norm,Complex.normSq_apply]
+
+lemma k5_6_b0 (w : Fin 5 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^5 = 1/2) :
+    M (B (1*5) (-I-1)) (fun x : ℂ => -5*x^6-10*x) = ∑ j, (-10*(w j)^2) * log (1-(-(w j)^3*I+(w j)^3)) := by
+  refine full (by decide) (by decide) (k5_6_b w inj hw) (fun x : ℂ => -5*x^6-10*x)
+    (fun j => -10*(w j)^2) (fun j => -(w j)^3*I+(w j)^3) ?_ ?_
+  · intro j
+    linear_combination (-I^2+1)*(hw j) + (-1/2)*Complex.I_sq
+  · intro j x hx
+    linear_combination (-5*x^5-5*x^4*(w j)^2*I-5*x^4*(w j)^2-5*x^3*(w j)^4*I^2-10*x^3*(w j)^4*I-5*x^3*(w j)^4-5*x^2*(w j)^6*I^3-15*x^2*(w j)^6*I^2-15*x^2*(w j)^6*I-5*x^2*(w j)^6-5*x*(w j)^8*I^4-20*x*(w j)^8*I^3-30*x*(w j)^8*I^2-20*x*(w j)^8*I-5*x*(w j)^8-5*(w j)^10*I^5-25*(w j)^10*I^4-50*(w j)^10*I^3-50*(w j)^10*I^2-25*(w j)^10*I-5*(w j)^10-10)*hx + (-5*(w j)^7*I^6-30*(w j)^7*I^5-75*(w j)^7*I^4-100*(w j)^7*I^3-75*(w j)^7*I^2-30*(w j)^7*I-5*(w j)^7-5/2*(w j)^2*I^6-15*(w j)^2*I^5-75/2*(w j)^2*I^4-50*(w j)^2*I^3-75/2*(w j)^2*I^2-15*(w j)^2*I-5/2*(w j)^2)*(hw j) + (-5/4*(w j)^2*I^4-15/2*(w j)^2*I^3-35/2*(w j)^2*I^2-35/2*(w j)^2*I-5/4*(w j)^2)*Complex.I_sq
+
+lemma k5_12_b (w : Fin 5 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^5 = 1/2) :
+    Family (-2*I+2) (fun j => (w j)*I-(w j)) := by
+  have hi (j) : (fun x : ℂ => -1/2*x*I-1/2*x) ((w j)*I-(w j)) = w j := by
+    linear_combination (-1/2*(w j))*Complex.I_sq
+  constructor
+  · intro i j e
+    apply inj
+    exact (hi i).symm.trans ((congrArg (fun x : ℂ => -1/2*x*I-1/2*x) e).trans (hi j))
+  · intro j
+    linear_combination (I^5-5*I^4+10*I^3-10*I^2+5*I-1)*(hw j) + (1/2*I^3-5/2*I^2+9/2*I-5/2)*Complex.I_sq
+  · norm_num [Complex.sq_norm,Complex.normSq_apply]
+
+lemma k5_12_bj (w : Fin 5 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^5 = 1/2) :
+    Family (-I-1) (fun j => (w j)^2*I+(w j)^2) := by
+  have hi (j) : (fun x : ℂ => -1/2*x^3*I-1/2*x^3) ((w j)^2*I+(w j)^2) = w j := by
+    linear_combination (-1/2*(w j)*I^4-2*(w j)*I^3-3*(w j)*I^2-2*(w j)*I-1/2*(w j))*(hw j) + (-1/4*(w j)*I^2-(w j)*I-5/4*(w j))*Complex.I_sq
+  constructor
+  · intro i j e
+    apply inj
+    exact (hi i).symm.trans ((congrArg (fun x : ℂ => -1/2*x^3*I-1/2*x^3) e).trans (hi j))
+  · intro j
+    linear_combination ((w j)^5*I^5+5*(w j)^5*I^4+10*(w j)^5*I^3+10*(w j)^5*I^2+5*(w j)^5*I+(w j)^5+1/2*I^5+5/2*I^4+5*I^3+5*I^2+5/2*I+1/2)*(hw j) + (1/4*I^3+5/4*I^2+9/4*I+5/4)*Complex.I_sq
+  · norm_num [Complex.sq_norm,Complex.normSq_apply]
+
+lemma k5_12_b0 (w : Fin 5 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^5 = 1/2) :
+    M (B (3*5) (-2*I+2)) (fun x : ℂ => 2*x^16-2*x^11+2*x^6-4*x) - M (B (1*5) (-I-1)) (fun x : ℂ => 2*x^16-2*x^11+2*x^6-4*x) = ∑ j, (-4*(w j)^2) * (log (1-(-(w j)^4*I-(w j)^4)) - log (1-(-(w j)^3*I+(w j)^3))) := by
+  refine omitFibre (by decide) (by decide) (by decide) (k5_12_b w inj hw)
+    (k5_12_bj w inj hw) (fun x : ℂ => 2*x^16-2*x^11+2*x^6-4*x) (fun j => -4*(w j)^2)
+    (fun j => -(w j)^4*I-(w j)^4) (fun j => -(w j)^3*I+(w j)^3) ?_ ?_ ?_ ?_
+  · intro j
+    linear_combination (-I^2+1)*(hw j) + (-1/2)*Complex.I_sq
+  · intro j
+    linear_combination (-I^2+1)*(hw j) + (-1/2)*Complex.I_sq
+  · intro j x hx
+    linear_combination (x^2+x*(w j)^2*I+x*(w j)^2+(w j)^4*I^2+2*(w j)^4*I+(w j)^4)*hx + ((w j)*I^3+3*(w j)*I^2+3*(w j)*I+(w j))*(hw j) + (1/2*(w j)*I+3/2*(w j))*Complex.I_sq
+  · intro j x hx
+    linear_combination (2*x^14-2*x^13*(w j)^2*I-2*x^13*(w j)^2+2*x^11*(w j)*I-2*x^11*(w j)-2*x^10*(w j)^3*I^2+2*x^10*(w j)^3-2*x^9+2*x^8*(w j)^2*I^2-2*x^8*(w j)^2*I+4*x^8*(w j)^2-2*x^7*(w j)^4*I^3+2*x^7*(w j)^4*I^2+2*x^7*(w j)^4*I-2*x^7*(w j)^4-2*x^6*(w j)*I+2*x^6*(w j)+2*x^5*(w j)^3*I^3-4*x^5*(w j)^3*I^2+6*x^5*(w j)^3*I-4*x^5*(w j)^3-2*x^4*(w j)^5*I^4+4*x^4*(w j)^5*I^3-4*x^4*(w j)^5*I+2*x^4*(w j)^5+2*x^4-2*x^3*(w j)^2*I^2+2*x^3*(w j)^2*I-4*x^3*(w j)^2+2*x^2*(w j)^4*I^4-6*x^2*(w j)^4*I^3+10*x^2*(w j)^4*I^2-10*x^2*(w j)^4*I+4*x^2*(w j)^4-2*x*(w j)^6*I^5+6*x*(w j)^6*I^4-4*x*(w j)^6*I^3-4*x*(w j)^6*I^2+6*x*(w j)^6*I-2*x*(w j)^6+2*x*(w j)*I-2*x*(w j)-2*(w j)^3*I^3+4*(w j)^3*I^2-6*(w j)^3*I+4*(w j)^3)*hx + (2*x^2*I^5-8*x^2*I^4+16*x^2*I^3-20*x^2*I^2+14*x^2*I-4*x^2-2*x*(w j)^2*I^6+8*x*(w j)^2*I^5-10*x*(w j)^2*I^4+10*x*(w j)^2*I^2-8*x*(w j)^2*I+2*x*(w j)^2)*(hw j) + (x^2*I^3-4*x^2*I^2+7*x^2*I-6*x^2-x*(w j)^2*I^4+4*x*(w j)^2*I^3-4*x*(w j)^2*I^2-4*x*(w j)^2*I+11*x*(w j)^2-2*(w j)^4*I^2+6*(w j)^4*I-8*(w j)^4)*Complex.I_sq
+
+end BBP.Zero.Images
+end
+
+-- ZeroImagesSplit5.lean
+/-! # Combining the block contributions at height 5 -/
+noncomputable section
+namespace BBP.Zero.Images
+open Polynomial Finset Module
+open Complex (I log)
+set_option maxHeartbeats 10000000
+set_option maxRecDepth 32768
+
+lemma split5_0 (f : ℂ → ℂ) :
+    M (O 5 0) f = M (B (2*5) (2)) f := by
+  have e : O 5 0 = B (2*5) (2) := by
+    apply Polynomial.funext
+    intro x
+    norm_num [O,B_eval]
+    ring
+  exact by rw [e]
+
+lemma split5_2 (f : ℂ → ℂ) :
+    M (O 5 2) f = M (B (2*5) (-2)) f := by
+  have e : O 5 2 = B (2*5) (-2) := by
+    apply Polynomial.funext
+    intro x
+    norm_num [O,B_eval]
+    ring
+  exact by rw [e]
+
+lemma split5_8 (f : ℂ → ℂ) :
+    M (O 5 8) f = M (B (6*5) (-8)) f - M (B (2*5) (-2)) f := by
+  have e : B (6*5) (-8) = O 5 8 * B (2*5) (-2) := by
+    apply Polynomial.funext
+    intro x
+    norm_num [O,B_eval]
+    ring
+  exact remove e (B_ne (by decide) _) f
+
+lemma split5_4 (f : ℂ → ℂ) :
+    M (O 5 4) f = M (B (1*5) (I+1)) f + M (B (1*5) (-I+1)) f := by
+  have e : O 5 4 = B (1*5) (I+1) * B (1*5) (-I+1) := by
+    apply Polynomial.funext
+    intro x
+    norm_num [O,B_eval]
+    linear_combination (1)*Complex.I_sq
+  exact by rw [e]; exact M_mul (B_ne (by decide) _) (B_ne (by decide) _) f
+
+lemma split5_6 (f : ℂ → ℂ) :
+    M (O 5 6) f = M (B (1*5) (I-1)) f + M (B (1*5) (-I-1)) f := by
+  have e : O 5 6 = B (1*5) (I-1) * B (1*5) (-I-1) := by
+    apply Polynomial.funext
+    intro x
+    norm_num [O,B_eval]
+    linear_combination (1)*Complex.I_sq
+  exact by rw [e]; exact M_mul (B_ne (by decide) _) (B_ne (by decide) _) f
+
+lemma split5_12 (f : ℂ → ℂ) :
+    M (O 5 12) f = (M (B (3*5) (2*I+2)) f - M (B (1*5) (I-1)) f) + (M (B (3*5) (-2*I+2)) f - M (B (1*5) (-I-1)) f) := by
+  have e : B (3*5) (2*I+2) * B (3*5) (-2*I+2) = O 5 12 * (B (1*5) (I-1) * B (1*5) (-I-1)) := by
+    apply Polynomial.funext
+    intro x
+    norm_num [O,B_eval]
+    linear_combination (x^20-2*x^15+2*x^10-4*x^5)*Complex.I_sq
+  exact removeTwo e (B_ne (by decide) _) (B_ne (by decide) _) f
+
+lemma row5_0_0 (w : Fin 5 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^5 = 1/2) :
+    (-3:ℂ) * atom 5 0 1 =
+      (∑ j, (-6*(w j)^2) * log (1-((w j)))) := by
+  have e : (fun x : ℂ => -3*x^6) =
+      (fun x : ℂ => (-3) * (x * (x^5)^1)) := by
+    funext x
+    ring
+  calc
+    _ = M (O 5 0) (fun x : ℂ => -3*x^6) := by
+      rw [e]
+      simp only [M_mul_left,atom]
+    _ = _ := by
+      rw [split5_0,
+      k5_0_a0 w inj hw]
+
+lemma row5_0_2 (w : Fin 5 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^5 = 1/2) :
+    (1:ℂ) * atom 5 2 1 =
+      (∑ j, (-2*(w j)^2) * log (1-(-(w j)))) := by
+  have e : (fun x : ℂ => x^6) =
+      (fun x : ℂ => (1) * (x * (x^5)^1)) := by
+    funext x
+    ring
+  calc
+    _ = M (O 5 2) (fun x : ℂ => x^6) := by
+      rw [e]
+      simp only [M_mul_left,atom]
+    _ = _ := by
+      rw [split5_2,
+      k5_2_a0 w inj hw]
+
+lemma row5_0_8 (w : Fin 5 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^5 = 1/2) :
+    (-1:ℂ) * atom 5 8 1 =
+      (∑ j, (2*(w j)^2) * (log (1-(-(w j)^3)) - log (1-(-(w j))))) := by
+  have e : (fun x : ℂ => -x^6) =
+      (fun x : ℂ => (-1) * (x * (x^5)^1)) := by
+    funext x
+    ring
+  calc
+    _ = M (O 5 8) (fun x : ℂ => -x^6) := by
+      rw [e]
+      simp only [M_mul_left,atom]
+    _ = _ := by
+      rw [split5_8,
+      k5_8_a0 w inj hw]
+
+lemma row5_0_4 (w : Fin 5 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^5 = 1/2) :
+    (8:ℂ) * atom 5 4 0 + (-4:ℂ) * atom 5 4 1 =
+      (∑ j, (-8*(w j)^2) * log (1-((w j)^3*I-(w j)^3))) + (∑ j, (-8*(w j)^2) * log (1-(-(w j)^3*I-(w j)^3))) := by
+  have e : (fun x : ℂ => -4*x^6+8*x) =
+      (fun x : ℂ => (8) * (x * (x^5)^0) + (-4) * (x * (x^5)^1)) := by
+    funext x
+    ring
+  calc
+    _ = M (O 5 4) (fun x : ℂ => -4*x^6+8*x) := by
+      rw [e]
+      simp only [M_add,M_mul_left,atom]
+    _ = _ := by
+      rw [split5_4,
+      k5_4_a0 w inj hw,
+      k5_4_b0 w inj hw]
+
+lemma row5_0_6 (w : Fin 5 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^5 = 1/2) :
+    (-10:ℂ) * atom 5 6 0 + (-5:ℂ) * atom 5 6 1 =
+      (∑ j, (-10*(w j)^2) * log (1-((w j)^3*I+(w j)^3))) + (∑ j, (-10*(w j)^2) * log (1-(-(w j)^3*I+(w j)^3))) := by
+  have e : (fun x : ℂ => -5*x^6-10*x) =
+      (fun x : ℂ => (-10) * (x * (x^5)^0) + (-5) * (x * (x^5)^1)) := by
+    funext x
+    ring
+  calc
+    _ = M (O 5 6) (fun x : ℂ => -5*x^6-10*x) := by
+      rw [e]
+      simp only [M_add,M_mul_left,atom]
+    _ = _ := by
+      rw [split5_6,
+      k5_6_a0 w inj hw,
+      k5_6_b0 w inj hw]
+
+lemma row5_0_12 (w : Fin 5 → ℂ) (inj : Function.Injective w) (hw : ∀ j, (w j)^5 = 1/2) :
+    (-4:ℂ) * atom 5 12 0 + (2:ℂ) * atom 5 12 1 + (-2:ℂ) * atom 5 12 2 + (2:ℂ) * atom 5 12 3 =
+      (∑ j, (-4*(w j)^2) * (log (1-((w j)^4*I-(w j)^4)) - log (1-((w j)^3*I+(w j)^3)))) + (∑ j, (-4*(w j)^2) * (log (1-(-(w j)^4*I-(w j)^4)) - log (1-(-(w j)^3*I+(w j)^3)))) := by
+  have e : (fun x : ℂ => 2*x^16-2*x^11+2*x^6-4*x) =
+      (fun x : ℂ => (-4) * (x * (x^5)^0) + (2) * (x * (x^5)^1) + (-2) * (x * (x^5)^2) + (2) * (x * (x^5)^3)) := by
+    funext x
+    ring
+  calc
+    _ = M (O 5 12) (fun x : ℂ => 2*x^16-2*x^11+2*x^6-4*x) := by
+      rw [e]
+      simp only [M_add,M_mul_left,atom]
+    _ = _ := by
+      rw [split5_12,
+      k5_12_a0 w inj hw,
+      k5_12_b0 w inj hw]
+
+end BBP.Zero.Images
+end
+
+-- ZeroImagesClosed5.lean
+/-! # Kernel on the seven actual polynomial blocks at height 5 -/
+noncomputable section
+namespace BBP.Zero.Images
+open Polynomial Finset Module
+open Complex (I log)
+set_option maxHeartbeats 10000000
+set_option maxRecDepth 32768
+
+theorem raw5 : 1 ≤ finrank ℚ (raw 5).ker := by
+
+  obtain ⟨w,inj,hw,_⟩ := roots (by decide : 1 < 5) (q:=1/2) (by norm_num)
+  have hs := Fifth.weighted hw (fun j => Fifth.right_half (hw j)) (secondSum inj hw)
+  apply kernel5
+  · simp only [raw,columns_b]
+    change ((-3:ℂ) * atom 5 0 1) + (atom 5 2 1) + ((8:ℂ) * atom 5 4 0) + ((-4:ℂ) * atom 5 4 1) + ((-10:ℂ) * atom 5 6 0) + ((-5:ℂ) * atom 5 6 1) + ((-1:ℂ) * atom 5 8 1) + ((-4:ℂ) * atom 5 12 0) + ((2:ℂ) * atom 5 12 1) + ((-2:ℂ) * atom 5 12 2) + ((2:ℂ) * atom 5 12 3) = 0
+    calc
+      _ = ((-3:ℂ) * atom 5 0 1) + ((1:ℂ) * atom 5 2 1) + ((8:ℂ) * atom 5 4 0 + (-4:ℂ) * atom 5 4 1) + ((-10:ℂ) * atom 5 6 0 + (-5:ℂ) * atom 5 6 1) + ((-1:ℂ) * atom 5 8 1) + ((-4:ℂ) * atom 5 12 0 + (2:ℂ) * atom 5 12 1 + (-2:ℂ) * atom 5 12 2 + (2:ℂ) * atom 5 12 3) := by ring
+      _ = 0 := by
+        rw [row5_0_0 w inj hw,
+        row5_0_2 w inj hw,
+        row5_0_4 w inj hw,
+        row5_0_6 w inj hw,
+        row5_0_8 w inj hw,
+        row5_0_12 w inj hw]
+        simp only [← Finset.sum_add_distrib]
+        refine Eq.trans (sum_congr rfl ?_) hs
+        intro j _
+        unfold Fifth.row Fifth.P
+        ring_nf
+
+#print axioms raw5
+
+end BBP.Zero.Images
+end
+
+-- ZeroImagesUnified.lean
+/-!
+# Seventeen local kernel deductions for normalized logarithmic grids
+
+The coordinates of v multiply the actual complement Q, in ascending
+powers. The first four grids have the same dyadic complement. The last
+three allow an arbitrary rational scaling of the monic complement.
+-/
+noncomputable section
+namespace BBP.Zero.Unified
+open Module Polynomial Finset Transfer Binary Images
+set_option maxHeartbeats 12000000
+set_option maxRecDepth 65536
+
+def grid (E h d : ℕ) (ρ : ℝ) (z : ℂ) (Q : ℚ[X]) : (Fin d → ℚ) →ₗ[ℚ] ℂ where
+  toFun v := normalized E h ρ z (Q * vector v).coeff
+  map_add' := by
+    intro v w
+    simp only [vector_eq,basis_add,mul_add,normalized,coeff_add,Rat.cast_add,add_mul,
+      sum_add_distrib]
+  map_smul' := by
+    intro q v
+    change normalized E h ρ z (Q * vector (q • v)).coeff =
+      q • normalized E h ρ z (Q * vector v).coeff
+    rw [vector_eq,vector_eq,basis_scale,mul_left_comm Q,Rat.smul_def,normalized,normalized,mul_sum]
+    refine sum_congr rfl ?_
+    intro i _
+    rw [← mul_assoc (q:ℂ),mul_sum]
+    congr 1
+    refine sum_congr rfl ?_
+    intro k _
+    rw [coeff_C_mul,Rat.cast_mul]
+    ring
+
+variable {Q : ℚ[X]} {h k : ℕ} {ρ : ℝ} {ζ z w t : ℂ}
+
+def Dyadic (Q : ℚ[X]) : Prop :=
+  Q.natDegree ≤ 96 ∧ ∀ y : ℂ, y^120-2^60 = (Images.packet 1).eval y * aeval y Q
+
+lemma actual (hd : Dyadic Q) (hr : (ρ:ℂ) ≠ 0) (h : ℕ) (ζ : ℂ) (v : Fin 24 → ℚ) :
+    grid 60 h 24 ρ ζ Q v = ρ * ∑ i : Fin (120*h),
+      let x := endpoint (120*h) ρ ζ i
+      x * aeval (x^h) (Q*vector v) * Complex.log (1-x⁻¹) := by
+  have hv : (vector v).natDegree < 24 := degree_H (by decide) _
+  have hp : (Q * vector v).natDegree < 2*60 :=
+    lt_of_le_of_lt natDegree_mul_le (by have := hd.1; omega)
+  change normalized 60 h ρ ζ (Q * vector v).coeff = _
+  rw [normalized_eval _ _ _ _ hr,expand hp]
+
+lemma high (hd : Dyadic Q) (hh : 0 < h) (hz : IsPrimitiveRoot ζ (120*h))
+    (he : (ρ:ℂ)⁻¹^(2*h) = 2) (hk : k ≤ finrank ℚ (raw h).ker) :
+    k ≤ finrank ℚ (grid 60 h 24 ρ ζ Q).ker := by
+  have hr : (ρ:ℂ) ≠ 0 := by
+    intro e
+    rw [e,inv_zero,zero_pow (by omega : 2*h ≠ 0)] at he
+    norm_num at he
+  exact Images.rank hh hd.2 hz hr he (fun v => ⟨vector v,actual hd hr h ζ v⟩) hk
+
+lemma blocks (hz : IsPrimitiveRoot z 2) (hw : IsPrimitiveRoot w 5) (ht : t^2 = 1-Binary.x)
+    (P : ℚ[X]) : M (Images.packet 1) (fun y => aeval y P) = grouped z w t P := by
+  have he : Images.packet 1 = ∏ j, B 1 (seven z w t j) := by
+    apply Polynomial.funext
+    intro y
+    rw [eval_prod]
+    simp only [B_eval,pow_one,pseven hz hw ht]
+    norm_num [Images.packet,O]
+  rw [he,M_prod _ _ (fun j => B_ne (by decide) (seven z w t j)),← mseven]
+  unfold mass
+  refine sum_congr rfl ?_
+  intro j _
+  simp [M,B,contribution]
+
+lemma first (hd : Dyadic Q) (hz : IsPrimitiveRoot ζ 120)
+    (he : (ρ:ℂ)⁻¹^2 = 2) : 7 ≤ finrank ℚ (grid 60 1 24 ρ ζ Q).ker := by
+  have hr : (ρ:ℂ) ≠ 0 := by intro e; rw [e] at he; norm_num at he
+  obtain ⟨t,ht⟩ := IsAlgClosed.exists_pow_nat_eq (1-Binary.x) (by decide : 0 < 2)
+  let z := Complex.exp (2*Real.pi*Complex.I/2)
+  let w := Complex.exp (2*Real.pi*Complex.I/5)
+  have hz' : IsPrimitiveRoot z 2 := by simpa [z] using Complex.isPrimitiveRoot_exp 2 (by decide)
+  have hw' : IsPrimitiveRoot w 5 := by simpa [w] using Complex.isPrimitiveRoot_exp 5 (by decide)
+  have hb : B 120 (2^60) = Images.packet 1 * substQ 1 Q := by
+    apply Polynomial.funext
+    intro y
+    rw [B_eval,eval_mul,substQ_eval,pow_one,hd.2]
+  have hn : Images.packet 1 * substQ 1 Q ≠ 0 := by
+    rw [← hb]
+    exact B_ne (by decide) _
+  have hq := right_ne_zero_of_mul hn
+  have hx (i) : (endpoint 120 ρ ζ i)^120 = 2^60 := by
+    rw [endpoint_pow hz,show 120=2*60 from rfl,pow_mul,he]
+  apply dyadic_kernel (c:=(ρ:ℂ)) hz' hw' ht
+  intro v
+  let P := X * (Q * vector v)
+  have h0 : M (substQ 1 Q) (fun y => aeval y P) = 0 := by
+    have hc : M (substQ 1 Q) (fun y => aeval y P) = M (substQ 1 Q) (fun _ => 0 * (1:ℂ)) := by
+      apply M_congr hq
+      intro y hy
+      rw [substQ_eval,pow_one] at hy
+      simp [P,hy]
+    rw [hc,M_mul_left,zero_mul]
+  refine ⟨P,?_⟩
+  have hu := B_mass (by decide) (endpoint_inj hz hr) hx (fun y => aeval y P)
+  rw [hb,M_mul (left_ne_zero_of_mul hn) hq,h0,add_zero,blocks hz' hw' ht] at hu
+  rw [actual hd hr,hu]
+  simp only [P,_root_.map_mul,aeval_X,pow_one]
+
+def At (E h d k : ℕ) (a : ℂ) (Q : ℚ[X]) : Prop :=
+  ∀ (ρ : ℝ) (ζ : ℂ), IsPrimitiveRoot ζ (2*E*h) → (ρ:ℂ)⁻¹^(2*h) = a →
+    k ≤ finrank ℚ (grid E h d ρ ζ Q).ker
+
+theorem seventeen (hd : Dyadic Q) :
+    At 60 1 24 7 2 Q ∧ At 60 2 24 2 2 Q ∧ At 60 3 24 2 2 Q ∧ At 60 5 24 1 2 Q ∧
+    (∀ a : ℚ, At 12 1 6 2 3 (C a * Q31)) ∧
+    (∀ a : ℚ, At 12 1 6 2 (3/2) (C a * Q32)) ∧
+    (∀ a : ℚ, At 6 1 4 1 (4/3) (C a * Q43)) := by
+  refine ⟨?_,?_,?_,?_,?_,?_,?_⟩
+  · intro ρ ζ hz he
+    exact first hd hz he
+  · intro ρ ζ hz he
+    exact high hd (by decide) hz he raw2
+  · intro ρ ζ hz he
+    exact high hd (by decide) hz he raw3
+  · intro ρ ζ hz he
+    exact high hd (by decide) hz he raw5
+  · intro a ρ ζ hz he
+    exact model31 (a:=a) hz he (fun _ => rfl)
+  · intro a ρ ζ hz he
+    exact model32 (a:=a) hz he (fun _ => rfl)
+  · intro a ρ ζ hz he
+    exact model43 (a:=a) hz he (fun _ => rfl)
+
+#print axioms grid
+#print axioms actual
+#print axioms high
+#print axioms first
+#print axioms seventeen
+end BBP.Zero.Unified
+end
+
+-- ZeroBinaryEndpoint.lean
+/-!
+# Dyadic kernel on the full 120-point grid
+
+The model is definitionally equal to the normalized grid.
+The exact degree and factorization are supplied by the sieve.
+-/
+noncomputable section
+namespace BBP.Upper.Endpoint
+open BBP.Prime13 BBP.Prime13.Small.Orbit Module Polynomial Finset
+
+set_option maxHeartbeats 16000000
+set_option maxRecDepth 65536
+
+def small21 : List Label :=
+  [(1,[-2,0,1]),(2,[2,0,1]),(4,[2,-2,1]),(4,[2,2,1]),
+    (6,[4,0,-2,0,1]),(12,[4,-4,2,-2,1]),(20,[16,-16,8,0,-4,0,2,-2,1])]
+
+lemma small_key21 (g : Grid) (hg : g ∈ support21) (hh : g.h = 1) :
+    g.E = 60 ∧ g.D = 24 ∧ g.support = small21 := by
+  have h : support21.all (fun f => decide
+      (f.h = 1 → f.E = 60 ∧ f.D = 24 ∧ f.support = small21)) = true := by decide +kernel
+  exact (of_decide_eq_true (List.all_eq_true.mp h g hg)) hh
+
+lemma dyadic_factor {Q : ℚ[X]}
+    (hq : X^(2*60) - C (((2:ℚ)/1)^60) = G small21 * Q) (y : ℂ) :
+    y^120 - 2^60 = (BBP.Zero.Images.packet 1).eval y * aeval y Q := by
+  have hf := congrArg (aeval y) hq
+  rw [_root_.map_sub,_root_.map_pow,aeval_X,aeval_C,_root_.map_mul] at hf
+  have hp : aeval y (G small21) = (BBP.Zero.Images.packet 1).eval y := by
+    rw [G,← aeval_eq_aeval_map (IsScalarTower.algebraMap_eq ℤ ℚ ℂ).symm]
+    simp only [small21,product,pol,_root_.map_mul,_root_.map_add,aeval_X,aeval_C,
+      _root_.map_zero,_root_.map_one]
+    norm_num [BBP.Zero.Images.packet,BBP.Zero.Images.O]
+    ring
+  rw [hp] at hf
+  simpa using hf
+
+theorem zero21 (g : Grid) (hg : g ∈ support21) (hh : g.h = 1) {Q : ℚ[X]}
+    (hq : X^(2*g.E) - C (((2:ℚ)/1)^g.E) = G g.support * Q)
+    (ρ : ℝ) (ζ : ℂ) (hz : IsPrimitiveRoot ζ (2*g.E*g.h))
+    (hr : ((ρ:ℂ)⁻¹)^(2*g.h) = (((2:ℚ)/1:ℚ):ℂ)) :
+    7 ≤ finrank ℚ (model g.E g.h g.D ρ ζ Q).ker := by
+  have hd := (degree21 g hg hq).2
+  obtain ⟨he,hw,hs⟩ := small_key21 g hg hh
+  rw [hh,Nat.mul_one,he] at hz
+  rw [hh,Nat.mul_one] at hr
+  rw [he,hs] at hq
+  rw [hw,he] at hd
+  rw [hh,hw,he]
+  have hQ : BBP.Zero.Unified.Dyadic Q := ⟨by omega,dyadic_factor hq⟩
+  exact BBP.Zero.Unified.first hQ hz (by simpa using hr)
+
+#print axioms dyadic_factor
+#print axioms zero21
+end BBP.Upper.Endpoint
+end
+
+-- ZeroImagesEnd.lean
+/-!
+# The five higher dyadic deductions on the actual sieve models
+
+The same complement Q enters the model and the logarithmic
+calculation. No change-of-basis or fibre-image premise is used.
+-/
+noncomputable section
+namespace BBP.Upper.Endpoint
+open BBP.Prime13 BBP.Prime13.Small.Orbit Module Polynomial Finset
+set_option maxHeartbeats 16000000
+set_option maxRecDepth 65536
+
+lemma high_key (g : Grid) (hg : g ∈ support21)
+    (hh : g.h = 2 ∨ g.h = 3 ∨ g.h = 5) :
+    g.E = 60 ∧ g.D = 24 ∧ g.support = small21 := by
+  have h : support21.all (fun f => decide
+      ((f.h = 2 ∨ f.h = 3 ∨ f.h = 5) →
+      f.E = 60 ∧ f.D = 24 ∧ f.support = small21)) = true := by decide +kernel
+  exact (of_decide_eq_true (List.all_eq_true.mp h g hg)) hh
+
+theorem high_zeros (g : Grid) (hg : g ∈ support21)
+    (hh : g.h = 2 ∨ g.h = 3 ∨ g.h = 5)
+    (Q : ℚ[X]) (hq : X^(2*g.E) - C (((2:ℚ)/1)^g.E) = G g.support * Q)
+    (ρ : ℝ) (ζ : ℂ) (hz : IsPrimitiveRoot ζ (2*g.E*g.h))
+    (hr : ((ρ:ℂ)⁻¹)^(2*g.h) = (((2:ℚ)/1:ℚ):ℂ)) :
+    (if g.h = 5 then 1 else 2) ≤ finrank ℚ (model g.E g.h g.D ρ ζ Q).ker := by
+  have hd := (degree21 g hg hq).2
+  obtain ⟨he,hw,hs⟩ := high_key g hg hh
+  rw [he] at hz
+  rw [he,hs] at hq
+  rw [he,hw] at hd ⊢
+  have hdQ : BBP.Zero.Unified.Dyadic Q := ⟨by omega,dyadic_factor hq⟩
+  have hρ : ((ρ:ℂ)⁻¹)^(2*g.h) = 2 := by simpa using hr
+  rcases hh with e|e|e
+  · rw [e] at hz hρ ⊢
+    exact BBP.Zero.Unified.high hdQ (by decide : 0 < 2) hz hρ BBP.Zero.Images.raw2
+  · rw [e] at hz hρ ⊢
+    exact BBP.Zero.Unified.high hdQ (by decide : 0 < 3) hz hρ BBP.Zero.Images.raw3
+  · rw [e] at hz hρ ⊢
+    exact BBP.Zero.Unified.high hdQ (by decide : 0 < 5) hz hρ BBP.Zero.Images.raw5
+
+#print axioms high_key
+#print axioms high_zeros
+end BBP.Upper.Endpoint
+end
+
+-- @minors Mod21 1 37
+
+-- @minors Extra21 1 11
+
+#eval Lean.versionString
+#check True.intro

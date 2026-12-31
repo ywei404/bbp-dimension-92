@@ -1,0 +1,2 @@
+'BBP.LogGrid.compact_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.LogGrid.zero_of_unlisted' depends on axioms: [propext, Classical.choice, Quot.sound]

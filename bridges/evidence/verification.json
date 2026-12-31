@@ -1,0 +1,85 @@
+{
+  "lean": "Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)",
+  "threads": 4,
+  "baseline_manifest": "626b83b25ede20041c6b8ae28cfd0a7dff4de43080b5cf99df4770c4008553c1",
+  "baseline_sources": 272,
+  "baseline_objects": "reused",
+  "order": [
+    "LocalChain",
+    "GridEstimate",
+    "Frobenius",
+    "LocalTable",
+    "LogIntegrals",
+    "PeriodLinks",
+    "OrbitWitnesses",
+    "CharacterLift",
+    "PaperBridges"
+  ],
+  "modules": {
+    "LocalChain": {
+      "source": "4c33877d9141c0b5fcb68a7c719e4f483cdca46717c21115d73d702101eb5d4b",
+      "log": "90dcfef5437007195be3a594f5d78f69940a4f009a13de06e8a53c397b7c42b8",
+      "checks": 3,
+      "seconds": 8.59,
+      "exit": 0
+    },
+    "GridEstimate": {
+      "source": "5846c6fb8b8cbcb4d25b0b7a1693a7dcabdff1c8089e1c6937432e125883d85d",
+      "log": "6ed9f032fab390cd0943e195bfbc89f1c00425d4da337e2e67575d140f46174e",
+      "checks": 8,
+      "seconds": 8.91,
+      "exit": 0
+    },
+    "Frobenius": {
+      "source": "4000526ad66b544fef55507bbcb6bfd30693617a25155d164aaec9eb17626f12",
+      "log": "9c5f9a2927a1d95af31f786dee6f24c87e64078aa6b6f644c3872b1565d4dc9b",
+      "checks": 6,
+      "seconds": 8.88,
+      "exit": 0
+    },
+    "LocalTable": {
+      "source": "a1fb34818f6935afeb2e8716ffe8d76be1815504e6bb88e4d2ced26674eff1ce",
+      "log": "9e852840963c32ba21b88ef39f2a727a54fd79bd7265999af363e5f71f095126",
+      "checks": 74,
+      "seconds": 31.3,
+      "exit": 0
+    },
+    "LogIntegrals": {
+      "source": "bd157a647e9a6e667fc6daf785355a856a7cb6e093c79db567f1557bd7353183",
+      "log": "b79eaa02af44dbda5f790e6b517160c80495ea3bf6b801299f2c8a3d1c03fc71",
+      "checks": 6,
+      "seconds": 12.0,
+      "exit": 0
+    },
+    "PeriodLinks": {
+      "source": "a2d9f941b605ddb04131953aea38c042c56843a0583f419e97c74c02cb505961",
+      "log": "1a13db2d9637417124f20b31af3a9caca15918046987166b9135125fa6474f28",
+      "checks": 4,
+      "seconds": 9.12,
+      "exit": 0
+    },
+    "OrbitWitnesses": {
+      "source": "034c5c61e93c94b4c0d1412f0b14a8789b7c5ded253d030d436ffa6948b55fcc",
+      "log": "8e8c93cd397442be978caf6826d0a5d4cf7eb48e7472798e1f2900aa71a18b41",
+      "checks": 6,
+      "seconds": 9.64,
+      "exit": 0
+    },
+    "CharacterLift": {
+      "source": "1433c4a054d4f38414d384bac7d7ea0917297cbe1ee9ddcaf4a7dd7d07396aaf",
+      "log": "a26896b72b1a5a5cf80e635e673bc4b8543dafaa241ef4fe17da6e8026475de4",
+      "checks": 4,
+      "seconds": 9.25,
+      "exit": 0
+    },
+    "PaperBridges": {
+      "source": "f4cedfc4be52a09c75289b65af29da7e2c9aa6e645cfdb119a18892b02b5b36d",
+      "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "checks": 0,
+      "seconds": 9.05,
+      "exit": 0
+    }
+  },
+  "reports": 111,
+  "status": "PASS"
+}

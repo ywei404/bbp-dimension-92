@@ -1,0 +1,2 @@
+# Preserve the recorded byte hashes, including Lean source line endings.
+* -text

@@ -1,0 +1,5 @@
+'BBP.Pairs.dilated_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Pairs.mixtures_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Pairs.combination_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Pairs.block_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Pairs.realized_sum' depends on axioms: [propext, Classical.choice, Quot.sound]

@@ -1,0 +1,6 @@
+'BBP.Grid.bbp_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Grid.bellard_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Grid.bbp_diff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Grid.bellard_diff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Grid.bbp_irred' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Grid.bellard_irred' depends on axioms: [propext, Classical.choice, Quot.sound]

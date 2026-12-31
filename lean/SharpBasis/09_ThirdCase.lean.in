@@ -1,0 +1,4008 @@
+-- RankLink.lean
+/-! The order-two list and its 247 numerical certificates. The remaining
+two triples require separate arguments involving valuations. -/
+namespace BBP.Prime13.Rank
+set_option maxHeartbeats 6000000
+set_option maxRecDepth 8192
+
+theorem catalogue_size : catalogue.length = 483 := by decide +kernel
+
+theorem distinct_triples : (catalogue.map Cert.key).Nodup :=
+  (decrease_spec _ 600000000 (by decide +kernel)).1
+
+def ordinary (x : ℕ × ℕ × ℕ) : Bool :=
+  decide (x ≠ (5,1,3) ∧ x ≠ (7,5,3))
+
+def orderTwo := catalogue.filter (fun c => c.E == 2)
+
+theorem orderTwo_size : orderTwo.length = 247 := by decide +kernel
+
+theorem match_orderTwo :
+    FourierTail.OrderTwo.candidates.filter ordinary = orderTwo.map Cert.key := by
+  decide +kernel
+
+theorem covers_orderTwo {u v h : ℕ}
+    (hm : (u,v,h) ∈ FourierTail.OrderTwo.candidates) :
+    (u,v,h) = (5,1,3) ∨ (u,v,h) = (7,5,3) ∨
+    ∃ c ∈ catalogue, c.u = u ∧ c.v = v ∧ c.h = h ∧ c.E = 2 := by
+  by_cases h1 : (u,v,h) = (5,1,3)
+  · exact Or.inl h1
+  by_cases h2 : (u,v,h) = (7,5,3)
+  · exact Or.inr (Or.inl h2)
+  have hx : (u,v,h) ∈ FourierTail.OrderTwo.candidates.filter ordinary :=
+    List.mem_filter.mpr ⟨hm,decide_eq_true ⟨h1,h2⟩⟩
+  rw [match_orderTwo] at hx
+  obtain ⟨c,hc,hkey⟩ := List.mem_map.mp hx
+  obtain ⟨hmem,he⟩ := List.mem_filter.mp hc
+  simp only [Cert.key,Prod.mk.injEq] at hkey
+  exact Or.inr (Or.inr ⟨c,hmem,hkey.1,hkey.2.1,hkey.2.2,eq_of_beq he⟩)
+
+#print axioms catalogue_size
+#print axioms distinct_triples
+#print axioms orderTwo_size
+#print axioms match_orderTwo
+#print axioms covers_orderTwo
+end BBP.Prime13.Rank
+
+-- RankHigher.lean
+/-!
+# From maximal order data to the catalogue
+
+At a fixed ratio we enumerate all subsets of the candidate order/norm
+pairs. Each subset gives a covering period and a product dividing the
+height. The finite check may keep comparable orders. Every actual
+selection is included. Repetitions in the enumeration cause no loss.
+-/
+namespace BBP.Prime13.Rank
+open GenLocal
+set_option maxHeartbeats 22000000
+set_option maxRecDepth 65536
+variable {U V h E : ℕ}
+
+def localPairs (u v : ℕ) : List (ℕ × ℕ) :=
+  (Arith.survivors.filter (fun a => decide (a.1 = u ∧ a.2.1 = v))).map
+    (fun a => a.2.2)
+
+def choices : List (ℕ × ℕ) → List (ℕ × ℕ)
+  | [] => [(2,1)]
+  | (n,t) :: l =>
+    let xs := choices l
+    xs ++ xs.map (fun a => (Nat.lcm n a.1,primPart n t * a.2))
+
+theorem choices_cover (l : List (ℕ × ℕ)) (S : Finset ℕ) (T : ℕ → ℕ)
+    (hn : ∀ n ∈ S, 0 < n) (ha : ∀ n ∈ S, (n,T n) ∈ l) :
+    ∃ e : ℕ, 0 < e ∧ joinOrders S ∣ e ∧
+      (e,∏ n ∈ S, primPart n (T n)) ∈ choices l := by
+  induction l generalizing S with
+  | nil =>
+    have he : S = ∅ := by
+      ext n
+      simp only [Finset.notMem_empty,iff_false]
+      intro h
+      exact List.not_mem_nil (ha n h)
+    subst S
+    exact ⟨2,by decide,by simp [joinOrders],by simp [choices]⟩
+  | cons a l ih =>
+    obtain ⟨n,t⟩ := a
+    rw [choices]
+    by_cases he : n ∈ S ∧ T n = t
+    · have ha' (m) (hm : m ∈ S.erase n) : (m,T m) ∈ l := by
+        obtain ⟨hne,hm⟩ := Finset.mem_erase.mp hm
+        exact (List.mem_cons.mp (ha m hm)).resolve_left (fun e => hne (congrArg Prod.fst e))
+      obtain ⟨e,hpos,hd,hmem⟩ := ih (S.erase n)
+        (fun i hi => hn i (Finset.mem_of_mem_erase hi)) ha'
+      refine ⟨Nat.lcm n e,Nat.lcm_pos (hn n he.1) hpos,?_,?_⟩
+      · apply Finset.lcm_dvd
+        intro m hm
+        by_cases heq : m = n
+        · subst m
+          exact Nat.dvd_lcm_left _ _
+        have hmi : m ∈ insert 2 (S.erase n) := by
+          rcases Finset.mem_insert.mp hm with h2|hS
+          · exact Finset.mem_insert.mpr (Or.inl h2)
+          exact Finset.mem_insert.mpr (Or.inr (Finset.mem_erase.mpr ⟨heq,hS⟩))
+        exact (Finset.dvd_lcm (f:=id) hmi).trans (hd.trans (Nat.dvd_lcm_right _ _))
+      · rw [← Finset.mul_prod_erase S (fun m => primPart m (T m)) he.1,he.2]
+        exact List.mem_append.mpr (Or.inr (List.mem_map.mpr ⟨_,hmem,rfl⟩))
+    have ha' (m) (hm : m ∈ S) : (m,T m) ∈ l := by
+      apply (List.mem_cons.mp (ha m hm)).resolve_left
+      intro eq
+      obtain ⟨rfl,ht⟩ := Prod.mk.inj eq
+      exact he ⟨hm,ht⟩
+    obtain ⟨e,hpos,hd,hmem⟩ := ih S hn ha'
+    exact ⟨e,hpos,hd,List.mem_append.mpr (Or.inl hmem)⟩
+
+def matchGrid (u v h E : ℕ) : Bool :=
+  catalogue.any (fun c => decide (c.u = u ∧ c.v = v ∧ c.h = h ∧ E ∣ c.E))
+
+def checkHeight (u v e h : ℕ) : Bool :=
+  (allB (fun g => decide (¬ (g ∣ 2*e ∧ g.gcd h = 1 ∧ h < FourierTail.C u v*g)))
+      (2*e+1)) || matchGrid u v h e
+
+def checkPair (u v e d : ℕ) : Bool :=
+  if d = 1 then true else
+    allB (fun i => checkHeight u v e (d*(i+1))) (2*e*FourierTail.C u v / d)
+
+def checkRatio (u v : ℕ) : Bool :=
+  (choices (localPairs u v)).all (fun a => checkPair u v a.1 a.2)
+
+theorem ratio_table : Arith.survivors.all
+    (fun a => checkRatio a.1 a.2.1) = true := by decide +kernel
+
+theorem checkPair_sound {e d : ℕ} (he : 0 < e)
+    (hp : 0 < h) (hd : d ∣ h) (h1 : d ≠ 1)
+    (hg : ∃ g : ℕ, 0 < g ∧ g ∣ 2*e ∧ g.Coprime h ∧ h < FourierTail.C U V*g)
+    (hc : checkPair U V e d = true) : matchGrid U V h e = true := by
+  obtain ⟨g,_,hge,hcop,hlt⟩ := hg
+  have hle := Nat.le_of_dvd (by positivity : 0 < 2*e) hge
+  have hH : h ≤ 2*e*FourierTail.C U V := by
+    rw [Nat.mul_comm (2*e)]
+    exact hlt.le.trans (Nat.mul_le_mul_left _ hle)
+  have hdp := Nat.pos_of_dvd_of_pos hd hp
+  obtain ⟨i,hi⟩ := hd
+  cases i with
+  | zero => simp at hi;omega
+  | succ i =>
+    have hdiv : i < 2*e*FourierTail.C U V / d := by
+      apply (Nat.le_div_iff_mul_le hdp).mpr
+      rw [Nat.mul_comm,← hi]
+      exact hH
+    rw [checkPair,ite_eq_right h1] at hc
+    have hh := allB_spec hc i hdiv
+    change checkHeight U V e (d*(i+1)) = true at hh
+    rw [← hi,checkHeight,Bool.or_eq_true] at hh
+    rcases hh with hh|hh
+    · have hn := of_decide_eq_true (allB_spec hh g (by omega))
+      exact (hn ⟨hge,hcop.gcd_eq_one,hlt⟩).elim
+    exact hh
+
+theorem covers_higher {S : Finset ℕ} {T : ℕ → ℕ}
+    (hne : S.Nonempty) (he : E = joinOrders S)
+    (ht : ∀ n ∈ S, PeakTest U V n (T n))
+    (ha : ∀ n ∈ S, (U,V,n,T n) ∈ Arith.survivors)
+    (hd : (∏ n ∈ S, primPart n (T n)) ∣ h) (hp : 0 < h)
+    (hg : ∃ g : ℕ, 0 < g ∧ g ∣ 2*E ∧ g.Coprime h ∧ h < FourierTail.C U V*g) :
+    ∃ c ∈ catalogue, c.u = U ∧ c.v = V ∧ c.h = h ∧ E ∣ c.E := by
+  obtain ⟨n,hN⟩ := hne
+  have ha' (i) (hi : i ∈ S) : (i,T i) ∈ localPairs U V :=
+    List.mem_map.mpr ⟨(U,V,i,T i),List.mem_filter.mpr ⟨ha i hi,decide_eq_true ⟨rfl,rfl⟩⟩,rfl⟩
+  obtain ⟨e,hpos,hE,hm⟩ := choices_cover (localPairs U V) S T
+    (fun i hi => lt_of_lt_of_le (by decide : 0 < 3) (ht i hi).order) ha'
+  rw [← he] at hE
+  have h1 : (∏ n ∈ S, primPart n (T n)) ≠ 1 := by
+    have hw := Nat.le_of_dvd (Nat.pos_of_dvd_of_pos hd hp)
+      (Finset.dvd_prod_of_mem (fun j => primPart j (T j)) hN)
+    have := (ht n hN).large
+    have := (ht n hN).order
+    omega
+  obtain ⟨g,hg',hgE,hcop,hlt⟩ := hg
+  have hRatio : checkRatio U V = true := List.all_eq_true.mp ratio_table _ (ha n hN)
+  unfold checkRatio at hRatio
+  have hx := checkPair_sound hpos hp hd h1
+    ⟨g,hg',hgE.trans (Nat.mul_dvd_mul_left 2 hE),hcop,hlt⟩
+    (List.all_eq_true.mp hRatio _ hm)
+  rw [matchGrid,List.any_eq_true] at hx
+  obtain ⟨c,hc,hgood⟩ := hx
+  obtain ⟨hu,hv,hh,hE'⟩ := of_decide_eq_true hgood
+  exact ⟨c,hc,hu,hv,hh,hE.trans hE'⟩
+
+#print axioms choices_cover
+#print axioms ratio_table
+#print axioms covers_higher
+end BBP.Prime13.Rank
+
+-- CaseThreeColumns.lean
+/-! # Strict separation of opposite logarithmic columns
+
+For positive offsets within a half-period the paired column strictly
+decreases. We compare the difference over an interval with the
+difference over its translate, before summing the terms.
+-/
+noncomputable section
+namespace BBP.Prime13.Three
+open BBP.Coordinates BBP.Transform RealSupport
+set_option maxHeartbeats 2400000
+set_option maxRecDepth 8192
+
+variable {N k j : ℕ} {z : ℂ} {ρ : ℝ}
+
+def atom (ρ : ℝ) (j : ℕ) : ℝ := ρ^j / (j:ℝ)
+def col (N : ℕ) (ρ : ℝ) (k : ℕ) :=
+  ∑' i : ℕ, N * atom ρ (N*i+k)
+def pair (N : ℕ) (ρ : ℝ) (k : ℕ) := col N ρ k + col N ρ (N-k)
+
+theorem atom_gap (hρ : 0 < ρ) (hone : ρ < 1)
+    {m n d : ℕ} (hm : 0 < m) (hmn : m < n) (hd : 0 < d) :
+    atom ρ n - atom ρ (n+d) < atom ρ m - atom ρ (m+d) := by
+  have hn := hm.trans hmn
+  have ht : 0 < ρ^d := by positivity
+  have ht' : ρ^d < 1 := pow_lt_one₀ hρ.le hone hd.ne'
+  have hm' : (0:ℝ) < m := by positivity
+  have hmn' : (m:ℝ) < n := by exact_mod_cast hmn
+  have aux (u : ℕ) (hu : 0 < u) :
+      atom ρ u - atom ρ (u+d) =
+        ρ^u * ((1-ρ^d)/(u:ℝ) + (ρ^d * d)/((u:ℝ)*(u+d))) := by
+    rw [atom,atom,pow_add,Nat.cast_add]
+    field_simp
+    ring
+  rw [aux n hn,aux m hm]
+  have h1 : (1-ρ^d)/(n:ℝ) < (1-ρ^d)/(m:ℝ) :=
+    div_lt_div_of_pos_left (by linarith) hm' hmn'
+  have h2 : ρ^d*d/((n:ℝ)*(n+d)) < ρ^d*d/((m:ℝ)*(m+d)) :=
+    div_lt_div_of_pos_left (by positivity) (by positivity)
+      ((mul_lt_mul_of_pos_right hmn' (by positivity : 0 < (m:ℝ)+d)).trans
+        (mul_lt_mul_of_pos_left (show (m:ℝ)+d < (n:ℝ)+d by linarith) (by positivity)))
+  exact lt_of_le_of_lt (mul_le_mul_of_nonneg_right
+    (pow_le_pow_of_le_one hρ.le hone.le hmn.le) (by have := sub_pos.mpr ht'; positivity))
+    (mul_lt_mul_of_pos_left (add_lt_add h1 h2) (by positivity))
+
+theorem col_sum (hn : 0 < N) (hz : IsPrimitiveRoot z N)
+    (hρ : 0 < ρ) (h₁ : ρ < 1) (hk : 1 ≤ k) (hkn : k ≤ N) :
+    Summable (fun i : ℕ => N * atom ρ (N*i+k)) ∧
+    0 < col N ρ k ∧ logColumn N z (z^k) ρ = col N ρ k := by
+  have hzn : ‖z‖ = 1 := by
+    apply (pow_eq_one_iff_of_nonneg (norm_nonneg z) hn.ne').mp
+    rw [← norm_pow,hz.pow_eq_one,norm_one]
+  have h := (BBP.Analytic.column hn hz
+    (fun j => show ‖(ρ:ℂ)*z^j‖ < 1 by
+      simpa [norm_mul,norm_pow,hzn,Real.norm_eq_abs,abs_of_pos hρ] using h₁)
+    (by exact_mod_cast hρ.ne') hk hkn).mul_left ((N:ℂ)*(ρ:ℂ)^k)
+  rw [← mul_assoc,mul_one_div,div_self (by positivity : (N:ℂ)*(ρ:ℂ)^k ≠ 0),one_mul] at h
+  let f (i : ℕ) : ℝ := N * atom ρ (N*i+k)
+  have h' : HasSum (fun i => (f i:ℂ)) (logColumn N z (z^k) ρ) := by
+    refine h.congr_fun ?_
+    intro i
+    simp only [f,atom,Complex.ofReal_mul,Complex.ofReal_div,Complex.ofReal_pow,
+      Complex.ofReal_natCast,pow_add,pow_mul]
+    push_cast
+    ring
+  have hf : ∀ i, 0 < f i := fun i => by unfold f atom; positivity
+  have hf' : Summable f := by
+    simpa [Function.comp_def] using (h'.map Complex.reCLM Complex.reCLM.continuous).summable
+  have hpos := hf'.sum_le_tsum {0} (fun i _ => (hf i).le)
+  rw [Finset.sum_singleton] at hpos
+  exact ⟨hf',(hf 0).trans_le hpos,h'.unique (Complex.hasSum_ofReal.mpr hf'.hasSum)⟩
+
+theorem pair_strict (hn : 0 < N) (hz : IsPrimitiveRoot z N)
+    (hρ : 0 < ρ) (h₁ : ρ < 1) (hj : 1 ≤ j) (hjk : j < k) (hk : 2*k < N) :
+    0 < pair N ρ k ∧ pair N ρ k < pair N ρ j := by
+  have hs (u : ℕ) (hu : 1 ≤ u) (hun : u < N) :=
+    col_sum hn hz hρ h₁ hu hun.le
+  have hp (u : ℕ) (hu : 1 ≤ u) (hun : u < N) :
+      HasSum (fun i : ℕ => (N:ℝ)*atom ρ (N*i+u) + N*atom ρ (N*i+(N-u))) (pair N ρ u) :=
+    (hs u hu hun).1.hasSum.add (hs (N-u) (by omega) (by omega)).1.hasSum
+  refine ⟨add_pos (hs k (by omega) (by omega)).2.1
+    (hs (N-k) (by omega) (by omega)).2.1,?_⟩
+  have g (i : ℕ) :
+      (N:ℝ)*atom ρ (N*i+k) + N*atom ρ (N*i+(N-k)) <
+        N*atom ρ (N*i+j) + N*atom ρ (N*i+(N-j)) := by
+    have h := atom_gap hρ h₁ (m := N*i+j) (n := N*i+(N-k)) (d := k-j)
+      (by omega) (by omega) (by omega)
+    rw [show N*i+(N-k)+(k-j) = N*i+(N-j) by omega,
+      show N*i+j+(k-j) = N*i+k by omega] at h
+    linarith [mul_lt_mul_of_pos_left h (show (0:ℝ) < N by positivity)]
+  have hsum := hp k (by omega) (by omega)
+  have hsum' := hp j hj (by omega)
+  rw [← hsum.tsum_eq,← hsum'.tsum_eq]
+  exact hsum.summable.tsum_lt_tsum (fun i => (g i).le) (g 0) hsum'.summable
+
+#print axioms atom_gap
+#print axioms col_sum
+#print axioms pair_strict
+end BBP.Prime13.Three
+end
+
+-- CaseThreeAut.lean
+/-! # Independent sign changes on the circle of order twelve -/
+noncomputable section
+namespace BBP.Prime13.Three
+open scoped ComplexConjugate
+set_option maxHeartbeats 2400000
+set_option maxRecDepth 8192
+
+theorem nonsq {q : ℚ} (j : ℕ) (hl : j^2 < q.num.natAbs)
+    (hu : q.num.natAbs < (j+1)^2) : ¬∃ x : ℚ, x^2 = q := by
+  rintro ⟨x,rfl⟩
+  rw [Rat.num_pow,Int.natAbs_pow] at hl hu
+  rcases le_or_gt x.num.natAbs j with h|h
+  · exact hl.not_ge (Nat.pow_le_pow_left h _)
+  exact hu.not_ge (Nat.pow_le_pow_left h _)
+
+private theorem move_square {s : ℂ} {u : ℚ} (he : s^2 = u) (σ : RadAut) :
+    σ s = s ∨ σ s = -s := by
+  apply sq_eq_sq_iff_eq_or_eq_neg.mp
+  rw [← _root_.map_pow,he,map_ratCast]
+
+private theorem flip_square {s : ℂ} {u : ℚ} (he : s^2 = u)
+    (hnq : ¬∃ x : ℚ, x^2 = u) : ∃ σ : RadAut, σ s = -s := by
+  by_contra! h
+  obtain ⟨x,hx⟩ := rational_descent (rad_alg (by decide : 0 < 2) he).isIntegral
+    (fun σ => (move_square he σ).resolve_right (h σ))
+  exact hnq ⟨x,by rw [← hx] at he;exact_mod_cast he⟩
+
+private theorem opposite_action {s d : ℂ} {u v : ℚ} (hs : s^2 = u) (hd : d^2 = v)
+    (h1 : ¬∃ x : ℚ, x^2 = u) (h2 : ¬∃ x : ℚ, x^2 = u*v) :
+    ∃ σ : RadAut, σ s = -s ∧ σ d = d := by
+  obtain ⟨σ,hσ⟩ := flip_square hs h1
+  rcases move_square hd σ with h|h
+  · exact ⟨σ,hσ,h⟩
+  obtain ⟨τ,hτ⟩ := flip_square (show (s*d)^2 = ((u*v:ℚ):ℂ) by
+    rw [mul_pow,hs,hd,Rat.cast_mul]) h2
+  rw [_root_.map_mul] at hτ
+  have h0 : s*d ≠ 0 := by
+    intro e
+    apply h2
+    refine ⟨0,?_⟩
+    have h' : ((u*v:ℚ):ℂ) = 0 := by rw [Rat.cast_mul,← hs,← hd,← mul_pow,e];norm_num
+    rw [zero_pow (by decide : 2 ≠ 0)]
+    exact_mod_cast h'.symm
+  have contra (eq : s*d = -(s*d)) : False := h0 (by linear_combination eq/2)
+  rcases move_square hs τ with a|a <;> rcases move_square hd τ with b|b
+  · exact (contra (by rwa [a,b] at hτ)).elim
+  · refine ⟨τ.trans σ,?_,?_⟩
+    · change σ (τ s) = _
+      rw [a,hσ]
+    change σ (τ d) = _
+    rw [b,_root_.map_neg,h,neg_neg]
+  · exact ⟨τ,a,b⟩
+  · exact (contra (by rwa [a,b,neg_mul_neg] at hτ)).elim
+
+theorem trace_sq {z : ℂ} (hz : IsPrimitiveRoot z 12) :
+    (z+z⁻¹)^2 = ((3:ℚ):ℂ) := by
+  have h0 := hz.ne_zero (by decide)
+  have h6 : z^6 = -1 := by
+    have he : (z^6)^2 = (1:ℂ)^2 := by rw [← pow_mul,hz.pow_eq_one,one_pow]
+    exact (sq_eq_sq_iff_eq_or_eq_neg.mp he).resolve_left
+      (fun h => (by decide : ¬ 12 ∣ 6) (hz.dvd_of_pow_eq_one _ h))
+  have h2 : z^2+1 ≠ 0 := by
+    intro e
+    have he : z^2 = -1 := eq_neg_of_add_eq_zero_left e
+    exact (by decide : ¬ 12 ∣ 4) (hz.dvd_of_pow_eq_one 4
+      (by rw [show 4 = 2*2 by decide,pow_mul,he];norm_num))
+  have h4 : z^4-z^2+1 = 0 := by
+    apply (mul_eq_zero.mp (show (z^2+1)*(z^4-z^2+1) = 0 by
+      linear_combination h6)).resolve_left h2
+  push_cast
+  field_simp
+  linear_combination h4
+
+theorem inv_conj {z : ℂ} (hz : IsPrimitiveRoot z 12) : conj z = z⁻¹ := by
+  have h : ‖z‖ = 1 := by
+    apply (pow_eq_one_iff_of_nonneg (norm_nonneg z) (by decide : (12:ℕ) ≠ 0)).mp
+    rw [← norm_pow,hz.pow_eq_one,norm_one]
+  exact (Complex.inv_eq_conj h).symm
+
+private theorem promote {z s y : ℂ} (hz : IsPrimitiveRoot z 12) (hs : conj s = s)
+    (hy : y ≠ 0) (σ : RadAut) (hσ : σ (z+z⁻¹) = y+y⁻¹) :
+    ∃ τ : RadAut, τ s = σ s ∧ τ z = y := by
+  have h0 := hz.ne_zero (by decide)
+  have h1 : σ z ≠ 0 := fun e => h0 (σ.injective (e.trans (_root_.map_zero σ).symm))
+  rw [_root_.map_add,map_inv₀] at hσ
+  have h2 : (σ z - y)*(σ z*y - 1) = 0 := by
+    field_simp at hσ
+    linear_combination hσ
+  rcases mul_eq_zero.mp h2 with h|h
+  · exact ⟨σ,rfl,sub_eq_zero.mp h⟩
+  let τ : RadAut := Complex.conjAe.restrictScalars ℚ
+  refine ⟨τ.trans σ,?_,?_⟩
+  · change σ (conj s) = _
+    rw [hs]
+  change σ (conj z) = _
+  rw [inv_conj hz,map_inv₀]
+  apply mul_left_cancel₀ h1
+  rw [mul_inv_cancel₀ h1,sub_eq_zero.mp h]
+
+theorem symmetries {s z : ℂ} {u : ℚ} (hz : IsPrimitiveRoot z 12)
+    (hr : conj s = s) (hs : s^2 = u)
+    (h1 : ¬∃ x : ℚ, x^2 = u) (h2 : ¬∃ x : ℚ, x^2 = u*3) :
+    (∃ σ : RadAut, σ s = -s ∧ σ z = z) ∧
+      (∃ σ : RadAut, σ s = s ∧ σ z = -z) := by
+  have h0 := hz.ne_zero (by decide)
+  have hd := trace_sq hz
+  constructor
+  · obtain ⟨σ,hσ,e⟩ := opposite_action hs hd h1 h2
+    obtain ⟨τ,hτ,t⟩ := promote hz hr h0 σ e
+    exact ⟨τ,hτ.trans hσ,t⟩
+  · obtain ⟨σ,hσ,e⟩ := opposite_action hd hs
+      (nonsq 1 (by decide) (by decide)) (by rw [mul_comm]; exact h2)
+    obtain ⟨τ,hτ,t⟩ := promote hz hr (neg_ne_zero.mpr h0) σ
+      (by rw [hσ,inv_neg];ring)
+    exact ⟨τ,hτ.trans e,t⟩
+
+#print axioms nonsq
+#print axioms trace_sq
+#print axioms symmetries
+end BBP.Prime13.Three
+end
+
+-- CaseThreeRows.lean
+/-! # Exact transport at period twelve -/
+noncomputable section
+namespace BBP.Prime13.Three
+open BBP.Coordinates BBP.Transform RealSupport RealColumns
+open scoped ComplexConjugate
+set_option maxHeartbeats 3600000
+set_option maxRecDepth 8192
+
+def Row (z : ℂ) (ρ : ℝ) (r : ℕ) (a b c d : ℝ) (L : ℂ) : Prop :=
+  ∀ σ : RadAut,
+    σ a*logColumn 12 z ((σ z)^r) ρ + σ b*logColumn 12 z ((σ z)^(r+3)) ρ +
+    σ c*logColumn 12 z ((σ z)^(r+6)) ρ + σ d*logColumn 12 z ((σ z)^(r+9)) ρ =
+      -(σ L * (Real.pi * Complex.I))
+
+theorem transport {N r : ℕ} {D : ℚ} {a b c d : ℝ} {A : ℕ → ℚ} {z : ℂ} {ρ w : ℝ}
+    (hn : 0 < N) (hdv : 12 ∣ N)
+    (hD : 1 < |D|) (ht : (ρ:ℂ)^N = (D:ℂ)⁻¹) (hz : IsPrimitiveRoot z 12)
+    (hρ : 0 < ρ)
+    (hw : IsAlgebraic ℚ w) (hs : HasSum (term 1 D N A) (w * Real.pi))
+    (active : ∀ α : ℂ, α^N = (D:ℂ)⁻¹ → rawWeight N A α ≠ 0 →
+      α^(12) = (ρ:ℂ)^(12))
+    (columns : ∀ i : ℕ, (ρ:ℂ)^r * rawWeight N A (ρ*z^i) =
+      (a:ℂ) * ((z^r)^i)⁻¹ + (b:ℂ) * ((z^(r+3))^i)⁻¹ +
+      (c:ℂ) * ((z^(r+6))^i)⁻¹ + (d:ℂ) * ((z^(r+9))^i)⁻¹) :
+    Row z ρ r a b c d ((ρ:ℂ)^r * ((w:ℂ)/Complex.I)) := by
+  intro σ
+  classical
+  let Z := Complex.exp (2*Real.pi*Complex.I/N)
+  have hZ : IsPrimitiveRoot Z N := Complex.isPrimitiveRoot_exp _ hn.ne'
+  have hρ0 : (ρ:ℂ) ≠ 0 := by exact_mod_cast hρ.ne'
+  have hw' : IsAlgebraic ℚ (w:ℂ) := hw.algHom (IsScalarTower.toAlgHom ℚ ℝ ℂ)
+  have hi : IsAlgebraic ℚ Complex.I :=
+    rad_alg (b := -1) (by decide : 0 < 2) (by simp [Complex.I_sq])
+  rw [← Complex.hasSum_ofReal] at hs
+  have eq := (raw_hasSum hn hD hZ ht A).unique hs
+  rw [Complex.ofReal_mul,show (w:ℂ)*Real.pi = ((w:ℂ)/Complex.I)*(Real.pi*Complex.I) by
+    field_simp [Complex.I_ne_zero]] at eq
+  let F : ℂ →ₗ[ℚ] ℂ :=
+    { toFun := fun x => σ ((ρ:ℂ)^r*x)
+      map_add' := by intros; simp [mul_add]
+      map_smul' := by intro c x; simp [Algebra.smul_def,mul_left_comm] }
+  have hwI : IsAlgebraic ℚ ((w:ℂ)/Complex.I) := by
+    rw [div_eq_mul_inv]
+    exact hw'.mul hi.inv
+  have he := filter_transport baker_verified hn hD hZ ht hwI eq F
+  let f := fun x : ℂ => F (rawWeight N A x) * Complex.log (1-x)
+  have hd : 0 < 12 := by decide
+  have sub : circle (12) ρ z ⊆ circle N ρ Z := by
+    intro x hx
+    obtain ⟨m,hm⟩ := hdv
+    apply (circle_mem hn hρ0 hZ x).mpr
+    rw [hm,pow_mul x (12),pow_mul (ρ:ℂ) (12),(circle_mem hd hρ0 hz x).mp hx]
+  have key : ∑ i : Fin (12), f (ρ*z^i.val) =
+      σ ((ρ:ℂ)^r * ((w:ℂ)/Complex.I)) * (Real.pi * Complex.I) := by
+    rw [← circle_sum hρ0 hz f,Finset.sum_subset sub,circle_sum hρ0 hZ]
+    · exact he
+    · intro x hx h
+      have hx' := (circle_mem hn hρ0 hZ x).mp hx
+      have hz' : rawWeight N A x = 0 := by
+        by_contra hne
+        exact h ((circle_mem hd hρ0 hz x).mpr (active x (hx'.trans ht) hne))
+      simp [f,hz']
+  rw [← key,logColumn,logColumn,logColumn,logColumn,
+    ← Fin.sum_univ_eq_sum_range,← Fin.sum_univ_eq_sum_range,
+    ← Fin.sum_univ_eq_sum_range,← Fin.sum_univ_eq_sum_range,
+    Finset.mul_sum,Finset.mul_sum,Finset.mul_sum,Finset.mul_sum,
+    ← Finset.sum_add_distrib,← Finset.sum_add_distrib,← Finset.sum_add_distrib,
+    ← Finset.sum_neg_distrib]
+  refine Finset.sum_congr rfl ?_
+  intro i _
+  change _ = -(σ ((ρ:ℂ)^r * rawWeight N A (ρ*z^i.val)) * Complex.log (1-ρ*z^i.val))
+  rw [columns]
+  simp only [_root_.map_add,_root_.map_mul,map_inv₀,_root_.map_pow]
+  ring
+
+variable {z : ℂ} {ρ : ℝ}
+
+def folded (ρ : ℝ) (i : ℕ) := pair 12 ρ (min (i%12) (12-(i%12)))
+
+theorem folded_eq (hz : IsPrimitiveRoot z 12) (hρ : 0 < ρ) (ho : ρ < 1)
+    {t k : ℕ} (hk : 0 < t*k%12) :
+    logColumn 12 z ((z^t)^k) ρ + logColumn 12 z (((z^t)⁻¹)^k) ρ =
+      (folded ρ (t*k) : ℂ) := by
+  let e := t*k%12
+  have he : 0 < e := hk
+  have he' : e < 12 := Nat.mod_lt _ (by decide)
+  have p : (z^t)^k = z^e := by
+    rw [← pow_mul]
+    calc
+      z^(t*k) = z^(e+12*(t*k/12)) := by rw [show e+12*(t*k/12) = t*k from Nat.mod_add_div _ _]
+      _ = z^e := by rw [pow_add,pow_mul,hz.pow_eq_one,one_pow,mul_one]
+  have q : (z^t)⁻¹^k = z^(12-e) := by
+    rw [inv_pow,p]
+    apply mul_left_cancel₀ (pow_ne_zero e (hz.ne_zero (by decide)))
+    rw [mul_inv_cancel₀ (pow_ne_zero e (hz.ne_zero (by decide))),← pow_add,
+      Nat.add_sub_of_le he'.le,hz.pow_eq_one]
+  rw [q,p,(col_sum (by decide) hz hρ ho he he'.le).2.2,
+    (col_sum (by decide) hz hρ ho (show 1 ≤ 12-e by omega) (by omega)).2.2]
+  change _ = (pair 12 ρ (min e (12-e)):ℂ)
+  rw [← Complex.ofReal_add]
+  apply congrArg Complex.ofReal
+  by_cases h : e ≤ 12-e
+  · rw [min_eq_left h,pair]
+  rw [min_eq_right (by omega : 12-e ≤ e),pair,show 12-(12-e) = e by omega,add_comm]
+
+theorem folded_row {a b c d b' d' : ℝ} {w : ℂ} {r t : ℕ}
+    (hz : IsPrimitiveRoot z 12) (hρ : 0 < ρ) (ho : ρ < 1)
+    (hr : r = 1 ∨ r = 2) (ht : t = 1 ∨ t = 7)
+    (hw : conj w = -w) (rel : Row z ρ r a b c d w)
+    (σ : RadAut) (hs : σ z = z^t) (ha : σ (a:ℂ) = a) (hb : σ (b:ℂ) = b')
+    (hc : σ (c:ℂ) = c) (hd : σ (d:ℂ) = d') :
+    a * folded ρ (t*r) + b' * folded ρ (t*(r+3)) +
+    c * folded ρ (t*(r+6)) + d' * folded ρ (t*(r+9)) = 0 := by
+  let τ : RadAut := Complex.conjAe.restrictScalars ℚ
+  have e := rel σ
+  have e' := rel (τ.trans σ)
+  have t0 (u : ℂ) : (τ.trans σ) u = σ (conj u) := rfl
+  simp only [t0,Complex.conj_ofReal,hw,_root_.map_neg,inv_conj hz,map_inv₀,
+    hs,ha,hb,hc,hd] at e e'
+  have p : 0 < t*r%12 ∧ 0 < t*(r+3)%12 ∧ 0 < t*(r+6)%12 ∧ 0 < t*(r+9)%12 := by
+    rcases hr with rfl|rfl <;> rcases ht with rfl|rfl <;> decide
+  apply Complex.ofReal_injective
+  rw [Complex.ofReal_zero]
+  push_cast
+  rw [← folded_eq hz hρ ho p.1,← folded_eq hz hρ ho p.2.1,
+    ← folded_eq hz hρ ho p.2.2.1,← folded_eq hz hρ ho p.2.2.2]
+  linear_combination e + e'
+
+#print axioms transport
+#print axioms folded_eq
+#print axioms folded_row
+end BBP.Prime13.Three
+end
+
+-- CaseThreeElim.lean
+/-! # Eliminating the four amplitudes -/
+noncomputable section
+namespace BBP.Prime13.Three
+open scoped ComplexConjugate
+set_option maxHeartbeats 3600000
+set_option maxRecDepth 8192
+
+private theorem swap_pair {a b x y : ℝ} (hy : 0 < y) (hlt : y < x)
+    (h : a*x+b*y = 0) (k : a*y+b*x = 0) : a = 0 ∧ b = 0 := by
+  have h₁ := mul_eq_zero.mp (show (a+b)*(x+y) = 0 by linarith)
+  have h₂ := mul_eq_zero.mp (show (a-b)*(x-y) = 0 by linarith)
+  have ha := h₁.resolve_right (by linarith)
+  have hb := h₂.resolve_right (by linarith)
+  constructor <;> linarith
+
+private theorem even_pair {b d u v l k : ℝ} (hu : 0 < u) (hlt : u < v)
+    (hl : 0 < l) (hk : 0 < k) (hr : b*u + d*v = 0)
+    (he : l*(b+d) + k*(b-d) = 0) : b = 0 ∧ d = 0 := by
+  have hp : 0 < l*(v-u) + k*(u+v) := by
+    have hv := hu.trans hlt
+    have ht := sub_pos.mpr hlt
+    positivity
+  have h : b * (l*(v-u) + k*(u+v)) = 0 := by
+    linear_combination v * he - (l-k)*hr
+  have h0 := (mul_eq_zero.mp h).resolve_right hp.ne'
+  rw [h0,zero_mul,zero_add] at hr
+  exact ⟨h0,(mul_eq_zero.mp hr).resolve_right (hu.trans hlt).ne'⟩
+
+private theorem seven {z : ℂ} (hz : IsPrimitiveRoot z 12) : -z = z^7 := by
+  have h6 : z^6 = -1 := by
+    have he : (z^6)^2 = (1:ℂ)^2 := by rw [← pow_mul,hz.pow_eq_one,one_pow]
+    exact (sq_eq_sq_iff_eq_or_eq_neg.mp he).resolve_left
+      (fun h => (by decide : ¬ 12 ∣ 6) (hz.dvd_of_pow_eq_one _ h))
+  rw [pow_succ z 6,h6,neg_one_mul]
+
+theorem amplitudes {z : ℂ} {ρ : ℝ} {r : ℕ} {a b c d l k s : ℝ} {u : ℚ} {w : ℂ}
+    (hz : IsPrimitiveRoot z 12) (hρ : 0 < ρ) (ho : ρ < 1) (hr : r = 1 ∨ r = 2)
+    (hw : conj w = -w) (rel : Row z ρ r a b c d w)
+    (hs : (s:ℂ)^2 = u) (h1 : ¬∃ x : ℚ, x^2 = u) (h2 : ¬∃ x : ℚ, x^2 = u*3)
+    (fixed : ∀ σ : RadAut, σ (a:ℂ) = a ∧ σ (c:ℂ) = c)
+    (signed : ∀ σ : RadAut, ∀ e : ℝ, σ (s:ℂ) = e*s →
+      σ (b:ℂ) = ↑(e*b) ∧ σ (d:ℂ) = ↑(e*d))
+    (hl : 0 < l) (hk : 0 < k)
+    (he : (r = 1 → a = 0 → c = 0 → l*(b+d) + k*(b-d) = 0) ∧
+      (r = 2 → b = 0 → d = 0 → l*(a+c) - k*(a-c) = 0)) :
+    a = 0 ∧ b = 0 ∧ c = 0 ∧ d = 0 := by
+  obtain ⟨⟨σ,hσ,eσ⟩,⟨τ,hτ,eτ⟩⟩ := symmetries hz (by simp) hs h1 h2
+  obtain ⟨ha,hc⟩ := fixed σ
+  obtain ⟨ha',hc'⟩ := fixed τ
+  obtain ⟨hb,hd⟩ := signed σ (-1) (by simpa using hσ)
+  obtain ⟨hb',hd'⟩ := signed τ 1 (by simpa using hτ)
+  rw [neg_one_mul] at hb hd
+  rw [one_mul] at hb' hd'
+  have f := folded_row hz hρ ho hr (Or.inl rfl) hw rel (AlgEquiv.refl)
+    (by simp) (b' := b) (d' := d) rfl rfl rfl rfl
+  have g := folded_row hz hρ ho hr (Or.inl rfl) hw rel σ (by rw [eσ,pow_one]) ha hb hc hd
+  have j := folded_row hz hρ ho hr (Or.inr rfl) hw rel τ (eτ.trans (seven hz)) ha' hb' hc' hd'
+  have hx := pair_strict (by decide) hz hρ ho (by decide : 1 ≤ 1)
+    (by decide : 1 < 5) (by decide)
+  have hv := pair_strict (by decide) hz hρ ho (by decide : 1 ≤ 2)
+    (by decide : 2 < 4) (by decide)
+  let X := pair 12 ρ 1
+  let Y := pair 12 ρ 5
+  let U := pair 12 ρ 4
+  let V := pair 12 ρ 2
+  rcases hr with rfl|rfl
+  · change a*X+b*U+c*Y+d*V = 0 at f
+    change a*X+(-b)*U+c*Y+(-d)*V = 0 at g
+    change a*Y+b*U+c*X+d*V = 0 at j
+    obtain ⟨ha0,hc0⟩ := swap_pair (a := a) (b := c) (x := X) (y := Y)
+      hx.1 hx.2 (by linarith only [f,g]) (by linarith only [f,g,j])
+    obtain ⟨hb0,hd0⟩ := even_pair (u := U) (v := V) hv.1 hv.2 hl hk
+      (by linarith only [f,g]) (he.1 rfl ha0 hc0)
+    exact ⟨ha0,hb0,hc0,hd0⟩
+  · change a*V+b*Y+c*U+d*X = 0 at f
+    change a*V+(-b)*Y+c*U+(-d)*X = 0 at g
+    change a*V+b*X+c*U+d*Y = 0 at j
+    obtain ⟨hb0,hd0⟩ := swap_pair (a := b) (b := d) (x := X) (y := Y)
+      hx.1 hx.2 (by linarith only [f,g,j]) (by linarith only [f,g])
+    obtain ⟨hc0,ha0⟩ := even_pair (b := c) (d := a) (u := U) (v := V) hv.1 hv.2 hl hk
+      (by linarith only [f,g]) (by linarith only [he.2 rfl hb0 hd0])
+    exact ⟨ha0,hb0,hc0,hd0⟩
+
+#print axioms amplitudes
+end BBP.Prime13.Three
+end
+
+-- CaseThreePlace.lean
+/-! Dyadic relation on the even offsets. Odd lifts in a fourth-root
+fibre give two positive total valuations. Their exact values are
+unnecessary for comparing the two surviving amplitudes. -/
+noncomputable section
+namespace BBP.Prime13.Three
+open BBP.Coordinates BBP.Transform RealSupport RealColumns OddPlace
+set_option maxHeartbeats 3600000
+set_option maxRecDepth 8192
+
+theorem rational_positive {U V : ℕ} (hv : 0 < V) (hu : V < U)
+    (hoU : ¬ 2 ∣ U) (hoV : ¬ 2 ∣ V)
+    (v : LocalValue) (hn : ∀ k : ℕ, k ≠ 0 → v.v k = (k.factorization 2 : ℝ)) :
+    v.v 2 = 1 ∧ v.v ((V:ℂ)/U) = 0 ∧
+    1 ≠ (V:ℂ)/U ∧ 1 ≠ -((V:ℂ)/U) ∧
+    0 < v.v (1-(V:ℂ)/U) ∧ 0 < v.v (1+((V:ℂ)/U)) := by
+  have hu0 := hv.trans hu
+  have hU : (U:ℂ) ≠ 0 := by positivity
+  have vU : v.v (U:ℂ) = 0 := by
+    rw [hn _ hu0.ne',Nat.factorization_eq_zero_of_not_dvd hoU,Nat.cast_zero]
+  have vV : v.v (V:ℂ) = 0 := by
+    rw [hn _ hv.ne',Nat.factorization_eq_zero_of_not_dvd hoV,Nat.cast_zero]
+  have v2 : v.v 2 = 1 := by simpa [Nat.prime_two.factorization] using hn 2 (by decide)
+  have a : 1 ≠ (V:ℂ)/U := by
+    intro e
+    have h : V = U := by exact_mod_cast (div_eq_one_iff_eq hU).mp e.symm
+    omega
+  have b : 1 ≠ -((V:ℂ)/U) := by
+    intro e
+    have eq : (U:ℂ)+V = 0 := by
+      have h := congrArg (fun t : ℂ => t*(U:ℂ)) e
+      change 1*(U:ℂ) = -((V:ℂ)/U)*U at h
+      rw [one_mul,neg_mul,div_mul_cancel₀ _ hU] at h
+      exact eq_neg_iff_add_eq_zero.mp h
+    have h : U+V = 0 := by exact_mod_cast eq
+    omega
+  refine ⟨v2,?_,a,b,?_,?_⟩
+  · rw [div_eq_mul_inv,v.mul _ _ (by positivity) (inv_ne_zero hU),v.inv hU,vU,vV]
+    norm_num
+  · have h : (1-(V:ℂ)/U)*U = ((U-V:ℕ):ℂ) := by
+      rw [sub_mul,one_mul,div_mul_cancel₀ _ hU,Nat.cast_sub hu.le]
+    have h' := congrArg v.v h
+    rw [v.mul _ _ (sub_ne_zero.mpr a) hU,vU,add_zero,hn _ (by omega)] at h'
+    rw [h']
+    have hp : 1 ≤ (U-V).factorization 2 :=
+      (Nat.prime_two.pow_dvd_iff_le_factorization (by omega : U-V ≠ 0)).mp
+        (by rw [pow_one]; omega)
+    exact_mod_cast (show 0 < (U-V).factorization 2 by omega)
+  · have h : (1+(V:ℂ)/U)*U = ((U+V:ℕ):ℂ) := by
+      rw [add_mul,one_mul,div_mul_cancel₀ _ hU,Nat.cast_add]
+    have h' := congrArg v.v h
+    rw [v.mul _ _ (by simpa using sub_ne_zero.mpr b) hU,vU,add_zero,hn _ (by omega)] at h'
+    rw [h']
+    have hp : 1 ≤ (U+V).factorization 2 :=
+      (Nat.prime_two.pow_dvd_iff_le_factorization (by omega : U+V ≠ 0)).mp
+        (by rw [pow_one]; omega)
+    exact_mod_cast (show 0 < (U+V).factorization 2 by omega)
+
+theorem positive_place {U V h : ℕ} (hv : 0 < V) (hu : V < U) (hh : Odd h)
+    (hoU : ¬ 2 ∣ U) (hoV : ¬ 2 ∣ V) {ρ : ℝ}
+    (hρ : 0 < ρ) (hρc : ((ρ:ℂ)^h)^2 = (V:ℂ)/U) :
+    ∃ (v : LocalValue) (δ : ℂ), δ^h = (ρ:ℂ)^h ∧ 0 < v.v (1-δ) + v.v (1+δ) ∧
+      0 < v.v (1-δ*Complex.I) + v.v (1+δ*Complex.I) ∧
+      ∀ x : ℂ, ((x^h)^2)^2 = ((V:ℂ)/U)^2 → x ≠ δ → x ≠ -δ →
+        x ≠ δ*Complex.I → x ≠ -(δ*Complex.I) → v.v (1-x) = 0 := by
+  have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
+  obtain ⟨v,hn⟩ := place_exists 2
+  obtain ⟨v2,vu,a,b,vm,vp⟩ := rational_positive hv hu hoU hoV v hn
+  have hvU := hv.trans hu
+  have h0 : (V:ℂ)/U ≠ 0 := by positivity
+  have ho := Nat.odd_iff.mp hh
+  have hp : 0 < h := by omega
+  have hc : v.v h = 0 := by
+    rw [hn _ hp.ne',Nat.factorization_eq_zero_of_not_dvd (by omega : ¬ 2 ∣ h),Nat.cast_zero]
+  have hρ0 : (ρ:ℂ)^h ≠ 0 := by positivity
+  have vρ := (root_unit (by decide : 0 < 2) h0 vu hρc).2
+  have hρ1 : 1 ≠ ((ρ:ℂ)^h)^2 := by rw [hρc];exact a
+  have hρ' : 0 < v.v (1-(ρ:ℂ)^h) := by
+    obtain ⟨e,_,_,h⟩ := opposite v2 hρ0 vρ hρ1
+    rw [hρc] at e
+    rcases min_le_iff.mp h with h|h <;> linarith
+  obtain ⟨δ,hd,ht⟩ := (odd_lift hp hc hρ0 (by intro e;apply hρ1;rw [← e,one_pow])
+    vρ hρ').1
+  obtain ⟨hd0,vδ⟩ := root_unit hp hρ0 vρ hd
+  have he : (δ^2)^h = (V:ℂ)/U := by rw [← pow_mul,Nat.mul_comm,pow_mul,hd,hρc]
+  have he' : (-(δ^2))^h = -((V:ℂ)/U) := by rw [hh.neg_pow,he]
+  have hδ1 : 1 ≠ δ^2 := by intro e;apply a;rw [← he,← e,one_pow]
+  have hδI : 1 ≠ (δ*Complex.I)^2 := by
+    rw [mul_pow,Complex.I_sq,mul_neg_one]
+    intro e
+    apply b
+    rw [← he',← e,one_pow]
+  have hm : 0 < v.v (1-δ^2) := by
+    rw [(odd_lift hp hc h0 a vu vm).2 _ he
+      (v.small_pow vδ hd0 (Or.inr ht) 2)]
+    exact vm
+  have h1 := (opposite v2 hd0 vδ hδ1).1
+  have hsm : v.small (1- -(δ^2)) := by
+    rw [show 1- -(δ^2) = 2 + -(1-δ^2) by ring]
+    exact v.small_add (Or.inr (by rw [v2];norm_num)) (v.small_neg (Or.inr hm))
+  have hlarge : 0 < v.v (1-(δ*Complex.I)^2) := by
+    rw [mul_pow,Complex.I_sq,mul_neg_one,(odd_lift hp hc (neg_ne_zero.mpr h0) b
+      (by rw [v.neg,vu]) (by rw [sub_neg_eq_add]; linarith)).2 _ he' hsm,sub_neg_eq_add]
+    exact vp
+  have vi : v.v Complex.I = 0 := (root_unit (by decide : 0 < 4) one_ne_zero v.one Complex.I_pow_four).2
+  have vid : v.v (δ*Complex.I) = 0 := by rw [v.mul _ _ hd0 Complex.I_ne_zero,vδ,vi,add_zero]
+  obtain ⟨eq,_,_,_⟩ := opposite v2 (mul_ne_zero hd0 Complex.I_ne_zero) vid hδI
+  have hl := hlarge.trans_le eq.ge
+  refine ⟨v,δ,hd,hm.trans_le h1.ge,hl,?_⟩
+  intro x hx
+  have h1' : 1 ≠ ((δ^h)^2)^2 := by
+    rw [hd,hρc]
+    intro e
+    have e' : (1:ℂ)^2 = ((V:ℂ)/U)^2 := by rw [one_pow,e]
+    exact (sq_eq_sq_iff_eq_or_eq_neg.mp e').elim a b
+  exact outside hp hc hd0 vδ ht h1' (by rw [hd,hρc];exact hx)
+
+private theorem four_points {N : ℕ} {δ : ℂ}
+    (hn : 0 < N) (hδ : δ ≠ 0) (hd : 4 ∣ N) (f : ℂ → ℂ)
+    {Z : ℂ} (hZ : IsPrimitiveRoot Z N)
+    (hz : ∀ x : ℂ, x^N = δ^N → x ≠ δ → x ≠ -δ → x ≠ δ*Complex.I →
+      x ≠ -(δ*Complex.I) → f x = 0)
+    (he : ∑ j : Fin N, f (δ*Z^j.val) = 0) :
+    f δ + f (-δ) + f (δ*Complex.I) + f (-(δ*Complex.I)) = 0 := by
+  classical
+  let S : Finset ℂ := {δ,-δ,δ*Complex.I,-(δ*Complex.I)}
+  have sub : S ⊆ circle N δ Z := by
+    intro x hx
+    apply (circle_mem hn hδ hZ x).mpr
+    obtain ⟨m,rfl⟩ := hd
+    have h4 : x^4 = δ^4 := by
+      simp only [S,Finset.mem_insert,Finset.mem_singleton] at hx
+      have neg4 (u : ℂ) : (-u)^4 = u^4 := by ring
+      rcases hx with rfl|rfl|rfl|rfl <;> simp [neg4,mul_pow,Complex.I_pow_four]
+    rw [pow_mul,h4,← pow_mul]
+  have hs : ∑ x ∈ S, f x = 0 := by
+    rw [Finset.sum_subset sub,circle_sum hδ hZ f]
+    · exact he
+    · intro x hx h
+      simp only [S,Finset.mem_insert,Finset.mem_singleton,not_or] at h
+      exact hz x ((circle_mem hn hδ hZ x).mp hx) h.1 h.2.1 h.2.2.1 h.2.2.2
+  have h₁ : δ ≠ -δ := by intro h; exact hδ (by linear_combination h / 2)
+  have h₂ : δ ≠ δ*Complex.I := by
+    intro h
+    have hi := mul_left_cancel₀ hδ ((mul_one δ).trans h)
+    have := congrArg Complex.im hi
+    simp at this
+  have h₃ : δ ≠ -(δ*Complex.I) := by
+    intro h
+    rw [← mul_neg] at h
+    have hi := mul_left_cancel₀ hδ ((mul_one δ).trans h)
+    have := congrArg Complex.im hi
+    simp at this
+  have h₄ : δ*Complex.I ≠ -(δ*Complex.I) := by
+    intro h
+    exact mul_ne_zero hδ Complex.I_ne_zero (by linear_combination h / 2)
+  have h₅ : -δ ≠ δ*Complex.I := by intro h; exact h₃ (by rw [← h,neg_neg])
+  have h₆ : -δ ≠ -(δ*Complex.I) := by intro h; exact h₂ (neg_injective h)
+  unfold S at hs
+  rw [Finset.sum_insert (by simp [h₁,h₂,h₃]),Finset.sum_insert (by simp [h₅,h₆]),
+    Finset.sum_insert (by simp [h₄]),Finset.sum_singleton] at hs
+  simpa only [add_assoc] using hs
+
+theorem local_eq {N h r : ℕ} {D : ℚ} {A : ℕ → ℚ} {w ρ a b c d : ℝ}
+    (hn : 0 < N) (hh : Odd h) (hh3 : h = 3) (hd : 4 ∣ N)
+    (hD : 1 < |D|) (hw : IsAlgebraic ℚ w)
+    (hs : HasSum (term 1 D N A) (w * Real.pi))
+    (columns : ∀ x y : ℂ, x ≠ 0 → x⁻¹^h = (ρ:ℂ)⁻¹^h*y → y^4 = 1 →
+      x^r * rawWeight N A x = profile a b c d y)
+    {v : LocalValue} {δ : ℂ} (hδ : δ^h = (ρ:ℂ)^h)
+    (ht : δ^N = (D:ℂ)⁻¹)
+    (hrest : ∀ x : ℂ, x^N = (D:ℂ)⁻¹ → rawWeight N A x ≠ 0 →
+      x ≠ δ → x ≠ -δ → x ≠ δ*Complex.I → x ≠ -(δ*Complex.I) → v.v (1-x) = 0) :
+    (r = 1 → a = 0 → c = 0 → (v.v (1-δ) + v.v (1+δ))*(b+d) +
+      (v.v (1-δ*Complex.I) + v.v (1+δ*Complex.I))*(b-d) = 0) ∧
+    (r = 2 → b = 0 → d = 0 → (v.v (1-δ) + v.v (1+δ))*(a+c) -
+      (v.v (1-δ*Complex.I) + v.v (1+δ*Complex.I))*(a-c) = 0) := by
+  let Z := Complex.exp (2*Real.pi*Complex.I/N)
+  have hZ : IsPrimitiveRoot Z N := Complex.isPrimitiveRoot_exp _ hn.ne'
+  have hδ0 := (grid_inside hn hD hZ ht).1
+  let f (x : ℂ) := δ^r * (rawWeight N A x * (v.v (1-x):ℂ))
+  have hg := GenLocal.weighted_grid hn hD hZ ht hw hs v
+  have grid : ∑ j : Fin N, f (δ*Z^j.val) = 0 := by
+    unfold f
+    rw [← Finset.mul_sum,hg,mul_zero]
+  have rest (x : ℂ) (hx : x^N = δ^N) (h₁ : x ≠ δ) (h₂ : x ≠ -δ)
+      (h₃ : x ≠ δ*Complex.I) (h₄ : x ≠ -(δ*Complex.I)) : f x = 0 := by
+    by_cases hz : rawWeight N A x = 0
+    · simp [f,hz]
+    simp [f,hrest x (hx.trans ht) hz h₁ h₂ h₃ h₄]
+  have eq := four_points hn hδ0 hd f hZ rest grid
+  have point (t : ℂ) (ht' : t^4 = 1) :
+      f (δ*t) = (t⁻¹)^r * profile a b c d ((t⁻¹)^h) * (v.v (1-δ*t):ℂ) := by
+    have ht0 : t ≠ 0 := by intro e; simp [e] at ht'
+    have hs' : (δ*t)⁻¹^h = (ρ:ℂ)⁻¹^h*t⁻¹^h := by rw [mul_inv,mul_pow,inv_pow δ,hδ,inv_pow (ρ:ℂ)]
+    have hp : (t⁻¹^h)^4 = 1 := by
+      rw [← pow_mul,Nat.mul_comm h,pow_mul,inv_pow,ht',inv_one,one_pow]
+    rw [← columns (δ*t) _ (mul_ne_zero hδ0 ht0) hs' hp,mul_pow]
+    unfold f
+    rw [mul_comm (δ^r) (t^r),mul_assoc (t^r),inv_pow,inv_mul_cancel_left₀ (pow_ne_zero _ ht0),mul_assoc]
+  have h1 := point 1 (by simp)
+  have h2 := point (-1) (by norm_num)
+  have h3 := point Complex.I Complex.I_pow_four
+  have h4 := point (-Complex.I) (by rw [show (-Complex.I)^4 = Complex.I^4 by ring,
+    Complex.I_pow_four])
+  simp only [mul_one,mul_neg] at h1 h2 h4
+  rw [h1,h2,h3,h4] at eq
+  subst h
+  have e := congrArg Complex.re eq
+  constructor <;> intro hr hp hq <;> subst r <;> rw [hp,hq] at e <;>
+    simp [profile,Complex.inv_I,pow_succ,Complex.mul_re,Complex.mul_im] at e <;>
+    linarith
+
+#print axioms rational_positive
+#print axioms positive_place
+#print axioms local_eq
+end BBP.Prime13.Three
+end
+
+-- CaseThree.lean
+/-! # The two residual triples with h = 3
+
+Independent sign changes at the twelfth roots split the four amplitudes.
+The valuations of the opposite pairs at two are strictly positive.
+The opposite Fourier columns decrease on each half-period. These two
+tests eliminate the remaining even pair without numerical rank tests.
+-/
+noncomputable section
+namespace BBP.Prime13
+open BBP.Coordinates BBP.Transform RealSupport RealColumns
+open scoped ComplexConjugate
+set_option maxHeartbeats 3800000
+set_option maxRecDepth 8192
+
+namespace Three
+
+theorem grid {U V : ℕ} (hv : 0 < V) (hu : V < U)
+    (hoU : ¬ 2 ∣ U) (hoV : ¬ 2 ∣ V)
+    (h₁ : ¬ ∃ x : ℚ, x^2 = (U:ℚ)/V)
+    (h₂ : ¬ ∃ x : ℚ, x^2 = (U:ℚ)/V*3) :
+    GridZero U V 3 2 := by
+  intro r A w hcop hA hw hs
+  let D := ((U:ℚ)/V)^2
+  have hu0 := hv.trans hu
+  have hp : 0 < (3:ℕ) := by decide
+  have hN : 0 < (12:ℕ) := by decide
+  have hh : Odd 3 := by decide
+  have hr : r%3 = 1 ∨ r%3 = 2 := by
+    have hn : ¬3 ∣ r := by
+      intro hd
+      have := Nat.dvd_gcd hd (dvd_refl 3)
+      rw [hcop.gcd_eq_one] at this
+      omega
+    omega
+  let z := Complex.exp (2*Real.pi*Complex.I/12)
+  have hz : IsPrimitiveRoot z 12 := by
+    simpa [z] using Complex.isPrimitiveRoot_exp 12 (by decide)
+  let ρ := ((V:ℝ)/U)^(((6:ℕ):ℝ)⁻¹)
+  have hρ : 0 < ρ := by unfold ρ; positivity
+  have hρ0 : (ρ:ℂ) ≠ 0 := by exact_mod_cast hρ.ne'
+  have hρE : ρ^6 = (V:ℝ)/U := by
+    unfold ρ
+    rw [← Real.rpow_mul_natCast (by positivity : 0 ≤ (V:ℝ)/U),
+      inv_mul_cancel₀ (by positivity),Real.rpow_one]
+  have hρ1 : ρ < 1 := by
+    apply (pow_lt_one_iff_of_nonneg hρ.le (by decide : (6:ℕ) ≠ 0)).mp
+    rw [hρE,div_lt_iff₀ (by positivity),one_mul]
+    exact_mod_cast hu
+  have hρC : (ρ:ℂ)^6 = (V:ℂ)/U := by
+    rw [← Complex.ofReal_pow,hρE,Complex.ofReal_div,Complex.ofReal_natCast,Complex.ofReal_natCast]
+  have hc : ((ρ:ℂ)⁻¹^3)^2 = (((U:ℚ)/V:ℚ):ℂ) := by
+    rw [← pow_mul,inv_pow,hρC,inv_div,Rat.cast_div,Rat.cast_natCast,Rat.cast_natCast]
+  have hD : 1 < |D| := by
+    have h : 1 < (U:ℚ)/V := by rw [lt_div_iff₀ (by positivity),one_mul]; exact_mod_cast hu
+    unfold D
+    rw [abs_of_pos (by positivity)]
+    exact one_lt_pow₀ h (by decide)
+  have ht : (ρ:ℂ)^12 = (D:ℂ)⁻¹ := by
+    unfold D
+    rw [show 12 = 6*2 by decide,pow_mul,hρC,Rat.cast_pow,Rat.cast_div,
+      Rat.cast_natCast,Rat.cast_natCast,← inv_pow,inv_div]
+  obtain ⟨v,δ,hδ,hl,hk,rest⟩ := positive_place hv hu hh hoU hoV hρ
+    (by rw [← pow_mul,hρC])
+  have hδN : δ^12 = (D:ℂ)⁻¹ := by
+    rw [← ht,show 12 = 3*4 by decide,pow_mul δ 3,pow_mul (ρ:ℂ) 3,hδ]
+  obtain ⟨a,b,c,d,col⟩ := profile_exists hp (show OnResidue 3 12 r A from hA) hc
+  let a' : ℝ := a
+  let b' : ℝ := b*ρ⁻¹^3
+  let c' : ℝ := c
+  let d' : ℝ := d*ρ⁻¹^3
+  have cols (x y : ℂ) (hx : x ≠ 0) (hxy : x⁻¹^3 = (ρ:ℂ)⁻¹^3*y) (hy : y^4 = 1) :
+      x^(r%3) * rawWeight 12 A x = profile a' b' c' d' y := by
+    simpa [a',b',c',d'] using col x y hx hxy hy
+  have eq := local_eq hN hh rfl (by decide) hD hw hs cols hδ hδN
+    (fun x hx _ => rest x (by rw [← pow_mul,← pow_mul,show 3*2*2 = 12 by decide,
+      hx,← ht,show 12 = 6*2 by decide,pow_mul,hρC]))
+  have tr : Row z ρ (r%3) a' b' c' d' ((ρ:ℂ)^(r%3) * ((w:ℂ)/Complex.I)) :=
+    transport hN (dvd_refl 12) hD ht hz hρ hw hs (fun _ hx _ => hx.trans ht.symm)
+      (expand_profile hp hρ hz cols)
+  have sign (σ : RadAut) (e : ℝ) (he : σ ((↑(ρ⁻¹^3:ℝ)):ℂ) = (e:ℂ)*↑(ρ⁻¹^3:ℝ))
+      (q : ℚ) : σ (↑((q:ℝ)*ρ⁻¹^3):ℂ) = ↑(e*((q:ℝ)*ρ⁻¹^3)) := by
+    rw [Complex.ofReal_mul,_root_.map_mul,he,Complex.ofReal_mul,Complex.ofReal_mul]
+    simp only [Complex.ofReal_ratCast,map_ratCast]
+    ring
+  obtain ⟨ha,hb,hc',hd⟩ := amplitudes (s := ρ⁻¹^3) (u := (U:ℚ)/V)
+    hz hρ hρ1 hr (by simp) tr (by simpa using hc) h₁ h₂
+    (fun σ => by simp [a',c']) (fun σ e he => ⟨sign σ e he b,sign σ e he d⟩) hl hk eq
+  have hpi : (Real.pi:ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
+  have zero := tr (AlgEquiv.refl)
+  by_contra hw0
+  have hw' : (w:ℂ) ≠ 0 := by exact_mod_cast hw0
+  simp [ha,hb,hc',hd,hpi,Complex.I_ne_zero,hρ0,hw'] at zero
+
+#print axioms grid
+end Three
+
+theorem case_three : GridZero 5 1 3 2 ∧ GridZero 7 5 3 2 :=
+  ⟨Three.grid (by decide) (by decide) (by decide) (by decide)
+      (Three.nonsq 2 (by decide +kernel) (by decide +kernel)) (Three.nonsq 3 (by decide +kernel) (by decide +kernel)),
+    Three.grid (by decide) (by decide) (by decide) (by decide)
+      (Three.nonsq 2 (by decide +kernel) (by decide +kernel)) (Three.nonsq 4 (by decide +kernel) (by decide +kernel))⟩
+
+#print axioms case_three
+end BBP.Prime13
+end
+
+-- CaseThreePair.lean
+/-! # Two separated frequencies in one conjugacy class -/
+noncomputable section
+namespace BBP.Prime13.Three
+open BBP.Coordinates BBP.Transform RealSupport BBP.Plane
+open scoped ComplexConjugate
+set_option maxHeartbeats 2800000
+set_option maxRecDepth 8192
+
+private theorem cop_sub_one {a : ℕ} (ha : 1 < a) : (a-1).Coprime a := by
+  have h := Nat.gcd_dvd_left (a-1) a
+  have h' := Nat.gcd_dvd_right (a-1) a
+  have h1 := Nat.dvd_sub h' h
+  rw [show a-(a-1) = 1 by omega,Nat.dvd_one] at h1
+  exact h1
+
+private theorem cop_sub_two {a : ℕ} (ha : 2 < a) (ho : ¬ 2 ∣ a) : (a-2).Coprime a := by
+  have h := Nat.gcd_dvd_left (a-2) a
+  have h' := Nat.gcd_dvd_right (a-2) a
+  have h1 := Nat.dvd_sub h' h
+  rw [show a-(a-2) = 2 by omega] at h1
+  exact ((Nat.dvd_prime Nat.prime_two).mp h1).resolve_right (fun e => ho (e ▸ h'))
+
+private theorem power_choice {g h : ℕ} (hh : 2 ≤ h) (h3 : h ≠ 3)
+    (hg : 0 < g) (hd : g ∣ 4) (hc : g.Coprime h) :
+    ∃ p : ℕ, g < g*p ∧ 2*(g*p) < 4*h ∧ p.Coprime (4*h/g) := by
+  have hg' := Nat.le_of_dvd (by decide : 0 < 4) hd
+  have cases : g = 1 ∨ g = 2 ∨ g = 4 := by
+    interval_cases g <;> first | exact absurd hd (by decide) | decide
+  have ho (h2 : 2 ∣ g) : ¬ 2 ∣ h := by
+    intro he
+    have := Nat.dvd_gcd h2 he
+    rw [hc.gcd_eq_one] at this
+    omega
+  rcases cases with rfl|rfl|rfl
+  · refine ⟨2*h-1,by omega,by omega,?_⟩
+    have e := cop_sub_one (by omega : 1 < 2*h)
+    have p := e.of_dvd_right (dvd_mul_right 2 h)
+    rw [Nat.div_one,show 4*h = 2*(2*h) by ring]
+    exact p.mul_right e
+  · have ht := ho (by decide)
+    refine ⟨h-2,by omega,by omega,?_⟩
+    have hp := cop_sub_two (by omega : 2 < h) ht
+    have hq := (Nat.prime_two.coprime_iff_not_dvd.mpr (by omega : ¬ 2 ∣ h-2)).symm
+    rw [show 4*h/2 = 2*h by omega]
+    exact hq.mul_right hp
+  · have ht := ho (by decide)
+    refine ⟨2,by omega,by omega,?_⟩
+    rw [Nat.mul_div_cancel_left _ (by decide : 0 < 4)]
+    exact Nat.prime_two.coprime_iff_not_dvd.mpr ht
+
+theorem two_images {h r : ℕ} {z q : ℂ} (hh : 2 ≤ h) (h3 : h ≠ 3)
+    (hc : r.Coprime h) (hz : IsPrimitiveRoot z (4*h)) (he : q^4 = (z^r)^4) :
+    ∃ j k : ℕ, 0 < j ∧ j < k ∧ 2*k < 4*h ∧
+      (∃ σ : RadAut, σ q = z^j) ∧ (∃ σ : RadAut, σ q = z^k) := by
+  have hn : 0 < 4*h := by omega
+  have hq : q^(4*h) = 1 := by
+    rw [pow_mul,he,← pow_mul,← pow_mul,Nat.mul_comm r,pow_mul,hz.pow_eq_one,one_pow]
+  obtain ⟨g,σ,hg,hd,hσ,_⟩ := freq_transport hn hz hq
+  obtain ⟨hd',hcop⟩ := freq_size (by omega : 0 < h) (by decide) hc hz he σ hσ hd
+  obtain ⟨p,hp,ht,hpc⟩ := power_choice hh h3 hg hd' hcop
+  have hz' := hz.pow_of_dvd hg.ne' hd
+  obtain ⟨τ,hτ⟩ := OrbitFactor.root_transport (Nat.div_pos (Nat.le_of_dvd hn hd) hg)
+    hz' (hz'.pow_of_coprime p hpc)
+  refine ⟨g,g*p,hg,hp,ht,⟨σ,hσ⟩,σ.trans τ,?_⟩
+  change τ (σ q) = z^(g*p)
+  rw [hσ,hτ,pow_mul]
+
+def symcol (N : ℕ) (z : ℂ) (ρ : ℝ) (q : ℂ) :=
+  logColumn N z q ρ + logColumn N z q⁻¹ ρ
+
+theorem symcol_power {N j : ℕ} {z : ℂ} {ρ : ℝ}
+    (hz : IsPrimitiveRoot z N) (hρ : 0 < ρ) (ho : ρ < 1)
+    (hj : 0 < j) (hjn : j < N) :
+    symcol N z ρ (z^j) = (pair N ρ j : ℂ) := by
+  have hn := hj.trans hjn
+  have q : (z^j)⁻¹ = z^(N-j) := by
+    apply mul_left_cancel₀ (pow_ne_zero j (hz.ne_zero hn.ne'))
+    rw [mul_inv_cancel₀ (pow_ne_zero j (hz.ne_zero hn.ne')),← pow_add,
+      Nat.add_sub_of_le hjn.le,hz.pow_eq_one]
+  rw [symcol,q,(col_sum hn hz hρ ho hj hjn.le).2.2,
+    (col_sum hn hz hρ ho (show 1 ≤ N-j by omega) (by omega)).2.2,pair,Complex.ofReal_add]
+
+theorem symcol_neg {h j : ℕ} {z : ℂ} {ρ : ℝ}
+    (hz : IsPrimitiveRoot z (4*h)) (hρ : 0 < ρ) (ho : ρ < 1)
+    (hj : 0 < j) (hjn : j < 2*h) :
+    symcol (4*h) z ρ (-(z^j)) = (pair (4*h) ρ (2*h-j) : ℂ) := by
+  have hhalf : z^(2*h) = -1 := by
+    have he : (z^(2*h))^2 = (1:ℂ)^2 := by
+      rw [← pow_mul,show 2*h*2 = 4*h by ring,hz.pow_eq_one,one_pow]
+    exact (sq_eq_sq_iff_eq_or_eq_neg.mp he).resolve_left
+      (fun h0 => (by omega : ¬ 4*h ≤ 2*h) (Nat.le_of_dvd (by omega) (hz.dvd_of_pow_eq_one _ h0)))
+  rw [show -(z^j) = z^(2*h+j) by rw [pow_add,hhalf,neg_one_mul],
+    symcol_power hz hρ ho (by omega) (by omega),pair,pair,
+    show 4*h-(2*h+j) = 2*h-j by omega,show 4*h-(2*h-j) = 2*h+j by omega,add_comm]
+
+theorem symcol_null {h r : ℕ} {z q : ℂ} {ρ a b : ℝ}
+    (hh : 2 ≤ h) (h3 : h ≠ 3) (hc : r.Coprime h) (hz : IsPrimitiveRoot z (4*h))
+    (hρ : 0 < ρ) (ho : ρ < 1) (he : q^4 = (z^r)^4)
+    (rel : ∀ σ : RadAut, (a:ℂ)*symcol (4*h) z ρ (σ q) +
+      (b:ℂ)*symcol (4*h) z ρ (-(σ q)) = 0) : a = 0 ∧ b = 0 := by
+  obtain ⟨j,k,hj,hjk,hk,⟨σ,hσ⟩,⟨τ,hτ⟩⟩ := two_images hh h3 hc hz he
+  have hn : 0 < 4*h := by omega
+  have X := pair_strict hn hz hρ ho hj hjk hk
+  have Y := pair_strict hn hz hρ ho (by omega : 1 ≤ 2*h-k)
+    (by omega : 2*h-k < 2*h-j) (by omega)
+  have eq (i : ℕ) (hi : 0 < i) (hi' : i < 2*h) (γ : RadAut) (hγ : γ q = z^i) :
+      a * pair (4*h) ρ i + b * pair (4*h) ρ (2*h-i) = 0 := by
+    have f := rel γ
+    rw [hγ,symcol_power hz hρ ho hi (by omega),symcol_neg hz hρ ho hi hi'] at f
+    exact_mod_cast f
+  have f := eq j hj (by omega) σ hσ
+  have g := eq k (by omega) (by omega) τ hτ
+  have hp := mul_lt_mul X.2 Y.2.le Y.1 (X.1.trans X.2).le
+  have h0 : a * (pair (4*h) ρ j * pair (4*h) ρ (2*h-k) -
+      pair (4*h) ρ k * pair (4*h) ρ (2*h-j)) = 0 := by
+    linear_combination pair (4*h) ρ (2*h-k) * f - pair (4*h) ρ (2*h-j) * g
+  have ha := (mul_eq_zero.mp h0).resolve_right (sub_pos.mpr hp).ne'
+  rw [ha,zero_mul,zero_add] at f
+  exact ⟨ha,(mul_eq_zero.mp f).resolve_right Y.1.ne'⟩
+
+#print axioms two_images
+#print axioms symcol_null
+end BBP.Prime13.Three
+end
+
+-- CaseThreeTrace.lean
+/-! # Sign reversal of a square root outside a cyclotomic field
+
+A constant squared trace gives the conductor obstruction. At squarefree
+part two the eighth roots give the remaining independent sign change.
+-/
+noncomputable section
+namespace BBP.Prime13.Three
+open Polynomial BBP.Plane
+set_option maxHeartbeats 3000000
+set_option maxRecDepth 8192
+
+private theorem trace_integer {x : ℂ} (hx : IsIntegral ℤ x)
+    (hf : ∀ σ : AutC, σ x = x) : ∃ m : ℤ, (m:ℂ) = x := by
+  classical
+  have hi : IsIntegral ℚ x := hx.tower_top
+  let P := minpoly ℚ x
+  have he : P.aroots ℂ = {x} := by
+    have hs : (P.map (algebraMap ℚ ℂ)).Separable :=
+      (minpoly.irreducible hi).separable.map
+    apply (Multiset.Nodup.ext (nodup_roots hs) (Multiset.nodup_singleton x)).mpr
+    intro y
+    rw [Multiset.mem_singleton,mem_aroots]
+    constructor
+    · intro h
+      obtain ⟨σ,hσ⟩ := BBP.Stage.roots_conjugate (minpoly.monic hi)
+        (minpoly.irreducible hi) (minpoly.aeval ℚ x) h.2
+      exact hσ.symm.trans (hf σ)
+    · rintro rfl
+      exact ⟨minpoly.ne_zero hi,minpoly.aeval ℚ _⟩
+  have hd : P.natDegree = 1 := by
+    rw [← natDegree_map (algebraMap ℚ ℂ), (IsAlgClosed.splits _).natDegree_eq_card_roots]
+    change (P.aroots ℂ).card = 1
+    rw [he,Multiset.card_singleton]
+  obtain ⟨q,hq⟩ := minpoly.natDegree_eq_one_iff.mp hd
+  have hqi : IsIntegral ℤ q := (isIntegral_algebraMap_iff (B := ℂ)).mp (hq.symm ▸ hx)
+  obtain ⟨m,hm⟩ := IsIntegrallyClosed.algebraMap_eq_of_integral hqi
+  refine ⟨m,?_⟩
+  rw [← hq,← hm]
+  simp
+
+private theorem trace_dvd {u : ℂ} {d : ℕ} (hd : 0 < d) (hs : Squarefree d)
+    (hu : IsIntegral ℤ u) (hf : ∀ σ : AutC, σ u = u)
+    (hi : IsIntegral ℤ (u^2 / d)) : IsIntegral ℤ (u/d) := by
+  obtain ⟨m,rfl⟩ := trace_integer hu hf
+  obtain ⟨k,hk⟩ := trace_integer hi (by intro σ; simp)
+  have h : k*(d:ℤ) = m^2 := by
+    have he := (eq_div_iff (by positivity : (d:ℂ) ≠ 0)).mp hk
+    exact_mod_cast he
+  have hdiv : d ∣ m.natAbs ^ 2 := by
+    have h' := congrArg Int.natAbs h
+    rw [Int.natAbs_mul,Int.natAbs_natCast,Int.natAbs_pow] at h'
+    exact ⟨k.natAbs,by rw [← h',Nat.mul_comm]⟩
+  have hm : (d:ℤ) ∣ m := Int.natCast_dvd.mpr ((hs.dvd_pow_iff_dvd (by decide : 2 ≠ 0)).mp hdiv)
+  obtain ⟨a,ha⟩ := hm
+  rw [ha,Int.cast_mul,Int.cast_natCast,mul_div_cancel_left₀ _ (by positivity)]
+  exact isIntegral_intCast _
+
+private theorem trace_ratio {L d : ℕ} (hd : 0 < d)
+    (hi : IsIntegral ℤ (((L:ℂ)^2) / d)) : d ∣ L^2 := by
+  obtain ⟨k,hk⟩ := trace_integer hi (by intro σ; simp)
+  have h : k*(d:ℤ) = (L:ℤ)^2 := by
+    have he := (eq_div_iff (by positivity : (d:ℂ) ≠ 0)).mp hk
+    exact_mod_cast he
+  have h' := congrArg Int.natAbs h
+  rw [Int.natAbs_mul,Int.natAbs_natCast,Int.natAbs_pow,Int.natAbs_natCast] at h'
+  exact ⟨k.natAbs,by rw [← h',Nat.mul_comm]⟩
+
+theorem constant_trace_length {n d L : ℕ} (hn : 0 < n) (hd : 0 < d) (hs : Squarefree d)
+    (H : ℂ → ℂ) (hp : ∀ z ∈ primitiveRoots n ℂ, H z ^ 2 = d)
+    (hf : ∀ z ∈ primitiveRoots n ℂ, ∀ σ : AutC, H (σ z) = σ (H z))
+    (hc : ∀ z w : ℂ, IsPrimitiveRoot z n → IsPrimitiveRoot w n → z^L = w^L) :
+    d ∣ L := by
+  classical
+  let S := primitiveRoots n ℂ
+  let C := fun k : ℕ => ∑ z ∈ S, H z * z^k
+  let R := (Real.sqrt (d:ℝ) : ℂ)
+  have hR : R^2 = d := by
+    rw [← Complex.ofReal_pow,Real.sq_sqrt (by positivity),Complex.ofReal_natCast]
+  have hD : (d:ℂ) ≠ 0 := by positivity
+  have ih (z : ℂ) (hz : z ∈ S) := (isPrimitiveRoot_of_mem_primitiveRoots hz).isIntegral hn
+  have hint (k : ℕ) : IsIntegral ℤ (C k / d) := by
+    apply trace_dvd hd hs
+    · apply IsIntegral.sum
+      intro z hz
+      have hh : IsIntegral ℤ (H z) := by
+        apply IsIntegral.of_pow (by decide : 0 < 2)
+        rw [hp z hz]
+        exact isIntegral_natCast _
+      exact hh.mul ((ih z hz).pow _)
+    · intro σ
+      unfold C
+      rw [map_sum]
+      refine Finset.sum_bij (fun z _ => σ z) ?_ (fun _ _ _ _ he => σ.injective he) ?_ ?_
+      · intro z hz
+        exact (mem_primitiveRoots hn).mpr
+          ((isPrimitiveRoot_of_mem_primitiveRoots hz).map_of_injective σ.injective)
+      · intro z hz
+        exact ⟨σ.symm z,(mem_primitiveRoots hn).mpr
+          ((isPrimitiveRoot_of_mem_primitiveRoots hz).map_of_injective σ.symm.injective),
+          σ.apply_symm_apply z⟩
+      · intro z hz
+        rw [hf z hz,map_mul,map_pow]
+    · rw [← hR,← div_pow]
+      apply IsIntegral.pow
+      unfold C
+      rw [Finset.sum_div]
+      apply IsIntegral.sum
+      intro z hz
+      rw [mul_div_right_comm]
+      refine IsIntegral.mul ?_ ((ih z hz).pow _)
+      apply IsIntegral.of_pow (by decide : 0 < 2)
+      rw [div_pow,hp z hz,hR,div_self hD]
+      exact isIntegral_one
+  let w : ℂ := Complex.exp (2 * Real.pi * Complex.I / n)
+  have hw : IsPrimitiveRoot w n := Complex.isPrimitiveRoot_exp n hn.ne'
+  have hw0 := hw.ne_zero hn.ne'
+  have hwS : w ∈ S := (mem_primitiveRoots hn).mpr hw
+  have hwi : IsIntegral ℤ w⁻¹ := by
+    apply IsIntegral.of_pow hn
+    rw [inv_pow,hw.pow_eq_one,inv_one]
+    exact isIntegral_one
+  have he : ∑ k ∈ Finset.range L, C k / d * (w⁻¹)^k = L * H w / d := by
+    unfold C
+    simp only [Finset.sum_div,Finset.sum_mul]
+    rw [Finset.sum_comm,Finset.sum_eq_single_of_mem w hwS]
+    · have he (k : ℕ) : H w * w^k / d * (w⁻¹)^k = H w / d := by
+        rw [inv_pow]; field_simp
+      simp_rw [he]
+      rw [Finset.sum_const,Finset.card_range,nsmul_eq_mul,mul_div_assoc]
+    · intro z hz hzw
+      have hz' := isPrimitiveRoot_of_mem_primitiveRoots hz
+      have h1 : (z/w)^L = 1 := by
+        rw [div_pow,hc z w hz' hw,div_self (pow_ne_zero _ hw0)]
+      have hne : z/w ≠ 1 := fun h => hzw ((div_eq_one_iff_eq hw0).mp h)
+      have hg : ∑ k ∈ Finset.range L, (z/w)^k = 0 := by
+        apply mul_right_cancel₀ (sub_ne_zero.mpr hne)
+        rw [geom_sum_mul,h1,sub_self,zero_mul]
+      have he (k : ℕ) : H z * z^k / d * (w⁻¹)^k = H z / d * (z/w)^k := by
+        rw [div_pow,inv_pow]; ring
+      simp_rw [he]
+      rw [← Finset.mul_sum,hg,mul_zero]
+  have hu : IsIntegral ℤ ((L:ℂ) * H w / d) := by
+    rw [← he]
+    exact IsIntegral.sum _ fun k _ => (hint k).mul (hwi.pow _)
+  have hv := hu.pow 2
+  rw [div_pow,mul_pow,hp w hwS] at hv
+  apply (hs.dvd_pow_iff_dvd (by decide : 2 ≠ 0)).mp
+  apply trace_ratio hd
+  convert hv using 1
+  field_simp
+
+
+variable {n d h U V : ℕ} {z s : ℂ}
+
+/-- If fixing the generator fixes the radical, transport that radical
+equivariantly to each generator. -/
+theorem conductor (hn : 0 < n) (hz : IsPrimitiveRoot z n)
+    (hd : 0 < d) (hs : Squarefree d) (he : s^2 = d)
+    (hf : ∀ σ : RadAut, σ z = z → σ s = s) : d ∣ n := by
+  classical
+  have trans (w : ℂ) (hw : w ∈ primitiveRoots n ℂ) : ∃ σ : RadAut, σ z = w :=
+    OrbitFactor.root_transport hn hz (isPrimitiveRoot_of_mem_primitiveRoots hw)
+  choose! f h using trans
+  refine constant_trace_length hn hd hs (fun w => f w s) ?_ ?_
+    (fun _ _ ha hb => ha.pow_eq_one.trans hb.pow_eq_one.symm)
+  · intro w _
+    rw [← _root_.map_pow,he,map_natCast]
+  · intro w hw σ
+    have hw' : σ w ∈ primitiveRoots n ℂ := (mem_primitiveRoots hn).mpr
+      ((isPrimitiveRoot_of_mem_primitiveRoots hw).map_of_injective σ.injective)
+    let γ := ((f w).trans σ).trans (f (σ w)).symm
+    have hg : γ z = z := by
+      change (f (σ w)).symm (σ (f w z)) = z
+      rw [h w hw]
+      exact (f (σ w)).symm_apply_eq.mpr (h _ hw').symm
+    have eg := hf γ hg
+    change (f (σ w)).symm (σ (f w s)) = s at eg
+    exact ((f (σ w)).symm_apply_eq.mp eg).symm
+
+theorem half_negative {m : ℕ} {w : ℂ} (hm : 0 < m) (hz : IsPrimitiveRoot w (2*m)) :
+    w^m = -1 := by
+  have h : (w^m)^2 = 1 := by rw [← pow_mul,Nat.mul_comm,hz.pow_eq_one]
+  rcases sq_eq_one_iff.mp h with h|h
+  · have := Nat.le_of_dvd hm (hz.dvd_of_pow_eq_one m h)
+    omega
+  · exact h
+
+theorem eighth_flip (hh : 0 < h) (ho : ¬2 ∣ h) (hz : IsPrimitiveRoot z (4*h))
+    (he : s^2 = 2) : ∃ σ : RadAut, σ z = z ∧ σ s = -s := by
+  let w := Complex.exp (2*Real.pi*Complex.I/↑(2*(4*h):ℕ))
+  have hn : 0 < 2*(4*h) := by positivity
+  have hw : IsPrimitiveRoot w (2*(4*h)) := Complex.isPrimitiveRoot_exp _ hn.ne'
+  have hneg := half_negative (by positivity) hw
+  have hw2 := hw.pow_of_dvd (by decide : (2:ℕ) ≠ 0) (dvd_mul_right 2 (4*h))
+  rw [Nat.mul_div_cancel_left _ (by decide : 0 < 2)] at hw2
+  have : NeZero (4*h) := ⟨by omega⟩
+  obtain ⟨k,_,hk⟩ := hw2.eq_pow_of_pow_eq_one hz.pow_eq_one
+  have hc : Nat.Coprime (4*h+1) (2*(4*h)) := by
+    have t : Nat.Coprime (4*h+1) (4*h) := by
+      have hd := Nat.dvd_sub (Nat.gcd_dvd_left (4*h+1) (4*h))
+        (Nat.gcd_dvd_right (4*h+1) (4*h))
+      rw [Nat.add_sub_cancel_left,Nat.dvd_one] at hd
+      exact hd
+    exact ((Nat.prime_two.coprime_iff_not_dvd.mpr (by omega : ¬ 2 ∣ 4*h+1)).symm).mul_right t
+  obtain ⟨σ,hσ⟩ := OrbitFactor.root_transport hn hw (hw.pow_of_coprime _ hc)
+  rw [pow_succ,hneg,neg_one_mul] at hσ
+  have hz' : σ z = z := by rw [← hk,_root_.map_pow,_root_.map_pow,hσ,neg_sq]
+  let a := w^h
+  have ha : a^4 = -1 := by unfold a;rw [← pow_mul,Nat.mul_comm,hneg]
+  have ha0 : a ≠ 0 := pow_ne_zero _ (hw.ne_zero hn.ne')
+  have hsa : σ a = -a := by
+    unfold a
+    rw [_root_.map_pow,hσ,(Nat.odd_iff.mpr (by omega : h%2=1)).neg_pow]
+  have hs : (a+a⁻¹)^2 = 2 := by
+    field_simp
+    linear_combination ha
+  refine ⟨σ,hz',?_⟩
+  rcases sq_eq_sq_iff_eq_or_eq_neg.mp (he.trans hs.symm) with e|e <;>
+    rw [e] <;> simp [_root_.map_add,map_inv₀,hsa] <;> ring
+
+def NoConductor (U V h : ℕ) : Prop :=
+  ∀ d g : ℕ, 2 ≤ d → U*V = d*g^2 → d ∣ 4*h → d = 2 ∧ ¬2 ∣ h
+
+theorem flip (hh : 0 < h) (hv : 0 < V) (hu : V < U) (hp : ∀ x : ℕ, U*V ≠ x^2)
+    (hz : IsPrimitiveRoot z (4*h)) (he : s^2 = (((U:ℚ)/V:ℚ):ℂ))
+    (hn : NoConductor U V h) : ∃ σ : RadAut, σ z = z ∧ σ s = -s := by
+  by_contra! bad
+  have hu' := hv.trans hu
+  have fixed (σ : RadAut) (he' : σ z = z) : σ s = s := by
+    apply Or.resolve_right _ (bad σ he')
+    apply sq_eq_sq_iff_eq_or_eq_neg.mp
+    rw [← _root_.map_pow,he,map_ratCast]
+  obtain ⟨g,d,e,hs⟩ := exists_sq_mul_squarefree (U*V)
+  have hUV := Nat.mul_pos hu' hv
+  have hg : 0 < g := by
+    by_contra! h
+    rw [Nat.eq_zero_of_le_zero h,zero_pow (by decide : 2 ≠ 0),zero_mul] at e
+    omega
+  have hd : 2 ≤ d := by
+    rcases (show d = 0 ∨ d = 1 ∨ 2 ≤ d by omega) with h|h|h
+    · rw [h,mul_zero] at e
+      omega
+    · rw [h,mul_one] at e
+      exact (hp g e.symm).elim
+    · exact h
+  let x := s * V / g
+  have hx : x^2 = d := by
+    have hcast : (g:ℂ)^2 * d = U*V := by exact_mod_cast e
+    unfold x
+    rw [div_pow,mul_pow,he,Rat.cast_div,Rat.cast_natCast,Rat.cast_natCast]
+    field_simp
+    linear_combination -hcast
+  have fx (σ : RadAut) (h : σ z = z) : σ x = x := by
+    simp [x,fixed σ h]
+  have hdiv := conductor (by positivity) hz (by omega) hs hx fx
+  obtain ⟨rfl,hodd⟩ := hn d g hd (e.symm.trans (Nat.mul_comm _ _)) hdiv
+  obtain ⟨σ,hσ,hx'⟩ := eighth_flip hh hodd hz (by simpa only [Nat.cast_ofNat] using hx :
+    x^2 = 2)
+  rw [fx σ hσ] at hx'
+  have z0 : x = 0 := by linear_combination hx'/2
+  rw [z0] at hx
+  norm_num at hx
+
+#print axioms constant_trace_length
+#print axioms conductor
+#print axioms eighth_flip
+#print axioms flip
+end BBP.Prime13.Three
+end
+
+-- CaseThreeSplit.lean
+/-! # Vanishing on the period-two grid with independent radical sign -/
+noncomputable section
+namespace BBP.Prime13.Three
+open BBP.Coordinates BBP.Transform RealSupport RealColumns
+open scoped ComplexConjugate
+set_option maxHeartbeats 3800000
+set_option maxRecDepth 8192
+
+theorem general_transport {N h r : ℕ} {D : ℚ} {a b c d : ℝ} {A : ℕ → ℚ} {z : ℂ} {ρ w : ℝ}
+    (hn : 0 < N) (hh : 0 < h) (hdv : 4*h ∣ N)
+    (hD : 1 < |D|) (ht : (ρ:ℂ)^N = (D:ℂ)⁻¹) (hz : IsPrimitiveRoot z (4*h))
+    (hρ : 0 < ρ)
+    (hw : IsAlgebraic ℚ w) (hs : HasSum (term 1 D N A) (w * Real.pi))
+    (active : ∀ α : ℂ, α^N = (D:ℂ)⁻¹ → rawWeight N A α ≠ 0 →
+      α^(4*h) = (ρ:ℂ)^(4*h))
+    (columns : ∀ i : ℕ, (ρ:ℂ)^r * rawWeight N A (ρ*z^i) =
+      (a:ℂ) * ((z^r)^i)⁻¹ + (b:ℂ) * ((z^(r+h))^i)⁻¹ +
+      (c:ℂ) * ((z^(r+2*h))^i)⁻¹ + (d:ℂ) * ((z^(r+3*h))^i)⁻¹) :
+    ∀ σ : RadAut,
+      σ a*logColumn (4*h) z (σ (z^r)) ρ + σ b*logColumn (4*h) z (σ (z^(r+h))) ρ +
+      σ c*logColumn (4*h) z (σ (z^(r+2*h))) ρ + σ d*logColumn (4*h) z (σ (z^(r+3*h))) ρ =
+      -(σ ((ρ:ℂ)^r * ((w:ℂ)/Complex.I)) * (Real.pi * Complex.I)) := by
+  intro σ
+  classical
+  let Z := Complex.exp (2*Real.pi*Complex.I/N)
+  have hZ : IsPrimitiveRoot Z N := Complex.isPrimitiveRoot_exp _ hn.ne'
+  have hρ0 : (ρ:ℂ) ≠ 0 := by exact_mod_cast hρ.ne'
+  have hw' : IsAlgebraic ℚ (w:ℂ) := hw.algHom (IsScalarTower.toAlgHom ℚ ℝ ℂ)
+  have hi : IsAlgebraic ℚ Complex.I :=
+    rad_alg (b := -1) (by decide : 0 < 2) (by simp [Complex.I_sq])
+  rw [← Complex.hasSum_ofReal] at hs
+  have eq := (raw_hasSum hn hD hZ ht A).unique hs
+  rw [Complex.ofReal_mul,show (w:ℂ)*Real.pi = ((w:ℂ)/Complex.I)*(Real.pi*Complex.I) by
+    field_simp [Complex.I_ne_zero]] at eq
+  let F : ℂ →ₗ[ℚ] ℂ :=
+    { toFun := fun x => σ ((ρ:ℂ)^r*x)
+      map_add' := by intros; simp [mul_add]
+      map_smul' := by intro c x; simp [Algebra.smul_def,mul_left_comm] }
+  have hwI : IsAlgebraic ℚ ((w:ℂ)/Complex.I) := by
+    rw [div_eq_mul_inv]
+    exact hw'.mul hi.inv
+  have he := filter_transport baker_verified hn hD hZ ht hwI eq F
+  let f := fun x : ℂ => F (rawWeight N A x) * Complex.log (1-x)
+  have hd := Nat.mul_pos (by decide : 0 < 4) hh
+  have sub : circle (4*h) ρ z ⊆ circle N ρ Z := by
+    intro x hx
+    obtain ⟨m,hm⟩ := hdv
+    apply (circle_mem hn hρ0 hZ x).mpr
+    rw [hm,pow_mul x (4*h),pow_mul (ρ:ℂ) (4*h),(circle_mem hd hρ0 hz x).mp hx]
+  have key : ∑ i : Fin (4*h), f (ρ*z^i.val) =
+      σ ((ρ:ℂ)^r * ((w:ℂ)/Complex.I)) * (Real.pi * Complex.I) := by
+    rw [← circle_sum hρ0 hz f,Finset.sum_subset sub,circle_sum hρ0 hZ]
+    · exact he
+    · intro x hx h
+      have hx' := (circle_mem hn hρ0 hZ x).mp hx
+      have hz' : rawWeight N A x = 0 := by
+        by_contra hne
+        exact h ((circle_mem hd hρ0 hz x).mpr (active x (hx'.trans ht) hne))
+      simp [f,hz']
+  rw [← key,logColumn,logColumn,logColumn,logColumn,
+    ← Fin.sum_univ_eq_sum_range,← Fin.sum_univ_eq_sum_range,
+    ← Fin.sum_univ_eq_sum_range,← Fin.sum_univ_eq_sum_range,
+    Finset.mul_sum,Finset.mul_sum,Finset.mul_sum,Finset.mul_sum,
+    ← Finset.sum_add_distrib,← Finset.sum_add_distrib,← Finset.sum_add_distrib,
+    ← Finset.sum_neg_distrib]
+  refine Finset.sum_congr rfl ?_
+  intro i _
+  change _ = -(σ ((ρ:ℂ)^r * rawWeight N A (ρ*z^i.val)) * Complex.log (1-ρ*z^i.val))
+  rw [columns]
+  simp only [_root_.map_add,_root_.map_mul,map_inv₀,_root_.map_pow]
+  ring
+
+theorem general_vanish {h r : ℕ} {a b c d : ℝ} {z s w : ℂ} {u : ℚ} {ρ : ℝ}
+    (hh : 2 ≤ h) (h3 : h ≠ 3) (hr : r.Coprime h) (hz : IsPrimitiveRoot z (4*h))
+    (hρ : 0 < ρ) (ho : ρ < 1) (hs : s^2 = u) (hw : conj w = -w)
+    (fixed : ∀ σ : RadAut, σ (a:ℂ) = a ∧ σ (c:ℂ) = c)
+    (signed : ∀ σ : RadAut, ∀ e : ℝ, σ s = e*s →
+      σ (b:ℂ) = ↑(e*b) ∧ σ (d:ℂ) = ↑(e*d))
+    (flip : ∃ σ : RadAut, σ z = z ∧ σ s = -s)
+    (rel : ∀ σ : RadAut,
+      σ a*logColumn (4*h) z (σ (z^r)) ρ + σ b*logColumn (4*h) z (σ (z^(r+h))) ρ +
+      σ c*logColumn (4*h) z (σ (z^(r+2*h))) ρ + σ d*logColumn (4*h) z (σ (z^(r+3*h))) ρ =
+      -(σ w * (Real.pi * Complex.I))) : w = 0 := by
+  have hn : 0 < 4*h := by omega
+  have hz' : conj z = z⁻¹ := by
+    have h : ‖z‖ = 1 := by
+      apply (pow_eq_one_iff_of_nonneg (norm_nonneg z) hn.ne').mp
+      rw [← norm_pow,hz.pow_eq_one,norm_one]
+    exact (Complex.inv_eq_conj h).symm
+  have hhalf : z^(2*h) = -1 :=
+    half_negative (by omega : 0 < 2*h) (by rwa [show 2*(2*h) = 4*h by ring])
+  let C := symcol (4*h) z ρ
+  have line (σ : RadAut) (e : ℝ) (he : σ s = e*s) :
+      ((a:ℂ)*C (σ (z^r)) + (c:ℂ)*C (-(σ (z^r)))) +
+      e*((b:ℂ)*C (σ (z^(r+h))) + (d:ℂ)*C (-(σ (z^(r+h))))) = 0 := by
+    let τ : RadAut := Complex.conjAe.restrictScalars ℚ
+    have g := rel σ
+    have g' := rel (τ.trans σ)
+    have t0 (x : ℂ) : (τ.trans σ) x = σ (conj x) := rfl
+    obtain ⟨ha,hc⟩ := fixed σ
+    obtain ⟨hb,hd⟩ := signed σ e he
+    have hc' : z^(r+2*h) = -(z^r) := by rw [pow_add,hhalf,mul_neg_one]
+    have hd' : z^(r+3*h) = -(z^(r+h)) := by
+      rw [show r+3*h = (r+h)+2*h by omega,pow_add,hhalf,mul_neg_one]
+    have ct (m : ℕ) : conj (z^m) = (z^m)⁻¹ := by rw [_root_.map_pow,hz',inv_pow]
+    simp only [t0,Complex.conj_ofReal,hw,hc',hd',_root_.map_neg,ct,map_inv₀,
+      ha,hb,hc,hd,Complex.ofReal_mul] at g g'
+    unfold C symcol
+    simp only [inv_neg]
+    linear_combination g + g'
+  obtain ⟨δ,hδz,hδs⟩ := flip
+  have split (σ : RadAut) :
+      ((a:ℂ)*C (σ (z^r)) + (c:ℂ)*C (-(σ (z^r)))) = 0 ∧
+      ((b:ℂ)*C (σ (z^(r+h))) + (d:ℂ)*C (-(σ (z^(r+h))))) = 0 := by
+    obtain ⟨γ,hγz,hγs⟩ : ∃ γ : RadAut, γ z = σ z ∧ γ s = s := by
+      have e : (σ s)^2 = s^2 := by rw [← _root_.map_pow,hs,map_ratCast]
+      rcases sq_eq_sq_iff_eq_or_eq_neg.mp e with e|e
+      · exact ⟨σ,rfl,e⟩
+      refine ⟨δ.trans σ,?_,?_⟩
+      · change σ (δ z) = _
+        rw [hδz]
+      change σ (δ s) = _
+      rw [hδs,_root_.map_neg,e,neg_neg]
+    have p := line γ 1 (by simp [hγs])
+    have m := line (δ.trans γ) (-1) (by
+      change γ (δ s) = _
+      rw [hδs,_root_.map_neg,hγs]
+      simp)
+    have hneg : (δ.trans γ) z = σ z := by change γ (δ z) = _;rw [hδz,hγz]
+    simp only [_root_.map_pow,hγz,hneg,Complex.ofReal_one,Complex.ofReal_neg] at p m ⊢
+    constructor
+    · linear_combination (p+m)/2
+    · linear_combination (p-m)/2
+  have he : (z^(r+h))^4 = (z^r)^4 := by
+    rw [pow_add,mul_pow,← pow_mul z h,Nat.mul_comm h,hz.pow_eq_one,mul_one]
+  obtain ⟨ha,hc⟩ := symcol_null hh h3 hr hz hρ ho (q := z^r) (a := a) (b := c) rfl
+    (fun σ => (split σ).1)
+  obtain ⟨hb,hd⟩ := symcol_null hh h3 hr hz hρ ho (a := b) (b := d) he
+    (fun σ => (split σ).2)
+  have hpi : (Real.pi:ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
+  simpa [ha,hb,hc,hd,hpi,Complex.I_ne_zero] using rel (AlgEquiv.refl)
+
+#print axioms general_transport
+#print axioms general_vanish
+end BBP.Prime13.Three
+end
+
+-- CaseThreeTable.lean
+/-! # Conductor obstruction for the order-two list
+
+Test all square divisors of the product up to the uniform bound
+forced by 2 g² ≤ UV.  We need no factorization oracle.
+-/
+namespace BBP.Prime13.Three
+set_option maxHeartbeats 10000000
+set_option maxRecDepth 8192
+
+private def good (U V h g : ℕ) : Bool :=
+  let d := U*V / g^2
+  decide (U*V % g^2 ≠ 0 ∨ d < 2 ∨ 4*h % d ≠ 0 ∨ d = 2 ∧ ¬ 2 ∣ h)
+
+private def check (U V h : ℕ) : Bool :=
+  decide (2 ≤ h ∧ (0 < U*V ∧ U*V < 2*67^2) ∧ (h ≠ 3 ∨
+    (U=5 ∧ V=1) ∨ (U=7 ∧ V=5) ∨ (U=11 ∧ V=1))) &&
+    (decide (U=5 ∧ V=1 ∧ h=15) || (List.range 67).all (good U V h))
+
+private theorem checked :
+    (FourierTail.OrderTwo.candidates.all fun p => check p.1 p.2.1 p.2.2) = true := by
+  decide +kernel
+
+theorem certified {U V h : ℕ} (hm : (U,V,h) ∈ FourierTail.OrderTwo.candidates)
+    (hex : ¬(U=5 ∧ V=1 ∧ h=15)) :
+    2 ≤ h ∧ (h ≠ 3 ∨ (U=5 ∧ V=1) ∨ (U=7 ∧ V=5) ∨ (U=11 ∧ V=1)) ∧
+      NoConductor U V h := by
+  have hc : check U V h = true := List.all_eq_true.mp checked _ hm
+  rw [check,Bool.and_eq_true,Bool.or_eq_true,decide_eq_true_eq,decide_eq_true_eq] at hc
+  refine ⟨hc.1.1,hc.1.2.2,?_⟩
+  intro d g hd e dv
+  have hg : g < 67 := by
+    have e' : 2*g^2 < 2*67^2 := lt_of_le_of_lt
+      ((Nat.mul_le_mul_right (g^2) hd).trans e.ge) hc.1.2.1.2
+    nlinarith
+  have h0 : 0 < g := by
+    by_contra! he
+    have ht := hc.1.2.1.1
+    rw [e,Nat.eq_zero_of_le_zero he] at ht
+    norm_num at ht
+  have hx : good U V h g = true :=
+    List.all_eq_true.mp (hc.2.resolve_left hex) _ (List.mem_range.mpr hg)
+  have hq : U*V/g^2 = d := by rw [e,Nat.mul_div_cancel _ (by positivity)]
+  have hm' : U*V % g^2 = 0 := Nat.mod_eq_zero_of_dvd ⟨d, e.trans (Nat.mul_comm _ _)⟩
+  simpa only [good,hq,hm',Nat.mod_eq_zero_of_dvd dv,ne_eq,not_true_eq_false,
+    false_or,not_lt.mpr hd,decide_eq_true_eq] using hx
+
+#print axioms certified
+end BBP.Prime13.Three
+
+-- CaseThreeFive.lean
+/-!
+# The remaining order-two grid (5,1,15)
+
+The two shifted reciprocals cost at most 9/(4hl) for h ≥ 3g.
+The resulting exact logarithmic estimate gives h < 3g at U/V = 5.
+The reindexing argument below only needs g < h.
+-/
+noncomputable section
+namespace BBP.Prime13
+namespace FourierTail.Five
+set_option maxHeartbeats 3400000
+set_option maxRecDepth 8192
+
+section
+variable {ρ A : ℝ} {k C g h : ℕ} {b d : ℕ → ℝ}
+
+theorem pair_row (hρ : 0 < ρ) (hρ1 : ρ < 1) (hg : 0 < g) (hq : g < h)
+    (hb : ∀ i : ℕ, |b i| ≤ A) (hsup : ∀ i : ℕ, b i ≠ 0 → i%h = g%h)
+    (hsun : ∀ i : ℕ, d i ≠ 0 → (i+g)%h = 0)
+    (hrow : HasSum (fun i : ℕ => (b i + d i)*ρ^i / (i:ℝ)) 0) :
+    HasSum (paired ρ g h (fun i => b (g+h*(i+1))) (fun i => d (h*(i+1)-g)))
+      (-(b g*ρ^g/g)) := by
+  have hh : 0 < h := by omega
+  let F := fun i : ℕ => b i*ρ^i/(i:ℝ)
+  let G := fun i : ℕ => d i*ρ^i/(i:ℝ)
+  have hf : Summable F := by
+    refine Summable.of_norm_bounded ((summable_geometric_of_lt_one hρ.le hρ1).mul_left A) ?_
+    intro i
+    have ha := (abs_nonneg _).trans (hb i)
+    by_cases hi : i = 0
+    · simpa [F,hi] using ha
+    have hi' : (1:ℝ) ≤ i := by exact_mod_cast Nat.pos_of_ne_zero hi
+    rw [Real.norm_eq_abs]
+    unfold F
+    rw [abs_div,abs_mul,abs_of_pos (pow_pos hρ i),abs_of_pos (by positivity : 0 < (i:ℝ))]
+    exact (div_le_self (by positivity) hi').trans (mul_le_mul_of_nonneg_right (hb i) (by positivity))
+  obtain ⟨v,hv⟩ := hf
+  have hw : HasSum G (-v) := by
+    rw [← zero_sub v]
+    refine (hrow.sub hv).congr_fun ?_
+    intro i
+    simp only [F,G]
+    ring
+  let P (i : ℕ) := g+h*i
+  let Q (i : ℕ) := h*(i+1)-g
+  have hp : Function.Injective P := fun _ _ e =>
+    Nat.eq_of_mul_eq_mul_left hh (Nat.add_left_cancel e)
+  have hq' : Function.Injective Q := by
+    intro i j e
+    have h1 : h ≤ h*(i+1) := Nat.le_mul_of_pos_right h (by omega : 0 < i+1)
+    have h2 : h ≤ h*(j+1) := Nat.le_mul_of_pos_right h (by omega : 0 < j+1)
+    unfold Q at e
+    exact Nat.succ.inj (Nat.eq_of_mul_eq_mul_left hh (show h*(i+1)=h*(j+1) by omega))
+  have fp (i : ℕ) (hi : i ∉ Set.range P) : F i = 0 := by
+    by_cases hz : b i = 0
+    · simp [F,hz]
+    apply False.elim
+    apply hi
+    have e := hsup i hz
+    rw [Nat.mod_eq_of_lt (by omega : g < h)] at e
+    exact ⟨i/h,by unfold P;rw [← e];exact Nat.mod_add_div i h⟩
+  have gq (i : ℕ) (hi : i ∉ Set.range Q) : G i = 0 := by
+    by_cases hz : d i = 0
+    · simp [G,hz]
+    apply False.elim
+    apply hi
+    obtain ⟨j,hj⟩ := Nat.dvd_of_mod_eq_zero (hsun i hz)
+    cases j with
+    | zero => simp at hj;omega
+    | succ j => exact ⟨j,by unfold Q;rw [← hj,Nat.add_sub_cancel]⟩
+  have hpos := (hp.hasSum_iff fp).mpr hv
+  have hneg := (hq'.hasSum_iff gq).mpr hw
+  have ht := (hasSum_nat_add_iff' 1).mpr hpos
+  have total := ht.add hneg
+  rw [Finset.sum_range_one,show v - (F ∘ P) 0 + -v = - (b g*ρ^g/g) by
+    simp only [Function.comp_apply,F,P,mul_zero,add_zero];ring] at total
+  exact total
+
+end
+
+theorem logarithm {x R : ℝ} (hx : 0 < x) (hx1 : x < 1)
+    (hr : 0 < R) (hxR : x ≤ R) (he : x^2 = 1/5) :
+    9/4 * (-Real.log (1-x) / R) < ((3:ℕ):ℝ) := by
+  have hp : 0 < 1-x := by linarith
+  have hx' : x < 4473/10000 := by nlinarith
+  have hb : (1-x)⁻¹ ≤ 10000/5527 := by
+    rw [← one_div,div_le_iff₀ hp]
+    linarith
+  have hl : Real.log (10000/5527) < 119/200 := by
+    rw [Real.log_lt_iff_lt_exp (by norm_num)]
+    calc
+      (10000/5527:ℝ) < (119/20000+1:ℝ)^100 := by norm_num
+      _ ≤ (Real.exp (119/20000))^100 := pow_le_pow_left₀ (by norm_num)
+        (Real.add_one_le_exp _) _
+      _ = _ := by rw [← Real.exp_natCast_mul];norm_num
+  have ht := (Real.log_le_log (inv_pos.mpr hp) hb).trans_lt hl
+  rw [Real.log_inv] at ht
+  have hR : 447/1000 < R := lt_of_lt_of_le (by nlinarith : 447/1000 < x) hxR
+  norm_num
+  field_simp
+  linarith
+
+variable {ρ A a : ℝ} {g h : ℕ}
+
+private theorem reciprocal {d g : ℝ} (hg : 0 < g) (h : 3*g ≤ d) :
+    1/(g+d) + 1/(d-g) ≤ 9/4 / d := by
+  have hp : 0 < d := by linarith
+  have hd : 0 < d-g := by linarith
+  field_simp
+  nlinarith [mul_nonneg (show 0 ≤ d - 3*g by linarith) (show 0 ≤ d + 3*g by positivity)]
+
+theorem pair_bound (hρ : 0 < ρ) (hρ1 : ρ < 1) (hg : 0 < g) (hq : 3*g ≤ h)
+    {p m : ℝ} (hp : |p| ≤ A) (hm : |m| ≤ A) {l : ℕ} (hl : 0 < l) :
+    ‖p * ρ^(g+h*l) / ((g+h*l:ℕ):ℝ) + m * ρ^(h*l-g) / ((h*l-g:ℕ):ℝ)‖ ≤
+      (A/ρ^g * (9/4 / h)) * ((ρ^h)^l / (l:ℝ)) := by
+  have hh : 0 < h := by omega
+  have hA := (abs_nonneg _).trans hp
+  have he := hq.trans (Nat.le_mul_of_pos_right h hl)
+  have hd : g < h*l := by omega
+  have hd' : 0 < h*l-g := by omega
+  have hpow : ρ^(g+h*l) ≤ ρ^(h*l-g) := by
+    have e : g+h*l = h*l-g + 2*g := by omega
+    rw [e,pow_add]
+    exact mul_le_of_le_one_right (by positivity) (pow_le_one₀ hρ.le hρ1.le)
+  have he' : ρ^(h*l-g) = (ρ^h)^l / ρ^g := by
+    apply (eq_div_iff (by positivity)).mpr
+    rw [← pow_add,Nat.sub_add_cancel hd.le,pow_mul]
+  have hr := reciprocal (by exact_mod_cast hg : 0 < (g:ℝ))
+    (by exact_mod_cast he : 3*(g:ℝ) ≤ (h:ℝ)*l)
+  calc
+    _ ≤ |p * ρ^(g+h*l) / ((g+h*l:ℕ):ℝ)| + |m * ρ^(h*l-g) / ((h*l-g:ℕ):ℝ)| := by
+      rw [Real.norm_eq_abs]
+      exact abs_add_le _ _
+    _ ≤ A*ρ^(h*l-g)/((g+h*l:ℕ):ℝ) + A*ρ^(h*l-g)/((h*l-g:ℕ):ℝ) := by
+      rw [abs_div,abs_mul,abs_of_pos (by positivity : 0 < ρ^(g+h*l)),
+        abs_of_pos (by positivity : 0 < ((g+h*l:ℕ):ℝ)),abs_div,abs_mul,
+        abs_of_pos (by positivity : 0 < ρ^(h*l-g)),
+        abs_of_pos (by positivity : 0 < ((h*l-g:ℕ):ℝ))]
+      exact add_le_add (div_le_div_of_nonneg_right
+        (mul_le_mul hp hpow (by positivity) hA) (by positivity))
+        (div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right hm (by positivity)) (by positivity))
+    _ = A*ρ^(h*l-g)*(1/((g:ℝ)+h*l) + 1/((h:ℝ)*l-g)) := by
+      rw [Nat.cast_add,Nat.cast_sub hd.le,Nat.cast_mul]
+      ring
+    _ ≤ A*ρ^(h*l-g)*(9/4 / ((h:ℝ)*l)) :=
+      mul_le_mul_of_nonneg_left hr (by positivity)
+    _ = _ := by
+      rw [he']
+      field_simp
+
+theorem row_bound (hρ : 0 < ρ) (hρ1 : ρ < 1) (hg : 0 < g) (hq : 3*g ≤ h)
+    (hA : 0 < A) (he : (ρ^h)^2 = 1/5)
+    {p m : ℕ → ℝ} (hp : ∀ i, |p i| ≤ A) (hm : ∀ i, |m i| ≤ A)
+    (hrow : HasSum (paired ρ g h p m) (-(a*ρ^g/g))) :
+    |a| < A * (((3:ℕ):ℝ)*g/h) := by
+  have hh : 0 < h := by omega
+  have hx : 0 < ρ^h := by positivity
+  have hx1 : ρ^h < 1 := pow_lt_one₀ hρ.le hρ1 hh.ne'
+  have hr : 0 < ρ^(2*g) := by positivity
+  have hrx : ρ^h ≤ ρ^(2*g) := by
+    have e : h = 2*g + (h-2*g) := by omega
+    conv_lhs => rw [e,pow_add]
+    exact mul_le_of_le_one_right (by positivity) (pow_le_one₀ hρ.le hρ1.le)
+  have hc' := logarithm hx hx1 hr hrx he
+  let f (i : ℕ) := A/ρ^g * (9/4 / h) * ((ρ^h)^(i+1)/((i:ℝ)+1))
+  have hf : HasSum f (A/ρ^g * (9/4 / h) * -Real.log (1-ρ^h)) :=
+    (log_series hx hx1).mul_left _
+  have hle (i : ℕ) : ‖paired ρ g h p m i‖ ≤ f i := by
+    simpa only [paired,f,Nat.cast_add,Nat.cast_one] using
+      pair_bound hρ hρ1 hg hq (hp i) (hm i) (by omega : 0 < i + 1)
+  have hzero : |a| * (ρ^g/g) < A * (((3:ℕ):ℝ)*g/h) * (ρ^g/g) := by
+    calc
+      _ = ‖∑' i, paired ρ g h p m i‖ := by
+        rw [hrow.tsum_eq,Real.norm_eq_abs,abs_neg,abs_div,abs_mul,abs_of_pos (by positivity : 0 < ρ^g),
+          abs_of_pos (by positivity : 0 < (g:ℝ)),mul_div_assoc]
+      _ ≤ ∑' i, ‖paired ρ g h p m i‖ := norm_tsum_le_tsum_norm hrow.summable.norm
+      _ ≤ ∑' i, f i := hrow.summable.norm.tsum_le_tsum hle hf.summable
+      _ = A/ρ^g * (9/4 / h) * -Real.log (1-ρ^h) := hf.tsum_eq
+      _ < _ := by
+        have ht := mul_lt_mul_of_pos_left hc' (by positivity : 0 < A * ρ^g / h)
+        rw [show ρ^(2*g) = (ρ^g)^2 by rw [Nat.mul_comm,pow_mul]] at ht
+        convert ht using 1 <;> field_simp
+  by_contra! he
+  exact hzero.not_ge (mul_le_mul_of_nonneg_right he (by positivity))
+
+variable {b d : ℕ → ℝ}
+theorem dominant (hρ : 0 < ρ) (hρ1 : ρ < 1) (hh : 0 < h) (hg : 0 < g)
+    (hA : 0 < A) (ha : |b g| = A) (he : (ρ^h)^2 = 1/5)
+    (hb : ∀ i : ℕ, |b i| ≤ A) (hd : ∀ i : ℕ, |d i| ≤ A)
+    (hsup : ∀ i : ℕ, b i ≠ 0 → i%h = g%h) (hsun : ∀ i : ℕ, d i ≠ 0 → (i+g)%h = 0)
+    (hrow : HasSum (fun i : ℕ => (b i + d i)*ρ^i / (i:ℝ)) 0) : h < 3*g := by
+  by_contra! hq
+  have hlt := row_bound hρ hρ1 hg hq hA he (fun i => hb (g+h*(i+1)))
+    (fun i => hd (h*(i+1)-g)) (pair_row hρ hρ1 hg (by omega) hb hsup hsun hrow)
+  rw [ha] at hlt
+  have hle : ((3:ℕ):ℝ)*g/h ≤ 1 := by
+    rw [div_le_iff₀ (by positivity),one_mul]
+    exact_mod_cast hq
+  exact hlt.not_ge (mul_le_of_le_one_right hA.le hle)
+
+#print axioms logarithm
+#print axioms pair_bound
+#print axioms row_bound
+#print axioms dominant
+end FourierTail.Five
+
+set_option maxHeartbeats 3400000
+theorem case_five : GridZero 5 1 15 2 := by
+  intro r A w hcop hA hw hs
+  by_contra hw0
+  let ρ := (1/5:ℝ)^(((30:ℕ):ℝ)⁻¹)
+  have hρ : 0 < ρ := by unfold ρ; positivity
+  have hρE : ρ^30 = (1:ℝ)/5 := by
+    unfold ρ
+    rw [← Real.rpow_mul_natCast (by norm_num : (0:ℝ) ≤ 1/5),
+      inv_mul_cancel₀ (by positivity),Real.rpow_one]
+  have hρ1 : ρ < 1 := by
+    apply (pow_lt_one_iff_of_nonneg hρ.le (by decide : (30:ℕ) ≠ 0)).mp
+    rw [hρE]
+    norm_num
+  have hρC : (ρ:ℂ)^30 = 1/5 := by
+    rw [← Complex.ofReal_pow,hρE]
+    norm_num
+  let D : ℚ := (((5:ℕ):ℚ)/(1:ℕ))^2
+  have hD : 1 < |D| := by norm_num [D]
+  have ht : (ρ:ℂ)^60 = (D:ℂ)⁻¹ := by
+    rw [show 60 = 30*2 by decide,pow_mul,hρC]
+    norm_num [D]
+  have hrat : ((ρ:ℂ)^15)^2 = ((1/5:ℚ):ℂ) := by
+    rw [← pow_mul,hρC]
+    norm_num
+  obtain ⟨g,L,b,d,hg,hd,_,hL,hl,hb,hd',h1,h2,hrow⟩ :=
+    frequency_row (by decide : 0 < 15) (by decide : 0 < 4) (show Even 4 from ⟨2,rfl⟩) hcop
+      (by decide : 0 < 60) (dvd_refl 60) hD ht hρ hρ1 ⟨_,hrat⟩ hA hw hw0 hs
+      (fun _ hx _ => hx.trans ht.symm)
+  have eq : (ρ^15)^2 = 1/5 := by rw [← pow_mul,hρE]
+  have hlt := FourierTail.Five.dominant hρ hρ1 (by decide : 0 < 15) hg hL hl eq
+    hb hd' h1 h2 hrow
+  have := Nat.le_of_dvd (by decide : 0 < 4) hd
+  omega
+
+#print axioms case_five
+end BBP.Prime13
+end
+
+-- CaseThreeAll.lean
+/-! # Excluding the order-two grids with independent radical sign -/
+noncomputable section
+namespace BBP.Prime13
+open BBP.Coordinates BBP.Transform RealSupport RealColumns
+open scoped ComplexConjugate
+set_option maxHeartbeats 3800000
+set_option maxRecDepth 8192
+
+namespace Three
+
+theorem general_grid {U V h : ℕ} (hv : 0 < V) (hu : V < U)
+    (hp : PrimitiveRadix ((U:ℚ)/V)) (hh : 2 ≤ h) (h3 : h ≠ 3)
+    (hn : NoConductor U V h) : GridZero U V h 2 := by
+  intro r A w hcop hA hw hs
+  let D := ((U:ℚ)/V)^2
+  have hu0 := hv.trans hu
+  have hp' : 0 < h := by omega
+  have hN : 0 < 4*h := by omega
+  have hr : (r%h).Coprime h := by
+    change Nat.gcd (r%h) h = 1
+    have hr' : Nat.gcd (r%h) h ∣ r := by
+      conv_rhs => rw [← Nat.mod_add_div r h]
+      exact dvd_add (Nat.gcd_dvd_left _ _) (dvd_mul_of_dvd_left (Nat.gcd_dvd_right _ _) _)
+    have eq := Nat.dvd_gcd hr' (Nat.gcd_dvd_right (r%h) h)
+    rwa [hcop.gcd_eq_one,Nat.dvd_one] at eq
+  let z := Complex.exp (2*Real.pi*Complex.I/↑(4*h:ℕ))
+  have hz : IsPrimitiveRoot z (4*h) := Complex.isPrimitiveRoot_exp _ hN.ne'
+  let ρ := ((V:ℝ)/U)^(((2*h:ℕ):ℝ)⁻¹)
+  have hρ : 0 < ρ := by unfold ρ; positivity
+  have hρ0 : (ρ:ℂ) ≠ 0 := by exact_mod_cast hρ.ne'
+  have hρE : ρ^(2*h) = (V:ℝ)/U := by
+    unfold ρ
+    rw [← Real.rpow_mul_natCast (by positivity : 0 ≤ (V:ℝ)/U),
+      inv_mul_cancel₀ (by positivity),Real.rpow_one]
+  have hρ1 : ρ < 1 := by
+    apply (pow_lt_one_iff_of_nonneg hρ.le (by omega : 2*h ≠ 0)).mp
+    rw [hρE,div_lt_iff₀ (by positivity),one_mul]
+    exact_mod_cast hu
+  have hρC : (ρ:ℂ)^(2*h) = (V:ℂ)/U := by
+    rw [← Complex.ofReal_pow,hρE,Complex.ofReal_div,Complex.ofReal_natCast,Complex.ofReal_natCast]
+  have hc : ((ρ:ℂ)⁻¹^h)^2 = (((U:ℚ)/V:ℚ):ℂ) := by
+    rw [← pow_mul,Nat.mul_comm h 2,inv_pow,hρC,inv_div,Rat.cast_div,Rat.cast_natCast,Rat.cast_natCast]
+  have hD : 1 < |D| := by
+    unfold D
+    rw [abs_of_pos (by positivity)]
+    exact one_lt_pow₀ hp.1 (by decide)
+  have ht : (ρ:ℂ)^(4*h) = (D:ℂ)⁻¹ := by
+    unfold D
+    rw [show 4*h = 2*h*2 by ring,pow_mul,hρC,Rat.cast_pow,Rat.cast_div,
+      Rat.cast_natCast,Rat.cast_natCast,← inv_pow,inv_div]
+  obtain ⟨a,b,c,d,col⟩ := profile_exists hp' (show OnResidue h (4*h) r A from hA) hc
+  let a' : ℝ := a
+  let b' : ℝ := b*ρ⁻¹^h
+  let c' : ℝ := c
+  let d' : ℝ := d*ρ⁻¹^h
+  have cols (x y : ℂ) (hx : x ≠ 0) (hxy : x⁻¹^h = (ρ:ℂ)⁻¹^h*y) (hy : y^4 = 1) :
+      x^(r%h) * rawWeight (4*h) A x = profile a' b' c' d' y := by
+    simpa [a',b',c',d'] using col x y hx hxy hy
+  have tr := general_transport hN hp' (dvd_refl (4*h)) hD ht hz hρ hw hs
+    (fun _ hx _ => hx.trans ht.symm) (expand_profile hp' hρ hz cols)
+  have sign (σ : RadAut) (e : ℝ) (he : σ ((ρ:ℂ)⁻¹^h) = (e:ℂ)*((ρ:ℂ)⁻¹^h))
+      (q : ℚ) : σ (↑((q:ℝ)*ρ⁻¹^h):ℂ) = ↑(e*((q:ℝ)*ρ⁻¹^h)) := by
+    rw [Complex.ofReal_mul,Complex.ofReal_pow,Complex.ofReal_inv,_root_.map_mul,he]
+    simp only [Complex.ofReal_ratCast,map_ratCast,Complex.ofReal_mul,Complex.ofReal_pow,
+      Complex.ofReal_inv]
+    ring
+  have fl := flip hp' hv hu (PrimitiveRadix.nonsquare_product hv hp) hz hc hn
+  have eq := general_vanish hh h3 hr hz hρ hρ1 hc
+    (a := a') (b := b') (c := c') (d := d')
+    (w := (ρ:ℂ)^(r%h) * ((w:ℂ)/Complex.I)) (by simp)
+    (fun σ => by simp [a',c']) (fun σ e he => ⟨sign σ e he b,sign σ e he d⟩) fl tr
+  by_contra hw0
+  have hw' : (w:ℂ) ≠ 0 := by exact_mod_cast hw0
+  exact (mul_ne_zero (pow_ne_zero _ hρ0) (div_ne_zero hw' Complex.I_ne_zero)) eq
+
+end Three
+
+theorem order_two_nonsplit {U V h : ℕ} (hv : 0 < V) (hu : V < U)
+    (hp : PrimitiveRadix ((U:ℚ)/V)) (hm : (U,V,h) ∈ FourierTail.OrderTwo.candidates)
+    (hex : ¬(U=5 ∧ V=1 ∧ h=15)) : GridZero U V h 2 := by
+  obtain ⟨hh,hc,hn⟩ := Three.certified hm hex
+  by_cases h3 : h = 3
+  · subst h
+    rcases hc.resolve_left (not_not.mpr rfl) with ⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩
+    · exact case_three.1
+    · exact case_three.2
+    · exact Three.grid hv hu (by decide) (by decide)
+        (Three.nonsq 3 (by decide +kernel) (by decide +kernel))
+        (Three.nonsq 5 (by decide +kernel) (by decide +kernel))
+  exact Three.general_grid hv hu hp hh h3 hn
+
+theorem order_two_all {U V h : ℕ} (hv : 0 < V) (hu : V < U)
+    (hp : PrimitiveRadix ((U:ℚ)/V)) (hm : (U,V,h) ∈ FourierTail.OrderTwo.candidates) :
+    GridZero U V h 2 := by
+  by_cases he : U=5 ∧ V=1 ∧ h=15
+  · obtain ⟨rfl,rfl,rfl⟩ := he
+    exact case_five
+  exact order_two_nonsplit hv hu hp hm he
+
+#print axioms order_two_all
+#print axioms Three.general_grid
+#print axioms order_two_nonsplit
+end BBP.Prime13
+end
+
+-- BaseSurvivors.lean
+/-! # Reduction to 236 higher triples
+
+The orbit factors are chosen simultaneously. Their norms, rather than
+a list of possibly unrelated divisors, enter the checked sieve.
+-/
+noncomputable section
+namespace BBP.Prime13
+open BBP.Transform BBP.Plane ActiveFibre GenLocal
+set_option maxHeartbeats 4500000
+set_option maxRecDepth 65536
+variable {U V : ℕ}
+
+namespace Rank
+
+def higher := catalogue.filter (fun c => c.E != 2)
+
+theorem higher_size : higher.length = 236 := by decide +kernel
+
+theorem grid_positive {c : Cert} (hc : c ∈ catalogue) : 0 < c.E := by
+  have h := checked c hc
+  rw [Cert.certified,Cert.metadata,Bool.and_eq_true,Bool.and_eq_true] at h
+  exact (of_decide_eq_true h.1.1).2.1
+
+#print axioms higher_size
+#print axioms grid_positive
+end Rank
+
+namespace Slice
+variable (s : Slice U V)
+
+theorem survivor_data (h5 : 5 ≤ U) (S : Finset ℕ)
+    (hS : ∀ n ∈ S, Peak U V s.h (2*s.M) s.D s.A n) :
+    ∃ T : ℕ → ℕ, (∀ n ∈ S, PeakTest U V n (T n)) ∧
+      (∀ n ∈ S, (U,V,n,T n) ∈ Arith.survivors) ∧
+      (∏ n ∈ S, primPart n (T n)) ∣ s.h := by
+  obtain ⟨f,hf⟩ := peak_choices s.hv s.hu S hS
+  have hi (i) (hi : i ∈ S) (ε m) (hx : s.Active ε) (hm : 0 < m)
+      (hz : IsPrimitiveRoot (phase U V s.h ε) m) (hd : i ∣ m) : m = i :=
+    (hS i hi).2.2 _ ⟨hm,ε,hx,hz⟩ hd
+  have test (i) (hmem : i ∈ S) : PeakTest U V i (f i).2.T := by
+    have ha := (hf i hmem).1
+    have hz := (hf i hmem).2
+    have hn := (hS i hmem).1
+    exact peak_test s.hu s.hv s.hc s.hp h5 hn hz (f i).2
+      (s.primitive_cost h5 hn ha hz (hi i hmem) (f i).2)
+  refine ⟨fun i => (f i).2.T,test,?_,?_⟩
+  · intro i hmem
+    exact Arith.survives (U := U) (V := V) (hf i hmem).2 (f i).2
+      (Arith.raw_mem (test i hmem) h5 s.below_512 s.hv s.hu s.hc s.hp)
+  · exact maximal_product s.hh s.hcop s.hv s.hu s.hc (Nat.mul_pos (by decide) s.hm)
+      s.base_gt s.square s.hA s.hy s.hs S id (fun i => (f i).1) (fun i => (f i).2)
+      (fun i hi => (hf i hi).1) (fun i hi => le_trans (by decide : 2 ≤ 3) (hS i hi).1)
+      (fun i hi => (hf i hi).2) hi (fun _ _ _ _ h _ => h)
+
+theorem higher_witness (h5 : 5 ≤ U) :
+    ∃ c ∈ Rank.higher, c.u = U ∧ c.v = V ∧ c.h = s.h ∧ s.Covers c.E := by
+  obtain ⟨_,_,n,hn,_,hl,ht,a,ha,hz⟩ := s.bounds h5
+  by_cases he : n = 2
+  · subst n
+    exact (s.grid_witness (by decide : 0 < 2) (s.covers_two hl)
+      (order_two_all s.hv s.hu s.hp (s.order_two_list h5 hl ht))).elim
+  obtain ⟨S,hS,_⟩ := peaks_cover s.hv s.hu (Nat.mul_pos (by decide) s.hm) s.square s.A s.h
+  have hnS : n ∈ S := by
+    refine (hS n).mpr ⟨by omega,⟨by omega,a,ha,hz⟩,?_⟩
+    rintro m ⟨hm,ε,hx,hz'⟩ hd
+    exact s.max_div hl ε m hx hm hz' hd
+  obtain ⟨T,hT,hA,hprod⟩ := s.survivor_data h5 S (fun i hi => (hS i).mp hi)
+  have hm : joinOrders S ∣ s.M := by
+    apply Finset.lcm_dvd
+    intro i hi
+    rcases Finset.mem_insert.mp hi with rfl|hi
+    · exact s.heven
+    obtain ⟨_,x,hx,hz'⟩ := ((hS i).mp hi).2.1
+    exact hz'.dvd_of_pow_eq_one _ (s.covers_base x hx)
+  have cov := s.covers_join S hS
+  obtain ⟨c,hc,hu,hv,hh,hE⟩ := Rank.covers_higher ⟨n,hnS⟩ rfl hT hA hprod s.hh
+    (s.fourier (Nat.pos_of_dvd_of_pos hm s.hm) hm cov)
+  have hne : c.E ≠ 2 := by
+    intro h
+    have hd : n ∣ joinOrders S := Finset.dvd_lcm (f:=id) (Finset.mem_insert_of_mem hnS)
+    rw [h] at hE
+    have := Nat.le_of_dvd (by decide : 0 < 2) (hd.trans hE)
+    omega
+  refine ⟨c,List.mem_filter.mpr ⟨hc,by simpa using hne⟩,hu,hv,hh,?_⟩
+  intro x hx
+  obtain ⟨k,hk⟩ := hE
+  rw [hk,pow_mul,cov x hx,one_pow]
+
+#print axioms survivor_data
+#print axioms higher_witness
+end Slice
+
+theorem fourRadices_of_higher
+    (tests : ∀ c ∈ Rank.higher, GridZero c.u c.v c.h c.E) :
+    BBP.Dimension.fourRadices := by
+  intro B x hblock hx
+  obtain ⟨hB,ha,N,hN,A,hs⟩ := BBP.Dimension.block_iff.mp hblock
+  by_contra ho
+  obtain ⟨U,V,b,hv,hu,hc,hp,hb,he⟩ := primitive_base hB
+  obtain ⟨s,_⟩ := slice_exists hv hu hc hp hb he hN ha hx hs
+  obtain ⟨c,hm,h1,h2,h3,hcov⟩ := s.higher_witness (outside_num hv hu hp hb he ho)
+  have hg := tests c hm
+  rw [h1,h2,h3] at hg
+  exact s.grid_witness (Rank.grid_positive (List.mem_filter.mp hm).1) hcov hg
+
+#print axioms fourRadices_of_higher
+end BBP.Prime13
+end
+
+-- BaseCoprime.lean
+/-! # Local caps without a maximality requirement
+
+At a fixed prime the order of a competing endpoint need only be
+prime to that prime. This permits descent also at order one.
+-/
+noncomputable section
+namespace BBP.Prime13
+open BBP.Coordinates BBP.Transform BBP.Plane ActiveFibre
+set_option maxHeartbeats 3700000
+set_option maxRecDepth 8192
+
+variable {U V p n m ℓ : ℕ} {β δ γ : ℂ} {v : LocalValue}
+
+theorem active_at_coprime_order {ε : ℂ} (hp : 0 < p) (hn : 0 < n) (hm : 0 < m) (hu : 0 < U) (hv : 0 < V)
+    (hvℓ : ∀ k : ℕ, k ≠ 0 → v.v k = (k.factorization ℓ : ℝ)) (_hl : ℓ.Prime)
+    (hU : ¬ ℓ ∣ U) (hV : ¬ ℓ ∣ V) (ho : ∀ k : ℕ, (ℓ:ℤ) ∣ (U:ℤ)^k - (V:ℤ)^k → n ∣ k)
+    (hc : n ∣ m → ¬ ℓ ∣ 2*m) (hβ : (β^2/((U:ℂ)/V))^n = 1)
+    (hγ : (γ^2/((U:ℂ)/V))^m = 1) (hd : δ^p = β⁻¹)
+    (he : ε^p = γ⁻¹) (hit : 0 < v.v (1-δ)) (hit' : 0 < v.v (1-ε)) : γ = β := by
+  have hd0 : δ ≠ 0 := by
+    intro h
+    have e := endpoint_power hu hv hβ hd
+    rw [h,zero_pow (by positivity)] at e
+    exact (by positivity : ((V:ℂ)/U)^n ≠ 0) e.symm
+  have he0 : ε ≠ 0 := by
+    intro h
+    have e := endpoint_power hu hv hγ he
+    rw [h,zero_pow (by positivity)] at e
+    exact (by positivity : ((V:ℂ)/U)^m ≠ 0) e.symm
+  have hvd := endpoint_unit hp hn hu hv hvℓ hU hV hβ hd
+  have hve := endpoint_unit hp hm hu hv hvℓ hU hV hγ he
+  have hs := v.small_pow hve he0 (Or.inr hit') (p*(2*m))
+  rw [endpoint_power hu hv hγ he,div_pow] at hs
+  have hm' := v.small_mul hs (show v.v ((U:ℂ)^m) = 0 by
+    rw [v.power (by positivity),hvℓ _ hu.ne',Nat.factorization_eq_zero_of_not_dvd hU];simp)
+  rw [sub_mul,one_mul,div_mul_cancel₀ _ (by positivity)] at hm'
+  let k : ℤ := (U:ℤ)^m - (V:ℤ)^m
+  have heq : (k:ℂ) = (U:ℂ)^m - (V:ℂ)^m := by simp [k]
+  rw [← heq] at hm'
+  have hdv : (ℓ:ℤ) ∣ k := by
+    by_cases h0 : k = 0
+    · simp [h0]
+    have hk := hm'.resolve_left (by exact_mod_cast h0)
+    have hka : v.v (k.natAbs:ℂ) = v.v k := by
+      rw [← Int.cast_natCast,Int.natCast_natAbs,abs_eq_max_neg]
+      rcases le_total (-k) k with hh|hh
+      · rw [max_eq_left hh]
+      · rw [max_eq_right hh,Int.cast_neg,v.neg]
+    rw [← hka,hvℓ _ (Int.natAbs_pos.mpr h0).ne'] at hk
+    have hnz : ℓ ∣ k.natAbs := by
+      by_contra hnz
+      rw [Nat.factorization_eq_zero_of_not_dvd hnz] at hk
+      simp at hk
+    have h' : (ℓ:ℤ) ∣ k.natAbs := by exact_mod_cast hnz
+    rwa [Int.natCast_natAbs,dvd_abs] at h'
+  have hnm := ho _ hdv
+  have hfree := hc hnm
+  have heqβ : (β^2/((U:ℂ)/V))^m = 1 := by
+    obtain ⟨k,hk⟩ := hnm
+    rw [hk,pow_mul,hβ,one_pow]
+  apply inv_injective
+  rw [← he,← hd]
+  apply v.same_power (d:=2*m) (by positivity) _ (pow_ne_zero _ he0) (pow_ne_zero _ hd0)
+  · rw [v.power he0,hve,mul_zero]
+  · rw [v.power hd0,hvd,mul_zero]
+  · exact v.small_pow hve he0 (Or.inr hit') p
+  · exact v.small_pow hvd hd0 (Or.inr hit) p
+  · rw [← pow_mul,← pow_mul,endpoint_power hu hv hγ he,endpoint_power hu hv heqβ hd]
+  · rw [hvℓ _ (by positivity), Nat.factorization_eq_zero_of_not_dvd hfree,Nat.cast_zero]
+
+namespace GenLocal
+open Polynomial
+variable {h : ℕ}
+
+theorem norm_cap_at (hh : 0 < h) (hn : 0 < n) (hvu : V < U) (hfree : ¬ ℓ ∣ 2*n)
+    (hu : 0 < U) (hv : 0 < V) (hc : U.Coprime V)
+    (hz : IsPrimitiveRoot (β^2/((U:ℂ)/V)) n) (F : OrbitFactor β)
+    (cap : ∀ (σ : AutC) (δ : ℂ), δ^h = (σ β)⁻¹ → ∀ (v : LocalValue) (q : ℕ),
+      (∀ k : ℕ, k ≠ 0 → v.v k = (k.factorization q : ℝ)) → q.Prime → ¬ q ∣ U →
+      ¬ q ∣ V → (∀ k : ℕ, (q:ℤ) ∣ (U:ℤ)^k - (V:ℤ)^k → n ∣ k) →
+      ¬ q ∣ 2*n → q = ℓ → v.v (1-δ) ≤ fibreDistance q q)
+    (hl : ℓ.Prime) (hT : ℓ ∣ F.T)
+    (he : ¬ ∃ m : ℕ, 0 < m ∧ m < n ∧ (ℓ:ℤ) ∣ (U:ℤ)^m - (V:ℤ)^m) :
+    F.T.factorization ℓ ≤ h.factorization ℓ := by
+  classical
+  have hn0 : 0 < n := by omega
+  have hpow := phase_pow hu hv hz.pow_eq_one
+  have hQ : aeval β (C ((V:ℤ)^n) * X^(2*n) - C ((U:ℤ)^n)) = 0 := by
+    rw [_root_.map_sub,_root_.map_mul,_root_.map_pow (aeval β) X,aeval_X,aeval_C,aeval_C,hpow,div_pow]
+    push_cast
+    field_simp
+    ring
+  have hb : IsAlgebraic ℚ β := by
+    apply IsAlgebraic.of_pow (by positivity : 0 < 2*n)
+    rw [hpow]
+    have hh : IsAlgebraic ℚ (((U:ℚ)/V:ℚ):ℂ) :=
+      ⟨X-C ((U:ℚ)/V),(monic_X_sub_C _).ne_zero,by simp⟩
+    push_cast at hh
+    exact hh.pow n
+  have : Fact ℓ.Prime := ⟨hl⟩
+  obtain ⟨R,hR⟩ := F.dvd_of_root hQ
+  have hdl : F.poly.leadingCoeff ∣ (V:ℤ)^n := by
+    have hlt : (C ((U:ℤ)^n)).degree < (C ((V:ℤ)^n) * X^(2*n)).degree := by
+      rw [degree_C (by positivity),degree_mul,degree_C (by positivity),degree_X_pow,zero_add]
+      exact WithBot.coe_pos.mpr (by positivity)
+    have h := congrArg Polynomial.leadingCoeff hR
+    rw [leadingCoeff_sub_of_degree_lt hlt,leadingCoeff_C_mul_X_pow,leadingCoeff_mul] at h
+    exact ⟨_,h⟩
+  have hd : (ℓ:ℤ) ∣ (U:ℤ)^n - (V:ℤ)^n := by
+    have h : (ℓ:ℤ) ∣ F.poly.eval 1 := by rw [← dvd_abs,← Int.natCast_natAbs];exact_mod_cast hT
+    have e := congrArg (eval (1:ℤ)) hR
+    rw [eval_sub,eval_mul,eval_pow,eval_X,one_pow,mul_one,eval_C,eval_C,eval_mul] at e
+    rw [← dvd_neg,neg_sub,e]
+    exact dvd_mul_of_dvd_left h _
+  have hd' : ¬ ℓ ∣ U ∧ ¬ ℓ ∣ V ∧ ∀ k : ℕ, (ℓ:ℤ) ∣ (U:ℤ)^k - (V:ℤ)^k → n ∣ k := by
+    by_cases h1 : n = 1
+    · subst n
+      rw [pow_one,pow_one] at hd
+      have hUV : ℓ ∣ U → ℓ ∣ V := by
+        intro h
+        have hh' := dvd_sub (show (ℓ:ℤ) ∣ U by exact_mod_cast h) hd
+        rw [sub_sub_cancel] at hh'
+        exact_mod_cast hh'
+      have hU : ¬ ℓ ∣ U := by
+        intro h
+        exact hl.not_dvd_one (hc.gcd_eq_one ▸ Nat.dvd_gcd h (hUV h) : ℓ ∣ 1)
+      refine ⟨hU,?_,fun k _ => one_dvd k⟩
+      intro h
+      have hh' := dvd_add hd (show (ℓ:ℤ) ∣ V by exact_mod_cast h)
+      rw [sub_add_cancel] at hh'
+      exact hU (by exact_mod_cast hh')
+    obtain ⟨hU,hV,ho,_⟩ := prim_data hl (by omega : 2 ≤ n) hc hd he
+    exact ⟨hU,hV,ho⟩
+  obtain ⟨hU,hV,ho⟩ := hd'
+  have hc' := hfree
+  obtain ⟨v,hvl⟩ := place_exists ℓ
+  have hdeg : v.v (F.poly.leadingCoeff:ℂ) = 0 := by
+    rw [valuation_int v hvl _ (leadingCoeff_ne_zero.mpr F.prim.ne_zero)]
+    have h : ¬ ℓ ∣ F.poly.leadingCoeff.natAbs := by
+      intro h
+      have h' := h.trans (Int.natAbs_dvd_natAbs.mpr hdl)
+      rw [Int.natAbs_pow,Int.natAbs_natCast] at h'
+      exact hV (hl.dvd_of_dvd_pow h')
+    rw [Nat.factorization_eq_zero_of_not_dvd h,Nat.cast_zero]
+  have H (x : ℂ) (hxF : x ∈ F.points) :
+      x ≠ 0 ∧ x ≠ 1 ∧ x^(2*n) = ((U:ℂ)/V)^n ∧ v.v x = 0 ∧
+      v.v (1-x) ≤ v.v h + fibreDistance ℓ ℓ := by
+    obtain ⟨σ,rfl⟩ := (F.mem_points hb x).mp hxF
+    have e : (σ β)^(2*n) = ((U:ℂ)/V)^n := by
+      simpa only [_root_.map_pow,map_div₀,map_natCast] using congrArg σ hpow
+    have h0 : σ β ≠ 0 := by
+      intro h
+      rw [h,zero_pow (by positivity)] at e
+      exact (by positivity : ((U:ℂ)/V)^n ≠ 0) e.symm
+    have h1 : σ β ≠ 1 := by
+      intro h
+      have hβ : β = 1 := σ.injective (h.trans (_root_.map_one σ).symm)
+      have h' := hz.pow_eq_one
+      rw [hβ,one_pow,one_div,inv_pow,inv_eq_one] at h'
+      have hr : ((U:ℝ)/V)^n = 1 := by
+        apply Complex.ofReal_injective
+        push_cast
+        exact h'
+      have hrat : (U:ℝ)/V = 1 := (pow_eq_one_iff_of_nonneg (by positivity) hn0.ne').mp hr
+      have hlt : (1:ℝ) < (U:ℝ)/V := (one_lt_div (by positivity)).mpr (by exact_mod_cast hvu)
+      exact hlt.ne' hrat
+    have hu' : v.v (σ β) = 0 := by
+      have e' := congrArg v.v e
+      rw [v.power h0,v.power (by positivity : (U:ℂ)/V ≠ 0),div_eq_mul_inv,
+        v.mul _ _ (by positivity) (by positivity),v.inv (by positivity),hvl _ hu.ne',hvl _ hv.ne',
+        Nat.factorization_eq_zero_of_not_dvd hU,Nat.factorization_eq_zero_of_not_dvd hV] at e'
+      simp only [Nat.cast_zero,neg_zero,add_zero,mul_zero] at e'
+      exact (mul_eq_zero.mp e').resolve_left (by positivity)
+    exact ⟨h0,h1,e,hu',lift_bound hh v h0 h1 hu' (fun δ hδ => cap σ δ hδ v ℓ hvl hl hU hV ho hc' rfl)⟩
+  have hprod : ∀ x ∈ F.points, 1 - x ≠ 0 := fun x hx => sub_ne_zero.mpr (H x hx).2.1.symm
+  have hval := poly_at_one hb F
+  have hlead : (F.poly.leadingCoeff:ℂ) ≠ 0 := by exact_mod_cast leadingCoeff_ne_zero.mpr F.prim.ne_zero
+  have ht0 : F.poly.eval 1 ≠ 0 := by
+    intro h
+    rw [h,Int.cast_zero] at hval
+    exact mul_ne_zero hlead (Finset.prod_ne_zero_iff.mpr hprod) hval.symm
+  have ht : 0 < F.T := Int.natAbs_pos.mpr ht0
+  have hs : (F.T.factorization ℓ : ℝ) = ∑ x ∈ F.points, v.v (1-x) := by
+    unfold OrbitFactor.T
+    rw [← valuation_int v hvl _ ht0,hval,v.mul _ _ hlead (Finset.prod_ne_zero_iff.mpr hprod),
+      hdeg,zero_add,v.prod _ _ hprod]
+  have ht' := (hl.dvd_iff_one_le_factorization ht.ne').mp hT
+  obtain ⟨x,hx,hpos⟩ : ∃ x ∈ F.points, 0 < v.v (1-x) := by
+    by_contra! h
+    have ht'' : (0:ℝ) < F.T.factorization ℓ := by exact_mod_cast ht'
+    rw [hs] at ht''
+    exact ht''.not_ge (Finset.sum_nonpos h)
+  have hbound : (F.T.factorization ℓ : ℝ) ≤ v.v h + fibreDistance ℓ ℓ := by
+    rw [hs,Finset.sum_eq_single_of_mem x hx]
+    · exact (H x hx).2.2.2.2
+    intro y hy hne
+    obtain ⟨x0,_,xe,xu,_⟩ := H x hx
+    obtain ⟨y0,y1,ye,yu,_⟩ := H y hy
+    apply le_antisymm _ (v.nonneg y0 y1.symm yu)
+    by_contra! h
+    exact hne (v.same_power (d:=2*n) (by positivity)
+      (by rw [hvl _ (by positivity),Nat.factorization_eq_zero_of_not_dvd hc',Nat.cast_zero])
+      y0 x0 yu xu (Or.inr h) (Or.inr hpos) (ye.trans xe.symm))
+
+  have h3 : 3 ≤ ℓ := by
+    have hne : ℓ ≠ 2 := fun e => hc' (by rw [e];exact dvd_mul_right 2 n)
+    have := hl.two_le
+    omega
+  have h3r : 3 ≤ (ℓ:ℝ) := by exact_mod_cast h3
+  have hdlt : fibreDistance ℓ ℓ < 1 := by
+    rw [fibreDistance,ite_eq_left rfl]
+    exact (div_lt_iff₀ (by linarith : 0 < (ℓ:ℝ) - 1)).mpr (by linarith)
+  rw [hvl h hh.ne'] at hbound
+  have hlt : (F.T.factorization ℓ:ℝ) < (h.factorization ℓ:ℝ) + 1 := by linarith
+  have hlt' : F.T.factorization ℓ < h.factorization ℓ + 1 := by exact_mod_cast hlt
+  omega
+
+theorem local_bound {h r U V M n : ℕ} {D : ℚ} {A : ℕ → ℚ} {y : ℝ} {α : ℂ}
+    (hh : 0 < h) (hcop : Nat.Coprime r h) (hv : 0 < V) (hu : V < U) (hc : U.Coprime V)
+    (hm : 0 < M) (hD : 1 < |D|) (he : D^2 = ((U:ℚ)/V)^M)
+    (hA : OnResidue h (M*h) r A) (hy : IsAlgebraic ℚ y)
+    (hs : HasSum (term 1 D (M*h) A) (y*Real.pi)) (hα : hits D (M*h) A α)
+    (hn : 0 < n) (hz : IsPrimitiveRoot (phase U V h α) n)
+    (ℓ : ℕ) (hmax : ∀ (ε : ℂ) (m : ℕ), hits D (M*h) A ε → 0 < m →
+      IsPrimitiveRoot (phase U V h ε) m → n ∣ m → ¬ ℓ ∣ 2*m)
+    (F : OrbitFactor ((α^h)⁻¹)) (hl : ℓ.Prime) (hT : ℓ ∣ F.T)
+    (hmin : ¬ ∃ m : ℕ, 0 < m ∧ m < n ∧ (ℓ:ℤ) ∣ (U:ℤ)^m - (V:ℤ)^m) :
+    F.T.factorization ℓ ≤ h.factorization ℓ := by
+  have hU := hv.trans hu
+  let β := (α^h)⁻¹
+  have hz' : IsPrimitiveRoot (β^2/((U:ℂ)/V)) n := hz
+  refine norm_cap_at hh hn hu (hmax α n hα hn hz (dvd_refl _)) hU hv hc hz' F ?_ hl hT hmin
+  intro σ δ hd v q hvq hq huq hvq' ho _ hqeq
+  subst q
+  have hδ := transport hh hm hD hA hα σ hd
+  have hpow : ((σ β)^2/((U:ℂ)/V))^n = 1 := by
+    simpa only [map_pow,map_div₀,map_natCast,map_one] using congrArg σ hz'.pow_eq_one
+  have hunit := endpoint_unit hh (by omega : 0 < n) hU hv hvq huq hvq' hpow hd
+  have hn' := Nat.mul_pos hm hh
+  refine GenLocal.single_cap hh hcop hm hD hA hδ hq v hvq hunit
+    (fun t z ht hz => weighted_grid hn' hD hz ht hy hs v) ?_
+  intro hit x hx hne
+  obtain ⟨m,hm',hx'⟩ := order_data hU hv hm he hx.1
+  have hγ : (((x^h)⁻¹)^2/((U:ℂ)/V))^m = 1 := hx'.pow_eq_one
+  have he' : x^h = ((x^h)⁻¹)⁻¹ := (inv_inv _).symm
+  have hxunit := endpoint_unit hh hm' hU hv hvq huq hvq' hγ he'
+  obtain ⟨hx0,hx1⟩ := ActiveFibre.grid_unit hn' hD hx.1
+  apply le_antisymm _ (v.nonneg hx0 hx1 hxunit)
+  by_contra! hpos
+  have eq := active_at_coprime_order hh (by omega : 0 < n) hm' hU hv hvq hq huq hvq' ho (hmax x m hx hm' hx')
+    hpow hγ hd he' hit hpos
+  exact hne (by rw [hd,← eq,inv_inv])
+
+#print axioms active_at_coprime_order
+#print axioms norm_cap_at
+#print axioms local_bound
+end GenLocal
+end BBP.Prime13
+end
+
+-- BaseLocal.lean
+/-! # Order one and the eight exceptional order-two checks -/
+noncomputable section
+namespace BBP.Prime13.Rank.Fast.Mark
+open BBP.Coordinates BBP.Transform BBP.Plane ActiveFibre GenLocal Polynomial
+set_option maxHeartbeats 5300000
+set_option maxRecDepth 65536
+
+variable {U V n : ℕ} {β : ℂ} {c : Cert}
+
+theorem one_norm (hv : 0 < V) (hu : V < U) (hc : U.Coprime V)
+    (hp : PrimitiveRadix ((U:ℚ)/V)) (hz : IsPrimitiveRoot (β^2/((U:ℂ)/V)) 1)
+    (F : OrbitFactor β) : F.T = U-V := by
+  have hU := hv.trans hu
+  obtain ⟨g,d,e,hs⟩ := exists_sq_mul_squarefree (U*V)
+  have hUV := Nat.mul_pos hU hv
+  have hg : 0 < g := by
+    by_contra! h
+    rw [Nat.eq_zero_of_le_zero h,zero_pow (by decide : 2 ≠ 0),zero_mul] at e
+    omega
+  have hd : 2 ≤ d := by
+    rcases (show d = 0 ∨ d = 1 ∨ 2 ≤ d by omega) with h|h|h
+    · rw [h,mul_zero] at e
+      omega
+    · rw [h,mul_one] at e
+      exact (hp.nonsquare_product hv g e.symm).elim
+    · exact h
+  have hd' : 0 < d := by omega
+  have flip := Arith.conductor_flip hv hu (by decide : 0 < 1) hd'
+    hs hg (by rw [← e,mul_comm]) hz (Or.inl (fun h => by
+      have := Nat.le_of_dvd (by decide : 0 < 1) h
+      omega))
+  obtain ⟨he,hb⟩ := orbit_param hv hu (by decide : 0 < 1) hz
+  have hdeg : 2 ≤ F.poly.natDegree := by
+    have h := Arith.count_both hb F he hz (by decide) hU flip
+    exact le_trans (by decide : 2 ≤ 2*Nat.totient 1) (h.trans (Arith.count_degree hb F))
+  have hshort : Arith.short [-(U:ℤ),0,(V:ℤ)] 2 = true := by
+    unfold Arith.short
+    apply decide_eq_true
+    refine ⟨by simp,?_⟩
+    change Nat.gcd (-(U:ℤ)).natAbs (V:ℤ).natAbs = 1
+    rw [Int.natAbs_neg,Int.natAbs_natCast,Int.natAbs_natCast,hc.gcd_eq_one]
+  have hroot : aeval β (pol ℤ [-(U:ℤ),0,(V:ℤ)]) = 0 := by
+    have hs' := hz.pow_eq_one
+    rw [pow_one] at hs'
+    rw [hs',mul_one] at he
+    simp [pol]
+    linear_combination he
+  have eq := Arith.exact_of_short F hshort hdeg hroot
+  rw [eq]
+  simp only [List.sum_cons,List.sum_nil,add_zero,zero_add]
+  omega
+
+private theorem no_six_data :
+    ∀ q ∈ Arith.survivors, q.1 = 5 → (q.2.1 = 1 ∨ q.2.1 = 4) →
+      6 ∣ q.2.2.1 → 7 ∣ primPart q.2.2.1 q.2.2.2 := by
+  have h : (Arith.survivors.all fun q => decide (q.1 = 5 → (q.2.1 = 1 ∨ q.2.1 = 4) →
+      6 ∣ q.2.2.1 → 7 ∣ primPart q.2.2.1 q.2.2.2)) = true := by decide +kernel
+  exact fun _ hq => of_decide_eq_true (List.all_eq_true.mp h _ hq)
+
+private theorem special_no_seven (hs : Special2 c) : ¬ 7 ∣ c.h := by
+  obtain ⟨_,_,_,h⟩ := hs
+  simp only [Prod.mk.injEq] at h
+  omega
+
+theorem no_six (hs : Special2 c) (s : Slice c.u c.v) (he : s.h = c.h)
+    {m : ℕ} (hm : Present c.u c.v s.h (2*s.M) s.D s.A m) : ¬ 6 ∣ m := by
+  classical
+  intro h6
+  let P := fun k => Present c.u c.v s.h (2*s.M) s.D s.A k
+  let W := (Finset.Icc 3 (2*s.M)).filter (fun k => P k ∧ m ∣ k)
+  have mem (k) (hk : P k) (hd : m ∣ k) : k ∈ W := by
+    have h3 := Nat.le_of_dvd hm.1 h6
+    exact Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr
+      ⟨(show 3 ≤ m by omega).trans (Nat.le_of_dvd hk.1 hd),
+        Nat.le_of_dvd (Nat.mul_pos (by decide) s.hm) (present_dvd s.hv s.hu s.square hk)⟩,hk,hd⟩
+  obtain ⟨k,hk,hmax⟩ := Finset.exists_max_image W id ⟨m,mem m hm (dvd_refl _)⟩
+  obtain ⟨hi,hP,hdiv⟩ := Finset.mem_filter.mp hk
+  have peak : Peak c.u c.v s.h (2*s.M) s.D s.A k := by
+    refine ⟨(Finset.mem_Icc.mp hi).1,hP,?_⟩
+    intro j hj hd
+    exact le_antisymm (hmax _ (mem _ hj (hdiv.trans hd))) (Nat.le_of_dvd hj.1 hd)
+  obtain ⟨T,_,ha,hprod⟩ := s.survivor_data hs.1.ge {k}
+    (fun i hi => (Finset.mem_singleton.mp hi).symm ▸ peak)
+  rw [Finset.prod_singleton,he] at hprod
+  exact special_no_seven hs ((no_six_data _ (ha k (Finset.mem_singleton_self _))
+    hs.1 hs.2.1 (h6.trans hdiv)).trans hprod)
+
+theorem active_cap {r n : ℕ} {A : ℕ → ℚ} {y : ℝ} {α : ℂ}
+    (hh : 0 < c.h) (hcop : Nat.Coprime r c.h) (hv : 0 < c.v) (hu : c.v < c.u)
+    (hc : c.u.Coprime c.v) (hp : PrimitiveRadix ((c.u:ℚ)/c.v)) (hm : 0 < 2*c.E)
+    (hD : 1 < |((c.u:ℚ)/c.v)^c.E|) (hA : OnResidue c.h c.period r A)
+    (hy : IsAlgebraic ℚ y) (hy0 : y ≠ 0)
+    (hs : HasSum (term 1 (((c.u:ℚ)/c.v)^c.E) c.period A) (y*Real.pi))
+    (hα : hits (((c.u:ℚ)/c.v)^c.E) c.period A α) (hn : 0 < n)
+    (hz : IsPrimitiveRoot (phase c.u c.v c.h α) n) (F : OrbitFactor ((α^c.h)⁻¹)) :
+    Cap c n (normAt c n F) ∧ (n=2 → Special2 c →
+      (normAt c n F).factorization 3 ≤ c.h.factorization 3) := by
+  have he : (((c.u:ℚ)/c.v)^c.E)^2 = ((c.u:ℚ)/c.v)^(2*c.E) := by rw [← pow_mul,Nat.mul_comm]
+  have eq : normAt c n F = F.T := by
+    unfold normAt
+    split
+    · next h => subst n; exact (one_norm hv hu hc hp hz F).symm
+    · split
+      · next h => subst n; exact (two_norm hv hu hc hz F).symm
+      · rfl
+  rw [eq]
+  constructor
+  · intro ℓ hℓ hT hfree hmin
+    refine local_bound hh hcop hv hu hc hm hD he hA hy hs hα hn hz ℓ ?_ F hℓ hT hmin
+    intro x m hx hm' hmz _
+    have hem : m ∣ c.E := by
+      refine hmz.dvd_of_pow_eq_one _ ?_
+      have hU := hv.trans hu
+      rw [phase,div_pow,← pow_mul,inv_pow,← pow_mul,Nat.mul_comm c.h,
+        hx.1,inv_inv,Rat.cast_pow,
+        Rat.cast_div,Rat.cast_natCast,Rat.cast_natCast,div_self (by positivity)]
+    exact fun hd => hfree (hd.trans (Nat.mul_dvd_mul_left 2 hem))
+  · intro h2 hspec
+    subst n
+    by_cases hd : 3 ∣ F.T
+    · have hev : 2 ∣ c.E := by
+        obtain ⟨_,_,_,h⟩ := hspec
+        simp only [Prod.mk.injEq] at h
+        omega
+      let s : Slice c.u c.v := ⟨c.h,r,c.E,((c.u:ℚ)/c.v)^c.E,A,y,hv,hu,hc,hp,hh,hcop,
+        by omega,hev,rfl,hA,hy,hy0,hs⟩
+      refine local_bound hh hcop hv hu hc hm hD he hA hy hs hα (by decide) hz 3 ?_ F
+        (by decide) hd ?_
+      · intro x m hx hm' hmx hdm hd'
+        have hsix : 6 ∣ m := by omega
+        exact no_six hspec s rfl (m:=m) ⟨hm',x,hx,hmx⟩ hsix
+      · rintro ⟨k,hk,hk',hd'⟩
+        rw [show k=1 by omega,pow_one,pow_one,hspec.1] at hd'
+        rcases hspec.2.1 with h|h <;> rw [h] at hd' <;> norm_num at hd'
+    · rw [Nat.factorization_eq_zero_of_not_dvd hd]
+      exact Nat.zero_le _
+
+#print axioms one_norm
+#print axioms no_six
+#print axioms active_cap
+end BBP.Prime13.Rank.Fast.Mark
+end
+
+-- CaseThreeMarker.lean
+/-!
+# Exact marker values at roots of integral orbit factors
+
+Put β = s t with s² = U/V.  Multiplying the marker equation by
+(Vβ)^(m−1) clears the reciprocal powers and radicals simultaneously.
+The odd terms use the integer square root of DUV.  Polynomial division
+is used only to subtract multiples of a known vanishing factor.
+-/
+noncomputable section
+namespace BBP.Prime13.Rank.Fast.Mark
+open BBP.Prime13.Arith Polynomial Finset
+set_option maxHeartbeats 3400000
+set_option maxRecDepth 16384
+variable {c : Cert} {p : Params} {t β : ℂ} {s : ℝ} {g : ℕ} {a : ZL}
+
+def coeff (c : Cert) (p : Params) (g i : ℕ) : ℤ :=
+  p.z i * ((c.u*c.v:ℕ):ℤ)^(i/2) * (if i%2 = 0 then 1 else (g:ℤ))
+
+def poly (c : Cert) (p : Params) (g : ℕ) : ℕ → ZL
+  | 0 => [p.z 0 - 2*((2*c.E:ℕ):ℤ)]
+  | i+1 => coeff c p g (i+1) :: BBP.Prime13.scale (c.v:ℤ) (poly c p g i)
+
+def reduceBy (b : ZL) : ℕ → ZL → ZL
+  | 0, x => x
+  | k+1, x =>
+    let j := k+1-b.length
+    let q := atZ x k / atZ b (b.length-1)
+    reduceBy b k (minus x (Arith.shift (BBP.Prime13.scale q b) j))
+
+def accepts (c : Cert) (p : Params) (a : ZL) : Bool :=
+  let g := Nat.sqrt (c.u*c.v*c.D)
+  decide (g^2 = c.u*c.v*c.D) &&
+  allZero (reduceBy a (2*c.E) (poly c p g (2*c.E-1)))
+
+theorem reduce_eval (ha : aeval β (pol ℤ a) = 0) (k : ℕ) (x : ZL) :
+    aeval β (pol ℤ (reduceBy a k x)) = aeval β (pol ℤ x) := by
+  induction k generalizing x with
+  | zero => rfl
+  | succ k ih =>
+    rw [reduceBy,ih,pol_minus,pol_shift,pol_scale]
+    simp only [_root_.map_sub,_root_.map_mul,ha,mul_zero,sub_zero]
+
+theorem coeff_eval (hv : 0 < c.v) (hs : 0 < s) (he : s^2 = (c.u:ℝ)/c.v)
+    (hg : g^2 = c.u*c.v*c.D) (ht : t ≠ 0) (i : ℕ) :
+    (coeff c p g i:ℂ) =
+    ((s*t)*c.v)^i * (moment c p i * (t^i)⁻¹) := by
+  have hs' : (s*c.v)^2 = ((c.u*c.v:ℕ):ℝ) := by
+    rw [mul_pow,he,Nat.cast_mul]
+    field_simp
+  have hg' : (g:ℝ) = s*c.v*Real.sqrt c.D := by
+    have eq : (g:ℝ)^2 = (s*c.v*Real.sqrt c.D)^2 := by
+      rw [mul_pow,hs',Real.sq_sqrt (by positivity)]
+      exact_mod_cast hg
+    rcases sq_eq_sq_iff_eq_or_eq_neg.mp eq with h|h
+    · exact h
+    linarith [show 0 ≤ s*c.v*Real.sqrt c.D by positivity,show (0:ℝ) ≤ g by positivity]
+  have hsC : ((s:ℂ)*c.v)^2 = ((c.u*c.v:ℕ):ℂ) := by
+    simpa only [Complex.ofReal_pow,Complex.ofReal_mul,Complex.ofReal_natCast]
+      using congrArg Complex.ofReal hs'
+  have hgC : (g:ℂ) = (s:ℂ)*c.v*(Real.sqrt c.D:ℂ) := by
+    simpa only [Complex.ofReal_mul,Complex.ofReal_natCast] using congrArg Complex.ofReal hg'
+  rw [show (s:ℂ)*t*c.v = ((s:ℂ)*c.v)*t by ring,mul_pow,
+    show ∀ a b : ℂ, a*t^i*(b*(t^i)⁻¹) = a*b by
+      intro a b;field_simp]
+  have hp : ((s:ℂ)*c.v)^i =
+      ((c.u*c.v:ℕ):ℂ)^(i/2) * ((s:ℂ)*c.v)^(i%2) := by
+    conv_lhs => rw [show i = 2*(i/2)+i%2 by omega,pow_add,pow_mul,hsC]
+  rw [hp,coeff,moment]
+  rcases (show i%2 = 0 ∨ i%2 = 1 by omega) with hi|hi <;>
+    simp [hi,hgC] <;> ring
+
+theorem poly_eval (hv : 0 < c.v) (hs : 0 < s) (he : s^2 = (c.u:ℝ)/c.v)
+    (hg : g^2 = c.u*c.v*c.D) (ht : t ≠ 0) (i : ℕ) :
+    aeval ((s:ℂ)*t) (pol ℤ (poly c p g i)) =
+      ((s*t)*c.v)^i * ((∑ k ∈ range (i+1), moment c p k * (t^k)⁻¹) -
+      2*((2*c.E:ℕ):ℂ)) := by
+  induction i with
+  | zero =>
+    simp [poly,pol,moment]
+    rw [_root_.map_ofNat]
+  | succ i ih =>
+    rw [poly,pol,pol_scale]
+    have cast (x : ℤ) : algebraMap ℤ ℂ x = (x:ℂ) := by simp
+    simp only [_root_.map_add,_root_.map_mul,aeval_C,aeval_X,ih,Int.cast_id,cast,Int.cast_natCast]
+    rw [coeff_eval hv hs he hg ht,
+      sum_range_succ (fun k => moment c p k * (t^k)⁻¹) (i+1),
+      pow_succ (((s:ℂ)*t)*c.v) i]
+    ring
+
+theorem marker_eq (hv : 0 < c.v) (hE : 0 < c.E)
+    (hs : 0 < s) (he : s^2 = (c.u:ℝ)/c.v) (ht : t ≠ 0)
+    (ha : aeval ((s:ℂ)*t) (pol ℤ a) = 0) (hok : accepts c p a = true) :
+    marker c p t = 2*((2*c.E:ℕ):ℂ) := by
+  simp only [accepts,Bool.and_eq_true,decide_eq_true_eq] at hok
+  have hz := congrArg (aeval ((s:ℂ)*t) : ℤ[X] →ₐ[ℤ] ℂ) (zero_of_check _ hok.2)
+  rw [reduce_eval ha,poly_eval hv hs he hok.1 ht,show 2*c.E-1+1=2*c.E by omega,
+    _root_.map_zero] at hz
+  have hs' : (s:ℂ) ≠ 0 := by exact_mod_cast hs.ne'
+  exact sub_eq_zero.mp ((mul_eq_zero.mp hz).resolve_left (by positivity))
+
+#print axioms marker_eq
+end BBP.Prime13.Rank.Fast.Mark
+end
+
+-- CaseThreeChar.lean
+/-!
+# Quadratic signs on roots of unity
+
+The elementary Gauss sums for orders 3, 5, 7 and the two-power
+characters determine the action on all radicals required by the
+higher-order interval certificates.
+-/
+noncomputable section
+namespace BBP.Prime13.Rank.Sign
+open BBP.Plane
+set_option maxHeartbeats 4500000
+set_option maxRecDepth 8192
+variable {n t d : ℕ} {σ : RadAut} {u v : ℤ} {z : ℂ}
+
+def Act (σ : RadAut) (n t : ℕ) : Prop :=
+  ∀ w : ℂ, w^n = 1 → σ w = w^t
+
+def Root (σ : RadAut) (d : ℕ) (u : ℤ) : Prop :=
+  ∃ w : ℂ, w^2 = d ∧ σ w = (u:ℂ)*w
+
+theorem Root.mul {a b : ℕ} (h : Root σ a u) (k : Root σ b v) :
+    Root σ (a*b) (u*v) := by
+  obtain ⟨x,hx,e⟩ := h
+  obtain ⟨y,hy,f⟩ := k
+  refine ⟨x*y,?_,?_⟩
+  · rw [mul_pow,hx,hy,Nat.cast_mul]
+  · rw [_root_.map_mul,e,f,Int.cast_mul]
+    ring
+
+theorem Root.apply {s : ℂ} (hr : Root σ d u) (hs : s^2 = d) :
+    σ s = (u:ℂ)*s := by
+  obtain ⟨x,hx,he⟩ := hr
+  rcases sq_eq_sq_iff_eq_or_eq_neg.mp (hs.trans hx.symm) with rfl|h
+  · exact he
+  rw [h,_root_.map_neg,he,mul_neg]
+
+theorem full (hn : 0 < n) (hz : IsPrimitiveRoot z n) (he : σ z = z^t) : Act σ n t := by
+  have : NeZero n := ⟨hn.ne'⟩
+  intro w hw
+  obtain ⟨k,_,rfl⟩ := hz.eq_pow_of_pow_eq_one hw
+  rw [_root_.map_pow,he,← pow_mul,Nat.mul_comm, pow_mul]
+
+theorem Act.small {m : ℕ} {w : ℂ} (H : Act σ n t) (hm : m ∣ n) (hw : w^m = 1) :
+    σ w = w^(t%m) := by
+  obtain ⟨k,rfl⟩ := hm
+  rw [H w (by rw [pow_mul,hw,one_pow])]
+  conv_lhs => rw [← Nat.mod_add_div t m,pow_add,pow_mul,hw,one_pow,mul_one]
+
+def at4 (t : ℕ) : ℤ := if t%4 = 1 then 1 else -1
+def at8 (t : ℕ) : ℤ := if t%8 = 1 ∨ t%8 = 7 then 1 else -1
+def at3 (t : ℕ) : ℤ := if t%3 = 1 then 1 else -1
+def at5 (t : ℕ) : ℤ := if t%5 = 1 ∨ t%5 = 4 then 1 else -1
+def at7 (t : ℕ) : ℤ := if t%7 = 1 ∨ t%7 = 2 ∨ t%7 = 4 then 1 else -1
+
+theorem Act.I (H : Act σ n t) (h4 : 4 ∣ n) (hu : t%4 = 1 ∨ t%4 = 3) :
+    σ Complex.I = (at4 t:ℂ)*Complex.I := by
+  rw [H.small h4 Complex.I_pow_four]
+  rcases hu with h|h <;> norm_num [h,at4,show Complex.I^3 = -Complex.I by
+    rw [pow_succ,Complex.I_sq,neg_one_mul]]
+
+theorem Act.root8 (H : Act σ n t) (hd : 8 ∣ n) (hu : t%8 = 1 ∨ t%8 = 3 ∨ t%8 = 5 ∨ t%8 = 7) :
+    Root σ 2 (at8 t) := by
+  let w := Complex.exp (2 * Real.pi * Complex.I / (↑(8:ℕ) : ℂ))
+  have hw : IsPrimitiveRoot w 8 := Complex.isPrimitiveRoot_exp _ (by decide : (8:ℕ) ≠ 0)
+  have h8 : w^4 = -1 := Three.half_negative (by decide : 0 < 4) hw
+  have hs : σ (w-w^3) = (at8 t:ℂ)*(w-w^3) := by
+    simp only [_root_.map_sub,_root_.map_pow,H.small hd hw.pow_eq_one]
+    rcases hu with h|h|h|h <;> norm_num [h,at8]
+    · linear_combination (w^5-w) * h8
+    · linear_combination (-1*w^11+w^7-1*w^3+w^1) * h8
+    · linear_combination (-1*w^17+w^13-1*w^9+w^5+w^3-1*w^1) * h8
+  refine ⟨w-w^3,?_,?_⟩
+  · norm_num only [Nat.cast_ofNat]
+    linear_combination (w^2-2) * h8
+  · exact hs
+
+theorem Act.root3 (H : Act σ n t) (h4 : 4 ∣ n) (h4u : t%4 = 1 ∨ t%4 = 3)
+    (hd : 3 ∣ n) (hu : t%3 = 1 ∨ t%3 = 2) :
+    Root σ 3 (at4 t * at3 t) := by
+  let w := Complex.exp (2 * Real.pi * Complex.I / (↑(3:ℕ) : ℂ))
+  have hw : IsPrimitiveRoot w 3 := Complex.isPrimitiveRoot_exp _ (by decide : (3:ℕ) ≠ 0)
+  have h3 : w^2+w^1+1 = 0 := by
+    apply mul_right_cancel₀ (sub_ne_zero.mpr (hw.ne_one (by decide)))
+    rw [zero_mul]
+    linear_combination hw.pow_eq_one
+  have hs : σ (2*w+1) = (at3 t:ℂ)*(2*w+1) := by
+    simp only [_root_.map_add,_root_.map_mul,_root_.map_one,_root_.map_ofNat,H.small hd hw.pow_eq_one]
+    rcases hu with h|h <;> norm_num [h,at3]
+    · linear_combination (2) * h3
+  refine ⟨Complex.I*(2*w+1),?_,?_⟩
+  · norm_num only [Nat.cast_ofNat]
+    rw [mul_pow,Complex.I_sq]
+    linear_combination -4 * h3
+  · rw [_root_.map_mul,H.I h4 h4u,hs,Int.cast_mul]
+    ring
+
+theorem Act.root5 (H : Act σ n t) (hd : 5 ∣ n) (hu : t%5 = 1 ∨ t%5 = 2 ∨ t%5 = 3 ∨ t%5 = 4) :
+    Root σ 5 (at5 t) := by
+  let w := Complex.exp (2 * Real.pi * Complex.I / (↑(5:ℕ) : ℂ))
+  have hw : IsPrimitiveRoot w 5 := Complex.isPrimitiveRoot_exp _ (by decide : (5:ℕ) ≠ 0)
+  have h5 : w^4+w^3+w^2+w^1+1 = 0 := by
+    apply mul_right_cancel₀ (sub_ne_zero.mpr (hw.ne_one (by decide)))
+    rw [zero_mul]
+    linear_combination hw.pow_eq_one
+  have hs : σ (1+2*w+2*w^4) = (at5 t:ℂ)*(1+2*w+2*w^4) := by
+    simp only [_root_.map_add,_root_.map_mul,_root_.map_one,_root_.map_ofNat,_root_.map_pow,H.small hd hw.pow_eq_one]
+    rcases hu with h|h|h|h <;> norm_num [h,at5]
+    · linear_combination (2*w^4-2*w^3+2) * h5
+    · linear_combination (2*w^8-2*w^7+2*w^3-2*w^2+2) * h5
+    · linear_combination (2*w^12-2*w^11+2*w^7-2*w^6+2*w^2-2*w^1) * h5
+  refine ⟨1+2*w+2*w^4,?_,?_⟩
+  · norm_num only [Nat.cast_ofNat]
+    linear_combination (-4+8*w-4*w^3+4*w^4) * h5
+  · exact hs
+
+theorem Act.root7 (H : Act σ n t) (h4 : 4 ∣ n) (h4u : t%4 = 1 ∨ t%4 = 3)
+    (hd : 7 ∣ n) (hu : t%7 = 1 ∨ t%7 = 2 ∨ t%7 = 3 ∨ t%7 = 4 ∨ t%7 = 5 ∨ t%7 = 6) :
+    Root σ 7 (at4 t * at7 t) := by
+  let w := Complex.exp (2 * Real.pi * Complex.I / (↑(7:ℕ) : ℂ))
+  have hw : IsPrimitiveRoot w 7 := Complex.isPrimitiveRoot_exp _ (by decide : (7:ℕ) ≠ 0)
+  have h7 : w^6+w^5+w^4+w^3+w^2+w^1+1 = 0 := by
+    apply mul_right_cancel₀ (sub_ne_zero.mpr (hw.ne_one (by decide)))
+    rw [zero_mul]
+    linear_combination hw.pow_eq_one
+  have hs : σ (1+2*w+2*w^2+2*w^4) = (at7 t:ℂ)*(1+2*w+2*w^2+2*w^4) := by
+    simp only [_root_.map_add,_root_.map_mul,_root_.map_one,_root_.map_ofNat,_root_.map_pow,H.small hd hw.pow_eq_one]
+    rcases hu with h|h|h|h|h|h <;> norm_num [h,at7]
+    · linear_combination (2*w^2-2*w^1) * h7
+    · linear_combination (2*w^6-2*w^5+2) * h7
+    · linear_combination (2*w^10-2*w^9+2*w^3-2*w^1) * h7
+    · linear_combination (2*w^14-2*w^13+2*w^7-2*w^6+2*w^4-2*w^3+2) * h7
+    · linear_combination (2*w^18-2*w^17+2*w^11-2*w^10+2*w^6-2*w^5+2*w^4-2*w^3+2) * h7
+  refine ⟨Complex.I*(1+2*w+2*w^2+2*w^4),?_,?_⟩
+  · norm_num only [Nat.cast_ofNat]
+    rw [mul_pow,Complex.I_sq]
+    linear_combination -(8-4*w+4*w^2) * h7
+  · rw [_root_.map_mul,H.I h4 h4u,hs,Int.cast_mul]
+    ring
+
+#print axioms Act.root8
+#print axioms Act.root3
+#print axioms Act.root5
+#print axioms Act.root7
+end BBP.Prime13.Rank.Sign
+end
+
+-- CaseThreeRule.lean
+/-! # Correctness of the quadratic character tags -/
+noncomputable section
+namespace BBP.Prime13.Rank.Sign
+open BBP.Plane
+set_option maxHeartbeats 8400000
+set_option maxRecDepth 16384
+variable {n t d : ℕ} {σ : RadAut} {u : ℤ} {z s : ℂ}
+
+abbrev ok2 (n t : ℕ) := 8 ∣ n ∧ (t%8 = 1 ∨ t%8 = 3 ∨ t%8 = 5 ∨ t%8 = 7)
+abbrev ok3 (n t : ℕ) := 4 ∣ n ∧ (t%4 = 1 ∨ t%4 = 3) ∧ 3 ∣ n ∧ (t%3 = 1 ∨ t%3 = 2)
+abbrev ok5 (n t : ℕ) := 5 ∣ n ∧ (t%5 = 1 ∨ t%5 = 2 ∨ t%5 = 3 ∨ t%5 = 4)
+abbrev ok7 (n t : ℕ) := 4 ∣ n ∧ (t%4 = 1 ∨ t%4 = 3) ∧ 7 ∣ n ∧
+  (t%7 = 1 ∨ t%7 = 2 ∨ t%7 = 3 ∨ t%7 = 4 ∨ t%7 = 5 ∨ t%7 = 6)
+
+abbrev Tag (n d t : ℕ) (u : ℤ) :=
+  (d=2 ∧ ok2 n t ∧ u=at8 t) ∨
+  (d=3 ∧ ok3 n t ∧ u=at4 t*at3 t) ∨
+  (d=5 ∧ ok5 n t ∧ u=at5 t) ∨
+  (d=7 ∧ ok7 n t ∧ u=at4 t*at7 t) ∨
+  (d=6 ∧ ok2 n t ∧ ok3 n t ∧ u=at8 t*(at4 t*at3 t)) ∨
+  (d=10 ∧ ok2 n t ∧ ok5 n t ∧ u=at8 t*at5 t) ∨
+  (d=15 ∧ ok3 n t ∧ ok5 n t ∧ u=at4 t*at3 t*at5 t)
+
+set_option synthInstance.maxSize 4096 in
+instance tagDecidable (n d t : ℕ) (u : ℤ) : Decidable (Tag n d t u) := by
+  unfold Tag ok2 ok3 ok5 ok7
+  infer_instance
+
+theorem Act.tag (H : Act σ n t) (ht : Tag n d t u) : Root σ d u := by
+  have r2 (h : ok2 n t) := H.root8 h.1 h.2
+  have r3 (h : ok3 n t) := H.root3 h.1 h.2.1 h.2.2.1 h.2.2.2
+  have r5 (h : ok5 n t) := H.root5 h.1 h.2
+  have r7 (h : ok7 n t) := H.root7 h.1 h.2.1 h.2.2.1 h.2.2.2
+  rcases ht with ⟨rfl,h,rfl⟩|⟨rfl,h,rfl⟩|⟨rfl,h,rfl⟩|⟨rfl,h,rfl⟩|
+    ⟨rfl,h,k,rfl⟩|⟨rfl,h,k,rfl⟩|⟨rfl,h,k,rfl⟩
+  · exact r2 h
+  · exact r3 h
+  · exact r5 h
+  · exact r7 h
+  · exact (r2 h).mul (r3 k)
+  · exact (r2 h).mul (r5 k)
+  · exact (r3 h).mul (r5 k)
+
+def sf (d : ℕ) : Bool := allB (fun k => decide (k < 2 ∨ ¬ k*k ∣ d)) (d+1)
+
+theorem sf_ok (hd : 0 < d) (hs : sf d = true) : Squarefree d := by
+  intro k hk
+  have hm := (dvd_mul_right k k).trans hk
+  have hb := Nat.le_of_dvd hd hm
+  have hp := Nat.pos_of_dvd_of_pos hm hd
+  unfold sf at hs
+  have h := of_decide_eq_true (allB_spec hs k (by omega))
+  have := h.resolve_right (not_not.mpr hk)
+  rw [show k = 1 by omega]
+  exact isUnit_one
+
+abbrev Special (n d : ℕ) := 4 ∣ n ∧ ¬ 8 ∣ n ∧ (d=2 ∨ (d=6 ∧ 3 ∣ n))
+
+def core (c : Cert) : ℕ := if c.D%4=0 then c.D/4 else c.D
+def part (c : Cert) : ℕ := Nat.sqrt (c.u*c.v/core c)
+
+def check (c : Cert) : Bool :=
+  let d := core c
+  let g := part c
+  decide (c.E ≤ 2) ||
+    (decide (0<c.v ∧ 0<c.u ∧ 0<d ∧ 0<g ∧ c.u*c.v=d*g^2 ∧ 0<c.period) &&
+    (((sf d && decide (¬ d ∣ c.period)) || decide (Special c.period d)) ||
+      allB (fun i => decide (Tag c.period d (c.t i) (c.sg i))) c.d))
+
+theorem tags : catalogue.all check = true := by decide +kernel
+
+theorem table {c : Cert} {i : ℕ} (hc : c ∈ catalogue) (he : 2 < c.E) (hi : i < c.d) :
+    ∃ d g : ℕ, 0<c.v ∧ 0<c.u ∧ 0<d ∧ 0<g ∧ c.u*c.v=d*g^2 ∧ 0<c.period ∧
+      ((Squarefree d ∧ ¬d ∣ c.period) ∨ Special c.period d ∨
+        Tag c.period d (c.t i) (c.sg i)) := by
+  have h := List.all_eq_true.mp tags _ hc
+  simp only [check,Bool.or_eq_true,Bool.and_eq_true,decide_eq_true_eq] at h
+  obtain ⟨⟨hv,hu,hd,hg,hm,hn⟩,h⟩ := h.resolve_left (not_le.mpr he)
+  refine ⟨_,_,hv,hu,hd,hg,hm,hn,?_⟩
+  rcases h with (⟨hs,hb⟩|hs)|ha
+  · exact Or.inl ⟨sf_ok hd hs,hb⟩
+  · exact Or.inr (Or.inl hs)
+  · exact Or.inr (Or.inr (of_decide_eq_true (allB_spec ha i hi)))
+
+#print axioms Act.tag
+#print axioms table
+end BBP.Prime13.Rank.Sign
+end
+
+-- CaseThreeMarkRow.lean
+/-! # The possible roots of a marker equation -/
+noncomputable section
+namespace BBP.Prime13.Rank.Fast.Mark
+open BBP.Plane BBP.Prime13.Arith Polynomial
+set_option maxHeartbeats 3900000
+set_option maxRecDepth 16384
+
+variable {c : Cert} {p : Params} {n T q : ℕ} {β : ℂ}
+
+def reject (c : Cert) (n T q : ℕ) : Bool :=
+  decide (0 < T ∧ 0 < c.h ∧ c.v < c.u) &&
+  (decide (n = 2 ∧ Special2 c ∧ 3 ∣ T / Nat.gcd T c.h) ||
+    (decide (1 < q ∧ q ∣ T / Nat.gcd T c.h ∧ Nat.gcd q (2*c.E) = 1) &&
+      allB (fun k => decide (k = 0 ∨ Nat.gcd q (c.u^k-c.v^k) = 1)) n))
+
+theorem rejected (ha : reject c n T q = true) (hc : Cap c n T)
+    (hs : n = 2 → Special2 c → T.factorization 3 ≤ c.h.factorization 3) : False := by
+  simp only [reject,Bool.or_eq_true,Bool.and_eq_true,decide_eq_true_eq] at ha
+  obtain ⟨⟨ht,hh,hu⟩,hb⟩ := ha
+  rcases hb with ⟨h2,hc',hd⟩|⟨⟨hq,hd,he⟩,h⟩
+  · exact (GenLocal.strip ht hh (by decide : Nat.Prime 3) hd).not_ge (hs h2 hc')
+  obtain ⟨l,hl,hq'⟩ := Nat.exists_prime_and_dvd hq.ne'
+  have hd' := hq'.trans hd
+  have hl' := hd'.trans (Nat.div_dvd_of_dvd (Nat.gcd_dvd_left T c.h))
+  apply (GenLocal.strip ht hh hl hd').not_ge
+  apply hc l hl hl'
+  · intro he'
+    exact hl.not_dvd_one (he ▸ Nat.dvd_gcd hq' he')
+  rintro ⟨k,hk,hk',hy⟩
+  have hg := (of_decide_eq_true (allB_spec h k hk')).resolve_left hk.ne'
+  have hv : l ∣ c.u^k-c.v^k := by
+    rw [← Int.natCast_dvd_natCast,Nat.cast_sub (Nat.pow_le_pow_left hu.le _),
+      Nat.cast_pow,Nat.cast_pow]
+    exact hy
+  exact hl.not_dvd_one (hg ▸ Nat.dvd_gcd hq' hv)
+
+def signTest (c : Cert) (n : ℕ) : Bool :=
+  let d := Sign.core c
+  let g := Sign.part c
+  decide (0 < d ∧ 0 < g ∧ c.u*c.v = d*g^2) &&
+    ((Sign.sf d && decide ((¬ d ∣ n) ∨ (2 ∣ n ∧ ¬ d ∣ n/2))) ||
+      (@decide ((2 ∣ n ∧ EvenClass d n) ∨ (¬ 2 ∣ n ∧ OddClass d n))
+        (by unfold EvenClass OddClass; infer_instance)))
+
+theorem negative (hv : 0 < c.v) (hu : c.v < c.u) (hn : 0 < n)
+    (hz : IsPrimitiveRoot (β^2/((c.u:ℂ)/c.v)) n) (ht : signTest c n = true) :
+    ∃ σ : AutC, σ β = -β := by
+  simp only [signTest,Bool.and_eq_true,Bool.or_eq_true,decide_eq_true_eq] at ht
+  obtain ⟨⟨hd,hg,e⟩,ha⟩ := ht
+  rcases ha with ⟨hf,h⟩|h
+  · exact conductor_flip hv hu hn hd (Sign.sf_ok hd hf) hg e hz h
+  exact class_flip hv hu hn hd hg e hz h
+
+structure Row where
+  n : ℕ
+  a : ZL
+  b : ZL
+  L : List ℕ
+  R : List ℕ
+  qa : ℕ
+  qb : ℕ
+
+def allow (c : Cert) (p : Params) (n : ℕ) (a : ZL) (q : ℕ) (full : Bool) : Bool :=
+  if q = 0 then accepts c p a else
+    (reject c n a.sum.natAbs q &&
+      (if n=1 then decide (c.u-c.v=a.sum.natAbs)
+       else if n=2 then decide (c.u+c.v=a.sum.natAbs)
+       else if full then signTest c n && short a (2*n.totient)
+       else short a n.totient))
+
+def testRow (c : Cert) (p : Params) (r : Row) : Bool :=
+  Arith.check c.u c.v r.n r.a r.b r.L r.R &&
+    allow c p r.n r.a r.qa (r.b == [1]) &&
+    (r.b == [1] || allow c p r.n r.b r.qb false)
+
+variable {s : ℝ} {t : ℂ}
+theorem allowed {a : ZL} {b : Bool}
+    (hv : 0 < c.v) (hu : c.v < c.u) (hE : 0 < c.E)
+    (hs : 0 < s) (he : s^2 = (c.u:ℝ)/c.v) (ht : t ≠ 0) (hn : 0 < n)
+    (hz : IsPrimitiveRoot (((s:ℂ)*t)^2/((c.u:ℂ)/c.v)) n)
+    (F : OrbitFactor ((s:ℂ)*t)) (hc : Cap c n (normAt c n F))
+    (h2 : n = 2 → Special2 c → (normAt c n F).factorization 3 ≤ c.h.factorization 3)
+    (ha : aeval ((s:ℂ)*t) (pol ℤ a) = 0) (hok : allow c p n a q b = true) :
+    marker c p t = 2*((2*c.E:ℕ):ℂ) := by
+  rw [allow] at hok
+  split at hok
+  · exact marker_eq hv hE hs he ht ha hok
+  rw [Bool.and_eq_true] at hok
+  have eq : normAt c n F = a.sum.natAbs := by
+    obtain ⟨_,hb⟩ := hok
+    unfold normAt
+    split
+    · rename_i h
+      rw [ite_eq_left h] at hb
+      exact of_decide_eq_true hb
+    rename_i h
+    rw [ite_eq_right h] at hb
+    split
+    · rename_i h'
+      rw [ite_eq_left h'] at hb
+      exact of_decide_eq_true hb
+    rename_i h'
+    rw [ite_eq_right h'] at hb
+    obtain ⟨ef,hβ⟩ := orbit_param hv hu hn hz
+    split at hb
+    · rw [Bool.and_eq_true] at hb
+      exact exact_of_short F hb.2
+        ((count_both hβ F ef hz hn (hv.trans hu) (negative hv hu hn hz hb.1)).trans
+          (count_degree hβ F)) ha
+    exact exact_of_short F hb ((F.conjugate_count hβ ef hz hn (hv.trans hu)).trans
+      (count_degree hβ F)) ha
+  rw [eq] at hc h2
+  exact (rejected hok.1 hc h2).elim
+
+theorem row_ok {r : Row}
+    (hv : 0 < c.v) (hu : c.v < c.u) (hE : 0 < c.E)
+    (hs : 0 < s) (he : s^2 = (c.u:ℝ)/c.v) (ht : t ≠ 0) (hn : 0 < r.n)
+    (hz : IsPrimitiveRoot (((s:ℂ)*t)^2/((c.u:ℂ)/c.v)) r.n)
+    (F : OrbitFactor ((s:ℂ)*t)) (hc : Cap c r.n (normAt c r.n F))
+    (h2 : r.n = 2 → Special2 c → (normAt c r.n F).factorization 3 ≤ c.h.factorization 3)
+    (hok : testRow c p r = true) :
+    marker c p t = 2*((2*c.E:ℕ):ℂ) := by
+  simp only [testRow,Bool.and_eq_true,Bool.or_eq_true] at hok
+  obtain ⟨⟨h,ha⟩,hb⟩ := hok
+  rcases root_of_check hv hu hz h with e|e
+  · exact allowed hv hu hE hs he ht hn hz F hc h2 e ha
+  rcases hb with hb|hb
+  · rw [eq_of_beq hb] at e
+    simp [pol] at e
+  exact allowed hv hu hE hs he ht hn hz F hc h2 e hb
+
+#print axioms row_ok
+end BBP.Prime13.Rank.Fast.Mark
+end
+
+-- CaseThreeCheck.lean
+/-! # Certified marker equations for the higher-order grids
+
+For each pair of matrix and precision data, the list includes one
+row for every divisor of the phase bound. A nonzero witness discards
+a branch by a local exponent inequality. A zero witness invokes the
+polynomial marker identity. No assumption on a generator is needed.
+-/
+noncomputable section
+namespace BBP.Prime13.Rank.Fast.Mark
+set_option maxHeartbeats 36000000
+set_option maxRecDepth 65536
+
+def bundle (p : Params) (c : Cert) (rs : List Row) : Bool :=
+  decide (c.E ≤ 2) ||
+  ((decide (0 < c.v ∧ c.v < c.u) &&
+  allB (fun k => decide (¬ (k+1) ∣ c.E) || rs.any (fun r => r.n == k+1)) c.E) &&
+  rs.all (testRow c p))
+
+theorem bundle_ok {c : Cert} {p : Params} {rs : List Row}
+    (h : bundle p c rs = true) (he : 2 < c.E) : Correct c p := by
+  intro s t n hs heq ht hn hd hz F hcap h2
+  rw [bundle,Bool.or_eq_true,decide_eq_true_eq] at h
+  have h' := h.resolve_left (not_le.mpr he)
+  rw [Bool.and_eq_true,Bool.and_eq_true] at h'
+  obtain ⟨hv,hu⟩ := of_decide_eq_true h'.1.1
+  have hle := Nat.le_of_dvd (by omega : 0 < c.E) hd
+  have hx := allB_spec h'.1.2 (n-1) (by omega)
+  rw [Bool.or_eq_true,decide_eq_true_eq,Nat.sub_add_cancel hn] at hx
+  obtain ⟨r,hr,hrn⟩ := List.any_eq_true.mp (hx.resolve_left (not_not.mpr hd))
+  have hnr : r.n = n := eq_of_beq hrn
+  subst n
+  exact row_ok hv hu (by omega) hs heq ht hn hz F hcap h2 (List.all_eq_true.mp h'.2 _ hr)
+
+def run : List (Params × Cert) → List (List Row) → Bool
+  | [], [] => true
+  | (p,c)::ps, rs::ss => bundle p c rs && run ps ss
+  | _, _ => false
+
+def Done (L : List (Params × Cert)) : Prop :=
+  ∀ pc ∈ L, 2 < pc.2.E → Correct pc.2 pc.1
+
+theorem done_of_run {L : List (Params × Cert)} (ss : List (List Row))
+    (h : run L ss = true) : Done L := by
+  induction L generalizing ss with
+  | nil => simp [Done]
+  | cons pc L ih =>
+    obtain ⟨p,c⟩ := pc
+    cases ss with
+    | nil => simp [run] at h
+    | cons rs ss =>
+      rw [run,Bool.and_eq_true] at h
+      intro x hx
+      rcases List.mem_cons.mp hx with rfl|h'
+      · exact bundle_ok h.1
+      exact ih ss h.2 _ h'
+
+theorem Done.join {L : List (Params × Cert)} (n : ℕ)
+    (hl : Done (L.take n)) (hr : Done (L.drop n)) : Done L := by
+  intro pc h
+  rw [← List.take_append_drop n L,List.mem_append] at h
+  exact h.elim (hl pc) (hr pc)
+
+def inputs := parameters.zip catalogue
+
+private def b0 : List (List Row) := [
+  [⟨1,[-5,0,3],[1],[],[],0,0⟩,⟨2,[5,0,3],[1],[1],[],0,0⟩,⟨3,[25,0,15,0,9],[1],[1],[],49,0⟩,⟨4,[25,0,0,0,9],[1],[2],[],0,0⟩,⟨5,[625,0,375,0,225,0,135,0,81],[1],[1],[],1441,0⟩,⟨6,[25,0,-15,0,9],[1],[2,3],[1],19,0⟩,⟨10,[625,0,-375,0,225,0,-135,0,81],[1],[2,5],[1],421,0⟩,⟨12,[625,0,0,0,-225,0,0,0,81],[1],[4,6],[2],481,0⟩,⟨15,[390625,0,-234375,0,0,0,84375,0,-50625,0,30375,0,0,0,-10935,0,6561],[1],[3,5],[1],216001,0⟩,⟨20,[390625,0,0,0,-140625,0,0,0,50625,0,0,0,-18225,0,0,0,6561],[1],[4,10],[2],288961,0⟩,⟨30,[625,-1875,3000,-3375,2925,-2025,1080,-405,81],[625,1875,3000,3375,2925,2025,1080,405,81],[1,6,10,15],[2,3,5],0,15391⟩,⟨60,[152587890625,0,0,0,54931640625,0,0,0,0,0,0,0,-7119140625,0,0,0,-2562890625,0,0,0,-922640625,0,0,0,0,0,0,0,119574225,0,0,0,43046721],[1],[2,12,20,30],[4,6,10],197077480321,0⟩]]
+
+private theorem b0_ok : Done ((((inputs).take 45).take 6).take 1) := done_of_run b0 (by decide +kernel)
+
+private def b1 : List (List Row) := [
+  [⟨1,[-5,0,4],[1],[],[],0,0⟩,⟨2,[5,0,4],[1],[1],[],1,0⟩,⟨3,[25,0,20,0,16],[1],[1],[],61,0⟩,⟨5,[25,-50,60,-40,16],[25,50,60,40,16],[1],[],11,191⟩,⟨6,[25,0,-20,0,16],[1],[2,3],[1],7,0⟩,⟨10,[625,0,-500,0,400,0,-320,0,256],[1],[2,5],[1],461,0⟩,⟨15,[625,-1250,1000,-1000,1200,-800,640,-640,256],[625,1250,1000,1000,1200,800,640,640,256],[3,5],[1],0,7411⟩,⟨30,[390625,0,312500,0,0,0,-200000,0,-160000,0,-128000,0,0,0,81920,0,65536],[1],[1,6,10,15],[2,3,5],362581,0⟩]]
+
+private theorem b1_ok : Done (((((((inputs).take 45).take 6).drop 1).take 3).take 2).take 1) := done_of_run b1 (by decide +kernel)
+
+private def b2 : List (List Row) := [
+  [⟨1,[-5,0,4],[1],[],[],0,0⟩,⟨2,[5,0,4],[1],[1],[],1,0⟩,⟨3,[25,0,20,0,16],[1],[1],[],61,0⟩,⟨5,[25,-50,60,-40,16],[25,50,60,40,16],[1],[],0,191⟩,⟨6,[25,0,-20,0,16],[1],[2,3],[1],7,0⟩,⟨10,[625,0,-500,0,400,0,-320,0,256],[1],[2,5],[1],461,0⟩,⟨15,[625,-1250,1000,-1000,1200,-800,640,-640,256],[625,1250,1000,1000,1200,800,640,640,256],[3,5],[1],0,7411⟩,⟨30,[390625,0,312500,0,0,0,-200000,0,-160000,0,-128000,0,0,0,81920,0,65536],[1],[1,6,10,15],[2,3,5],362581,0⟩]]
+
+private theorem b2_ok : Done (((((((inputs).take 45).take 6).drop 1).take 3).take 2).drop 1) := done_of_run b2 (by decide +kernel)
+
+private def b3 : List (List Row) := [
+  [⟨1,[-5,0,3],[1],[],[],0,0⟩,⟨2,[5,0,3],[1],[1],[],0,0⟩,⟨3,[25,0,15,0,9],[1],[1],[],49,0⟩,⟨5,[625,0,375,0,225,0,135,0,81],[1],[1],[],131,0⟩,⟨6,[25,0,-15,0,9],[1],[2,3],[1],19,0⟩,⟨10,[625,0,-375,0,225,0,-135,0,81],[1],[2,5],[1],421,0⟩,⟨15,[390625,0,-234375,0,0,0,84375,0,-50625,0,30375,0,0,0,-10935,0,6561],[1],[3,5],[1],216001,0⟩,⟨30,[625,-1875,3000,-3375,2925,-2025,1080,-405,81],[625,1875,3000,3375,2925,2025,1080,405,81],[1,6,10,15],[2,3,5],0,15391⟩]]
+
+private theorem b3_ok : Done ((((((inputs).take 45).take 6).drop 1).take 3).drop 2) := done_of_run b3 (by decide +kernel)
+
+private def b4 : List (List Row) := [
+  [⟨1,[-10,0,9],[1],[],[],0,0⟩,⟨2,[10,0,9],[1],[1],[],19,0⟩,⟨4,[100,0,0,0,81],[1],[2],[],181,0⟩,⟨5,[10000,0,9000,0,8100,0,7290,0,6561],[1],[1],[],40951,0⟩,⟨10,[10000,0,-9000,0,8100,0,-7290,0,6561],[1],[2,5],[1],8371,0⟩,⟨20,[10000,-30000,45000,-54000,56700,-48600,36450,-21870,6561],[10000,30000,45000,54000,56700,48600,36450,21870,6561],[4,10],[2],0,309181⟩]]
+
+private theorem b4_ok : Done ((((((inputs).take 45).take 6).drop 1).drop 3).take 1) := done_of_run b4 (by decide +kernel)
+
+private def b5 : List (List Row) := [
+  [⟨1,[-5,0,4],[1],[],[],0,0⟩,⟨2,[5,0,4],[1],[1],[],0,0⟩,⟨3,[25,0,20,0,16],[1],[1],[],61,0⟩,⟨5,[25,-50,60,-40,16],[25,50,60,40,16],[1],[],11,191⟩,⟨6,[25,0,-20,0,16],[1],[2,3],[1],0,0⟩,⟨10,[625,0,-500,0,400,0,-320,0,256],[1],[2,5],[1],461,0⟩,⟨15,[625,-1250,1000,-1000,1200,-800,640,-640,256],[625,1250,1000,1000,1200,800,640,640,256],[3,5],[1],0,7411⟩,⟨30,[390625,0,312500,0,0,0,-200000,0,-160000,0,-128000,0,0,0,81920,0,65536],[1],[1,6,10,15],[2,3,5],362581,0⟩]]
+
+private theorem b5_ok : Done ((((((inputs).take 45).take 6).drop 1).drop 3).drop 1) := done_of_run b5 (by decide +kernel)
+
+private def b6 : List (List Row) := [
+  [⟨1,[-5,0,3],[1],[],[],0,0⟩,⟨2,[5,0,3],[1],[1],[],0,0⟩,⟨3,[25,0,15,0,9],[1],[1],[],7,0⟩,⟨5,[625,0,375,0,225,0,135,0,81],[1],[1],[],1441,0⟩,⟨6,[25,0,-15,0,9],[1],[2,3],[1],19,0⟩,⟨10,[625,0,-375,0,225,0,-135,0,81],[1],[2,5],[1],421,0⟩,⟨15,[390625,0,-234375,0,0,0,84375,0,-50625,0,30375,0,0,0,-10935,0,6561],[1],[3,5],[1],216001,0⟩,⟨30,[625,-1875,3000,-3375,2925,-2025,1080,-405,81],[625,1875,3000,3375,2925,2025,1080,405,81],[1,6,10,15],[2,3,5],0,15391⟩]]
+
+private theorem b6_ok : Done (((((((inputs).take 45).drop 6).take 13).take 5).take 3).take 1) := done_of_run b6 (by decide +kernel)
+
+private def b7 : List (List Row) := [
+  [⟨1,[-9,0,7],[1],[],[],0,0⟩,⟨2,[9,0,7],[1],[1],[],0,0⟩,⟨7,[531441,0,413343,0,321489,0,250047,0,194481,0,151263,0,117649],[1],[1],[],1979713,0⟩,⟨14,[729,-1701,1701,-1323,1323,-1029,343],[729,1701,1701,1323,1323,1029,343],[2,7],[1],0,8149⟩],
+  [⟨1,[-5,0,2],[1],[],[],0,0⟩,⟨2,[5,0,2],[1],[1],[],7,0⟩,⟨4,[25,0,0,0,4],[1],[2],[],29,0⟩,⟨5,[625,0,250,0,100,0,40,0,16],[1],[1],[],1031,0⟩,⟨10,[625,0,-250,0,100,0,-40,0,16],[1],[2,5],[1],451,0⟩,⟨20,[625,-1250,1250,-1000,700,-400,200,-80,16],[625,1250,1250,1000,700,400,200,80,16],[4,10],[2],0,5521⟩]]
+
+private theorem b7_ok : Done (((((((inputs).take 45).drop 6).take 13).take 5).take 3).drop 1) := done_of_run b7 (by decide +kernel)
+
+private def b9 : List (List Row) := [
+  [⟨1,[-8,0,5],[1],[],[],3,0⟩,⟨2,[8,0,5],[1],[1],[],13,0⟩,⟨4,[64,0,0,0,25],[1],[2],[],89,0⟩,⟨5,[4096,0,2560,0,1600,0,1000,0,625],[1],[1],[],9881,0⟩,⟨10,[4096,0,-2560,0,1600,0,-1000,0,625],[1],[2,5],[1],2761,0⟩,⟨20,[4096,-10240,12800,-12800,11200,-8000,5000,-2500,625],[4096,10240,12800,12800,11200,8000,5000,2500,625],[4,10],[2],0,67261⟩],
+  [⟨1,[-5,0,1],[1],[],[],0,0⟩,⟨2,[5,0,1],[1],[1],[],1,0⟩,⟨3,[25,0,5,0,1],[1],[1],[],31,0⟩,⟨5,[25,-25,15,-5,1],[25,25,15,5,1],[1],[],11,71⟩,⟨6,[25,0,-5,0,1],[1],[2,3],[1],7,0⟩,⟨10,[625,0,-125,0,25,0,-5,0,1],[1],[2,5],[1],521,0⟩,⟨15,[625,-625,250,-125,75,-25,10,-5,1],[625,625,250,125,75,25,10,5,1],[3,5],[1],0,1741⟩,⟨30,[390625,0,78125,0,0,0,-3125,0,-625,0,-125,0,0,0,5,0,1],[1],[1,6,10,15],[2,3,5],464881,0⟩]]
+
+private theorem b9_ok : Done ((((((inputs).take 45).drop 6).take 13).take 5).drop 3) := done_of_run b9 (by decide +kernel)
+
+private def b11 : List (List Row) := [
+  [⟨1,[-32,0,25],[1],[],[],7,0⟩,⟨2,[32,0,25],[1],[1],[],19,0⟩,⟨3,[1024,0,800,0,625],[1],[1],[],2449,0⟩,⟨4,[32,-40,25],[32,40,25],[2],[],17,97⟩,⟨6,[1024,0,-800,0,625],[1],[2,3],[1],283,0⟩,⟨12,[1024,-1280,800,-1000,625],[1024,1280,800,1000,625],[4,6],[2],0,4729⟩],
+  [⟨1,[-9,0,8],[1],[],[],0,0⟩,⟨2,[9,0,8],[1],[1],[],17,0⟩,⟨3,[81,0,72,0,64],[1],[1],[],217,0⟩,⟨4,[9,-12,8],[9,12,8],[2],[],5,29⟩,⟨6,[81,0,-72,0,64],[1],[2,3],[1],73,0⟩,⟨12,[81,-108,72,-96,64],[81,108,72,96,64],[4,6],[2],0,421⟩],
+  [⟨1,[-7,0,4],[1],[],[],3,0⟩,⟨2,[7,0,4],[1],[1],[],11,0⟩,⟨7,[117649,0,67228,0,38416,0,21952,0,12544,0,7168,0,4096],[1],[1],[],269053,0⟩,⟨14,[343,-686,588,-392,336,-224,64],[343,686,588,392,336,224,64],[2,7],[1],0,2633⟩],
+  [⟨1,[-49,0,48],[1],[],[],0,0⟩,⟨2,[49,0,48],[1],[1],[],97,0⟩,⟨3,[2401,0,2352,0,2304],[1],[1],[],7057,0⟩,⟨6,[49,-84,48],[49,84,48],[2,3],[1],0,181⟩],
+  [⟨1,[-9,0,8],[1],[],[],0,0⟩,⟨2,[9,0,8],[1],[1],[],17,0⟩,⟨3,[81,0,72,0,64],[1],[1],[],217,0⟩,⟨4,[9,-12,8],[9,12,8],[2],[],5,29⟩,⟨6,[81,0,-72,0,64],[1],[2,3],[1],73,0⟩,⟨12,[81,-108,72,-96,64],[81,108,72,96,64],[4,6],[2],0,421⟩],
+  [⟨1,[-5,0,4],[1],[],[],0,0⟩,⟨2,[5,0,4],[1],[1],[],9,0⟩,⟨5,[25,-50,60,-40,16],[25,50,60,40,16],[1],[],0,191⟩,⟨10,[625,0,-500,0,400,0,-320,0,256],[1],[2,5],[1],461,0⟩],
+  [⟨1,[-5,0,1],[1],[],[],0,0⟩,⟨2,[5,0,1],[1],[1],[],3,0⟩,⟨4,[25,0,0,0,1],[1],[2],[],0,0⟩,⟨5,[25,-25,15,-5,1],[25,25,15,5,1],[1],[],0,71⟩,⟨10,[625,0,-125,0,25,0,-5,0,1],[1],[2,5],[1],521,0⟩,⟨20,[390625,0,0,0,-15625,0,0,0,625,0,0,0,-25,0,0,0,1],[1],[4,10],[2],375601,0⟩],
+  [⟨1,[-9,0,7],[1],[],[],0,0⟩,⟨2,[9,0,7],[1],[1],[],0,0⟩,⟨7,[531441,0,413343,0,321489,0,250047,0,194481,0,151263,0,117649],[1],[1],[],1979713,0⟩,⟨14,[729,-1701,1701,-1323,1323,-1029,343],[729,1701,1701,1323,1323,1029,343],[2,7],[1],0,8149⟩]]
+
+private theorem b11_ok : Done (((((inputs).take 45).drop 6).take 13).drop 5) := done_of_run b11 (by decide +kernel)
+
+private def b19 : List (List Row) := [
+  [⟨1,[-20,0,19],[1],[],[],0,0⟩,⟨2,[20,0,19],[1],[1],[],13,0⟩,⟨3,[400,0,380,0,361],[1],[1],[],1141,0⟩,⟨6,[400,0,-380,0,361],[1],[2,3],[1],0,0⟩],
+  [⟨1,[-5,0,4],[1],[],[],0,0⟩,⟨2,[5,0,4],[1],[1],[],9,0⟩,⟨5,[25,-50,60,-40,16],[25,50,60,40,16],[1],[],0,191⟩,⟨10,[625,0,-500,0,400,0,-320,0,256],[1],[2,5],[1],461,0⟩],
+  [⟨1,[-7,0,1],[1],[],[],3,0⟩,⟨2,[7,0,1],[1],[1],[],0,0⟩,⟨7,[117649,0,16807,0,2401,0,343,0,49,0,7,0,1],[1],[1],[],137257,0⟩,⟨14,[343,-343,147,-49,21,-7,1],[343,343,147,49,21,7,1],[2,7],[1],0,911⟩],
+  [⟨1,[-25,0,18],[1],[],[],7,0⟩,⟨2,[25,0,18],[1],[1],[],43,0⟩,⟨3,[625,0,450,0,324],[1],[1],[],1399,0⟩,⟨4,[25,-30,18],[25,30,18],[2],[],13,73⟩,⟨6,[625,0,-450,0,324],[1],[2,3],[1],499,0⟩,⟨12,[625,-750,450,-540,324],[625,750,450,540,324],[4,6],[2],0,2689⟩],
+  [⟨1,[-400,0,363],[1],[],[],37,0⟩,⟨2,[400,0,363],[1],[1],[],763,0⟩,⟨3,[160000,0,145200,0,131769],[1],[1],[],436969,0⟩,⟨6,[400,-660,363],[400,660,363],[2,3],[1],0,1423⟩],
+  [⟨1,[-5,0,4],[1],[],[],0,0⟩,⟨2,[5,0,4],[1],[1],[],0,0⟩,⟨5,[25,-50,60,-40,16],[25,50,60,40,16],[1],[],0,191⟩,⟨10,[625,0,-500,0,400,0,-320,0,256],[1],[2,5],[1],461,0⟩],
+  [⟨1,[-5,0,1],[1],[],[],0,0⟩,⟨2,[5,0,1],[1],[1],[],0,0⟩,⟨5,[25,-25,15,-5,1],[25,25,15,5,1],[1],[],0,71⟩,⟨10,[625,0,-125,0,25,0,-5,0,1],[1],[2,5],[1],521,0⟩],
+  [⟨1,[-363,0,361],[1],[],[],0,0⟩,⟨2,[363,0,361],[1],[1],[],181,0⟩,⟨3,[131769,0,131043,0,130321],[1],[1],[],393133,0⟩,⟨6,[363,-627,361],[363,627,361],[2,3],[1],0,1351⟩],
+  [⟨1,[-32,0,27],[1],[],[],5,0⟩,⟨2,[32,0,27],[1],[1],[],59,0⟩,⟨3,[1024,0,864,0,729],[1],[1],[],2617,0⟩,⟨4,[1024,0,0,0,729],[1],[2],[],1753,0⟩,⟨6,[1024,0,-864,0,729],[1],[2,3],[1],889,0⟩,⟨12,[1024,-2304,2592,-1944,729],[1024,2304,2592,1944,729],[4,6],[2],0,8593⟩],
+  [⟨1,[-27,0,25],[1],[],[],0,0⟩,⟨2,[27,0,25],[1],[1],[],13,0⟩,⟨3,[729,0,675,0,625],[1],[1],[],2029,0⟩,⟨6,[27,-45,25],[27,45,25],[2,3],[1],7,0⟩],
+  [⟨1,[-6,0,1],[1],[],[],5,0⟩,⟨2,[6,0,1],[1],[1],[],7,0⟩,⟨3,[36,0,6,0,1],[1],[1],[],43,0⟩,⟨4,[36,0,0,0,1],[1],[2],[],37,0⟩,⟨6,[36,0,-6,0,1],[1],[2,3],[1],31,0⟩,⟨12,[36,-36,18,-6,1],[36,36,18,6,1],[4,6],[2],13,0⟩]]
+
+private theorem b19_ok : Done ((((((inputs).take 45).drop 6).drop 13).take 15).take 11) := done_of_run b19 (by decide +kernel)
+
+private def b30 : List (List Row) := [
+  [⟨1,[-75,0,64],[1],[],[],11,0⟩,⟨2,[75,0,64],[1],[1],[],139,0⟩,⟨3,[5625,0,4800,0,4096],[1],[1],[],14521,0⟩,⟨6,[75,-120,64],[75,120,64],[2,3],[1],0,259⟩],
+  [⟨1,[-8,0,7],[1],[],[],0,0⟩,⟨2,[8,0,7],[1],[1],[],0,0⟩,⟨3,[64,0,56,0,49],[1],[1],[],169,0⟩,⟨6,[64,0,-56,0,49],[1],[2,3],[1],0,0⟩],
+  [⟨1,[-9,0,5],[1],[],[],0,0⟩,⟨2,[9,0,5],[1],[1],[],7,0⟩,⟨5,[81,-135,135,-75,25],[81,135,135,75,25],[1],[],0,451⟩,⟨10,[6561,0,-3645,0,2025,0,-1125,0,625],[1],[2,5],[1],4441,0⟩],
+  [⟨1,[-5,0,4],[1],[],[],0,0⟩,⟨2,[5,0,4],[1],[1],[],1,0⟩,⟨3,[25,0,20,0,16],[1],[1],[],61,0⟩,⟨5,[25,-50,60,-40,16],[25,50,60,40,16],[1],[],11,191⟩,⟨6,[25,0,-20,0,16],[1],[2,3],[1],7,0⟩,⟨10,[625,0,-500,0,400,0,-320,0,256],[1],[2,5],[1],461,0⟩,⟨15,[625,-1250,1000,-1000,1200,-800,640,-640,256],[625,1250,1000,1000,1200,800,640,640,256],[3,5],[1],0,7411⟩,⟨30,[390625,0,312500,0,0,0,-200000,0,-160000,0,-128000,0,0,0,81920,0,65536],[1],[1,6,10,15],[2,3,5],362581,0⟩]]
+
+private theorem b30_ok : Done ((((((inputs).take 45).drop 6).drop 13).take 15).drop 11) := done_of_run b30 (by decide +kernel)
+
+private def b34 : List (List Row) := [
+  [⟨1,[-5,0,3],[1],[],[],0,0⟩,⟨2,[5,0,3],[1],[1],[],0,0⟩,⟨3,[25,0,15,0,9],[1],[1],[],49,0⟩,⟨5,[625,0,375,0,225,0,135,0,81],[1],[1],[],1441,0⟩,⟨6,[25,0,-15,0,9],[1],[2,3],[1],19,0⟩,⟨10,[625,0,-375,0,225,0,-135,0,81],[1],[2,5],[1],421,0⟩,⟨15,[390625,0,-234375,0,0,0,84375,0,-50625,0,30375,0,0,0,-10935,0,6561],[1],[3,5],[1],216001,0⟩,⟨30,[625,-1875,3000,-3375,2925,-2025,1080,-405,81],[625,1875,3000,3375,2925,2025,1080,405,81],[1,6,10,15],[2,3,5],0,15391⟩]]
+
+private theorem b34_ok : Done ((((((inputs).take 45).drop 6).drop 13).drop 15).take 1) := done_of_run b34 (by decide +kernel)
+
+private def b35 : List (List Row) := [
+  [⟨1,[-361,0,300],[1],[],[],61,0⟩,⟨2,[361,0,300],[1],[1],[],661,0⟩,⟨3,[130321,0,108300,0,90000],[1],[1],[],328621,0⟩,⟨6,[361,-570,300],[361,570,300],[2,3],[1],0,1231⟩],
+  [⟨1,[-363,0,289],[1],[],[],37,0⟩,⟨2,[363,0,289],[1],[1],[],163,0⟩,⟨3,[131769,0,104907,0,83521],[1],[1],[],320197,0⟩,⟨6,[363,-561,289],[363,561,289],[2,3],[1],0,1213⟩],
+  [⟨1,[-49,0,48],[1],[],[],0,0⟩,⟨2,[49,0,48],[1],[1],[],97,0⟩,⟨3,[2401,0,2352,0,2304],[1],[1],[],7057,0⟩,⟨6,[49,-84,48],[49,84,48],[2,3],[1],0,181⟩],
+  [⟨1,[-27,0,25],[1],[],[],0,0⟩,⟨2,[27,0,25],[1],[1],[],0,0⟩,⟨3,[729,0,675,0,625],[1],[1],[],2029,0⟩,⟨6,[27,-45,25],[27,45,25],[2,3],[1],0,97⟩],
+  [⟨1,[-17,0,16],[1],[],[],0,0⟩,⟨2,[17,0,16],[1],[1],[],11,0⟩,⟨3,[289,0,272,0,256],[1],[1],[],817,0⟩,⟨6,[289,0,-272,0,256],[1],[2,3],[1],0,0⟩],
+  [⟨1,[-10,0,9],[1],[],[],0,0⟩,⟨2,[10,0,9],[1],[1],[],19,0⟩,⟨3,[100,0,90,0,81],[1],[1],[],271,0⟩,⟨6,[100,0,-90,0,81],[1],[2,3],[1],0,0⟩],
+  [⟨1,[-9,0,8],[1],[],[],0,0⟩,⟨2,[9,0,8],[1],[1],[],17,0⟩,⟨3,[81,0,72,0,64],[1],[1],[],31,0⟩,⟨4,[9,-12,8],[9,12,8],[2],[],5,29⟩,⟨6,[81,0,-72,0,64],[1],[2,3],[1],73,0⟩,⟨12,[81,-108,72,-96,64],[81,108,72,96,64],[4,6],[2],0,421⟩],
+  [⟨1,[-6,0,5],[1],[],[],0,0⟩,⟨2,[6,0,5],[1],[1],[],11,0⟩,⟨3,[36,0,30,0,25],[1],[1],[],0,0⟩,⟨6,[36,0,-30,0,25],[1],[2,3],[1],31,0⟩],
+  [⟨1,[-8,0,3],[1],[],[],5,0⟩,⟨2,[8,0,3],[1],[1],[],11,0⟩,⟨3,[64,0,24,0,9],[1],[1],[],97,0⟩,⟨4,[64,0,0,0,9],[1],[2],[],73,0⟩,⟨6,[64,0,-24,0,9],[1],[2,3],[1],7,0⟩,⟨12,[64,-96,72,-36,9],[64,96,72,36,9],[4,6],[2],0,277⟩],
+  [⟨1,[-5,0,4],[1],[],[],0,0⟩,⟨2,[5,0,4],[1],[1],[],0,0⟩,⟨3,[25,0,20,0,16],[1],[1],[],61,0⟩,⟨6,[25,0,-20,0,16],[1],[2,3],[1],0,0⟩]]
+
+private theorem b35_ok : Done ((((((inputs).take 45).drop 6).drop 13).drop 15).drop 1) := done_of_run b35 (by decide +kernel)
+
+private def b45 : List (List Row) := [
+  [⟨1,[-6,0,1],[1],[],[],5,0⟩,⟨2,[6,0,1],[1],[1],[],0,0⟩,⟨3,[36,0,6,0,1],[1],[1],[],43,0⟩,⟨4,[36,0,0,0,1],[1],[2],[],37,0⟩,⟨6,[36,0,-6,0,1],[1],[2,3],[1],31,0⟩,⟨12,[36,-36,18,-6,1],[36,36,18,6,1],[4,6],[2],0,97⟩],
+  [⟨1,[-5,0,1],[1],[],[],0,0⟩,⟨2,[5,0,1],[1],[1],[],0,0⟩,⟨3,[25,0,5,0,1],[1],[1],[],31,0⟩,⟨4,[25,0,0,0,1],[1],[2],[],0,0⟩,⟨6,[25,0,-5,0,1],[1],[2,3],[1],0,0⟩,⟨12,[625,0,0,0,-25,0,0,0,1],[1],[4,6],[2],601,0⟩],
+  [⟨1,[-50,0,49],[1],[],[],0,0⟩,⟨2,[50,0,49],[1],[1],[],33,0⟩,⟨4,[50,-70,49],[50,70,49],[2],[],0,169⟩],
+  [⟨1,[-7,0,4],[1],[],[],0,0⟩,⟨2,[7,0,4],[1],[1],[],11,0⟩,⟨7,[117649,0,67228,0,38416,0,21952,0,12544,0,7168,0,4096],[1],[1],[],269053,0⟩,⟨14,[343,-686,588,-392,336,-224,64],[343,686,588,392,336,224,64],[2,7],[1],0,2633⟩],
+  [⟨1,[-300,0,289],[1],[],[],11,0⟩,⟨2,[300,0,289],[1],[1],[],589,0⟩,⟨3,[90000,0,86700,0,83521],[1],[1],[],260221,0⟩,⟨6,[300,-510,289],[300,510,289],[2,3],[1],0,1099⟩],
+  [⟨1,[-17,0,13],[1],[],[],0,0⟩,⟨2,[17,0,13],[1],[1],[],5,0⟩,⟨3,[289,0,221,0,169],[1],[1],[],679,0⟩,⟨6,[289,0,-221,0,169],[1],[2,3],[1],0,0⟩],
+  [⟨1,[-27,0,25],[1],[],[],0,0⟩,⟨2,[27,0,25],[1],[1],[],13,0⟩,⟨3,[729,0,675,0,625],[1],[1],[],2029,0⟩,⟨6,[27,-45,25],[27,45,25],[2,3],[1],0,97⟩]]
+
+private theorem b45_ok : Done (((((((inputs).drop 45).take 70).take 24).take 9).take 8).take 7) := done_of_run b45 (by decide +kernel)
+
+private def b52 : List (List Row) := [
+  [⟨1,[-5,0,4],[1],[],[],0,0⟩,⟨2,[5,0,4],[1],[1],[],0,0⟩,⟨3,[25,0,20,0,16],[1],[1],[],61,0⟩,⟨5,[25,-50,60,-40,16],[25,50,60,40,16],[1],[],0,191⟩,⟨6,[25,0,-20,0,16],[1],[2,3],[1],0,0⟩,⟨10,[625,0,-500,0,400,0,-320,0,256],[1],[2,5],[1],461,0⟩,⟨15,[625,-1250,1000,-1000,1200,-800,640,-640,256],[625,1250,1000,1000,1200,800,640,640,256],[3,5],[1],31,7411⟩,⟨30,[390625,0,312500,0,0,0,-200000,0,-160000,0,-128000,0,0,0,81920,0,65536],[1],[1,6,10,15],[2,3,5],362581,0⟩]]
+
+private theorem b52_ok : Done (((((((inputs).drop 45).take 70).take 24).take 9).take 8).drop 7) := done_of_run b52 (by decide +kernel)
+
+private def b53 : List (List Row) := [
+  [⟨1,[-5,0,1],[1],[],[],0,0⟩,⟨2,[5,0,1],[1],[1],[],0,0⟩,⟨3,[25,0,5,0,1],[1],[1],[],31,0⟩,⟨5,[25,-25,15,-5,1],[25,25,15,5,1],[1],[],0,71⟩,⟨6,[25,0,-5,0,1],[1],[2,3],[1],0,0⟩,⟨10,[625,0,-125,0,25,0,-5,0,1],[1],[2,5],[1],521,0⟩,⟨15,[625,-625,250,-125,75,-25,10,-5,1],[625,625,250,125,75,25,10,5,1],[3,5],[1],181,1741⟩,⟨30,[390625,0,78125,0,0,0,-3125,0,-625,0,-125,0,0,0,5,0,1],[1],[1,6,10,15],[2,3,5],464881,0⟩]]
+
+private theorem b53_ok : Done ((((((inputs).drop 45).take 70).take 24).take 9).drop 8) := done_of_run b53 (by decide +kernel)
+
+private def b54 : List (List Row) := [
+  [⟨1,[-289,0,243],[1],[],[],23,0⟩,⟨2,[289,0,243],[1],[1],[],133,0⟩,⟨3,[83521,0,70227,0,59049],[1],[1],[],212797,0⟩,⟨6,[289,-459,243],[289,459,243],[2,3],[1],0,991⟩],
+  [⟨1,[-128,0,121],[1],[],[],7,0⟩,⟨2,[128,0,121],[1],[1],[],249,0⟩,⟨4,[128,-176,121],[128,176,121],[2],[],0,425⟩],
+  [⟨1,[-9,0,8],[1],[],[],0,0⟩,⟨2,[9,0,8],[1],[1],[],17,0⟩,⟨3,[81,0,72,0,64],[1],[1],[],217,0⟩,⟨6,[81,0,-72,0,64],[1],[2,3],[1],0,0⟩],
+  [⟨1,[-5,0,1],[1],[],[],0,0⟩,⟨2,[5,0,1],[1],[1],[],3,0⟩,⟨5,[25,-25,15,-5,1],[25,25,15,5,1],[1],[],11,0⟩,⟨10,[625,0,-125,0,25,0,-5,0,1],[1],[2,5],[1],521,0⟩],
+  [⟨1,[-256,0,243],[1],[],[],13,0⟩,⟨2,[256,0,243],[1],[1],[],499,0⟩,⟨3,[65536,0,62208,0,59049],[1],[1],[],186793,0⟩,⟨6,[256,-432,243],[256,432,243],[2,3],[1],0,931⟩],
+  [⟨1,[-256,0,147],[1],[],[],109,0⟩,⟨2,[256,0,147],[1],[1],[],403,0⟩,⟨3,[65536,0,37632,0,21609],[1],[1],[],124777,0⟩,⟨6,[256,-336,147],[256,336,147],[2,3],[1],0,739⟩],
+  [⟨1,[-16,0,11],[1],[],[],5,0⟩,⟨2,[16,0,11],[1],[1],[],0,0⟩,⟨3,[256,0,176,0,121],[1],[1],[],553,0⟩,⟨6,[256,0,-176,0,121],[1],[2,3],[1],0,0⟩],
+  [⟨1,[-9,0,7],[1],[],[],0,0⟩,⟨2,[9,0,7],[1],[1],[],0,0⟩,⟨3,[81,0,63,0,49],[1],[1],[],193,0⟩,⟨6,[81,0,-63,0,49],[1],[2,3],[1],0,0⟩],
+  [⟨1,[-49,0,48],[1],[],[],0,0⟩,⟨2,[49,0,48],[1],[1],[],97,0⟩,⟨3,[2401,0,2352,0,2304],[1],[1],[],7057,0⟩,⟨6,[49,-84,48],[49,84,48],[2,3],[1],0,181⟩],
+  [⟨1,[-49,0,27],[1],[],[],11,0⟩,⟨2,[49,0,27],[1],[1],[],19,0⟩,⟨3,[2401,0,1323,0,729],[1],[1],[],4453,0⟩,⟨6,[49,-63,27],[49,63,27],[2,3],[1],0,139⟩],
+  [⟨1,[-48,0,25],[1],[],[],23,0⟩,⟨2,[48,0,25],[1],[1],[],73,0⟩,⟨3,[2304,0,1200,0,625],[1],[1],[],4129,0⟩,⟨6,[48,-60,25],[48,60,25],[2,3],[1],0,133⟩],
+  [⟨1,[-9,0,8],[1],[],[],0,0⟩,⟨2,[9,0,8],[1],[1],[],17,0⟩,⟨3,[81,0,72,0,64],[1],[1],[],217,0⟩,⟨4,[9,-12,8],[9,12,8],[2],[],0,29⟩,⟨6,[81,0,-72,0,64],[1],[2,3],[1],73,0⟩,⟨12,[81,-108,72,-96,64],[81,108,72,96,64],[4,6],[2],0,421⟩],
+  [⟨1,[-7,0,5],[1],[],[],0,0⟩,⟨2,[7,0,5],[1],[1],[],0,0⟩,⟨3,[49,0,35,0,25],[1],[1],[],109,0⟩,⟨6,[49,0,-35,0,25],[1],[2,3],[1],0,0⟩],
+  [⟨1,[-8,0,3],[1],[],[],0,0⟩,⟨2,[8,0,3],[1],[1],[],11,0⟩,⟨3,[64,0,24,0,9],[1],[1],[],97,0⟩,⟨4,[64,0,0,0,9],[1],[2],[],73,0⟩,⟨6,[64,0,-24,0,9],[1],[2,3],[1],49,0⟩,⟨12,[64,-96,72,-36,9],[64,96,72,36,9],[4,6],[2],0,277⟩],
+  [⟨1,[-6,0,1],[1],[],[],0,0⟩,⟨2,[6,0,1],[1],[1],[],7,0⟩,⟨3,[36,0,6,0,1],[1],[1],[],43,0⟩,⟨4,[36,0,0,0,1],[1],[2],[],37,0⟩,⟨6,[36,0,-6,0,1],[1],[2,3],[1],31,0⟩,⟨12,[36,-36,18,-6,1],[36,36,18,6,1],[4,6],[2],0,97⟩]]
+
+private theorem b54_ok : Done (((((inputs).drop 45).take 70).take 24).drop 9) := done_of_run b54 (by decide +kernel)
+
+private def b69 : List (List Row) := [
+  [⟨1,[-5,0,4],[1],[],[],0,0⟩,⟨2,[5,0,4],[1],[1],[],1,0⟩,⟨3,[25,0,20,0,16],[1],[1],[],61,0⟩,⟨5,[25,-50,60,-40,16],[25,50,60,40,16],[1],[],11,191⟩,⟨6,[25,0,-20,0,16],[1],[2,3],[1],7,0⟩,⟨10,[625,0,-500,0,400,0,-320,0,256],[1],[2,5],[1],461,0⟩,⟨15,[625,-1250,1000,-1000,1200,-800,640,-640,256],[625,1250,1000,1000,1200,800,640,640,256],[3,5],[1],0,7411⟩,⟨30,[390625,0,312500,0,0,0,-200000,0,-160000,0,-128000,0,0,0,81920,0,65536],[1],[1,6,10,15],[2,3,5],362581,0⟩]]
+
+private theorem b69_ok : Done (((((((inputs).drop 45).take 70).drop 24).take 7).take 2).take 1) := done_of_run b69 (by decide +kernel)
+
+private def b70 : List (List Row) := [
+  [⟨1,[-5,0,3],[1],[],[],0,0⟩,⟨2,[5,0,3],[1],[1],[],0,0⟩,⟨3,[25,0,15,0,9],[1],[1],[],49,0⟩,⟨5,[625,0,375,0,225,0,135,0,81],[1],[1],[],1441,0⟩,⟨6,[25,0,-15,0,9],[1],[2,3],[1],19,0⟩,⟨10,[625,0,-375,0,225,0,-135,0,81],[1],[2,5],[1],421,0⟩,⟨15,[390625,0,-234375,0,0,0,84375,0,-50625,0,30375,0,0,0,-10935,0,6561],[1],[3,5],[1],216001,0⟩,⟨30,[625,-1875,3000,-3375,2925,-2025,1080,-405,81],[625,1875,3000,3375,2925,2025,1080,405,81],[1,6,10,15],[2,3,5],0,15391⟩]]
+
+private theorem b70_ok : Done (((((((inputs).drop 45).take 70).drop 24).take 7).take 2).drop 1) := done_of_run b70 (by decide +kernel)
+
+private def b71 : List (List Row) := [
+  [⟨1,[-243,0,196],[1],[],[],47,0⟩,⟨2,[243,0,196],[1],[1],[],439,0⟩,⟨3,[59049,0,47628,0,38416],[1],[1],[],145093,0⟩,⟨6,[243,-378,196],[243,378,196],[2,3],[1],0,817⟩],
+  [⟨1,[-243,0,169],[1],[],[],37,0⟩,⟨2,[243,0,169],[1],[1],[],103,0⟩,⟨3,[59049,0,41067,0,28561],[1],[1],[],128677,0⟩,⟨6,[243,-351,169],[243,351,169],[2,3],[1],0,763⟩],
+  [⟨1,[-25,0,24],[1],[],[],0,0⟩,⟨2,[25,0,24],[1],[1],[],49,0⟩,⟨3,[625,0,600,0,576],[1],[1],[],1801,0⟩,⟨4,[625,0,0,0,576],[1],[2],[],1201,0⟩,⟨6,[625,0,-600,0,576],[1],[2,3],[1],601,0⟩,⟨12,[625,-1500,1800,-1440,576],[625,1500,1800,1440,576],[4,6],[2],0,5941⟩],
+  [⟨1,[-14,0,13],[1],[],[],0,0⟩,⟨2,[14,0,13],[1],[1],[],0,0⟩,⟨3,[196,0,182,0,169],[1],[1],[],547,0⟩,⟨6,[196,0,-182,0,169],[1],[2,3],[1],0,0⟩],
+  [⟨1,[-9,0,5],[1],[],[],0,0⟩,⟨2,[9,0,5],[1],[1],[],7,0⟩,⟨3,[81,0,45,0,25],[1],[1],[],151,0⟩,⟨6,[81,0,-45,0,25],[1],[2,3],[1],0,0⟩]]
+
+private theorem b71_ok : Done ((((((inputs).drop 45).take 70).drop 24).take 7).drop 2) := done_of_run b71 (by decide +kernel)
+
+private def b76 : List (List Row) := [
+  [⟨1,[-6,0,5],[1],[],[],0,0⟩,⟨2,[6,0,5],[1],[1],[],11,0⟩,⟨4,[36,0,0,0,25],[1],[2],[],0,0⟩],
+  [⟨1,[-5,0,4],[1],[],[],0,0⟩,⟨2,[5,0,4],[1],[1],[],1,0⟩,⟨3,[25,0,20,0,16],[1],[1],[],0,0⟩,⟨6,[25,0,-20,0,16],[1],[2,3],[1],7,0⟩],
+  [⟨1,[-5,0,2],[1],[],[],3,0⟩,⟨2,[5,0,2],[1],[1],[],7,0⟩,⟨4,[25,0,0,0,4],[1],[2],[],29,0⟩,⟨5,[625,0,250,0,100,0,40,0,16],[1],[1],[],1031,0⟩,⟨10,[625,0,-250,0,100,0,-40,0,16],[1],[2,5],[1],451,0⟩,⟨20,[625,-1250,1250,-1000,700,-400,200,-80,16],[625,1250,1250,1000,700,400,200,80,16],[4,10],[2],0,5521⟩],
+  [⟨1,[-9,0,8],[1],[],[],0,0⟩,⟨2,[9,0,8],[1],[1],[],17,0⟩,⟨4,[9,-12,8],[9,12,8],[2],[],0,29⟩],
+  [⟨1,[-98,0,81],[1],[],[],17,0⟩,⟨2,[98,0,81],[1],[1],[],179,0⟩,⟨4,[98,-126,81],[98,126,81],[2],[],0,305⟩],
+  [⟨1,[-32,0,25],[1],[],[],7,0⟩,⟨2,[32,0,25],[1],[1],[],19,0⟩,⟨4,[32,-40,25],[32,40,25],[2],[],0,97⟩],
+  [⟨1,[-192,0,169],[1],[],[],23,0⟩,⟨2,[192,0,169],[1],[1],[],361,0⟩,⟨3,[36864,0,32448,0,28561],[1],[1],[],97873,0⟩,⟨6,[192,-312,169],[192,312,169],[2,3],[1],0,673⟩],
+  [⟨1,[-192,0,121],[1],[],[],71,0⟩,⟨2,[192,0,121],[1],[1],[],313,0⟩,⟨3,[36864,0,23232,0,14641],[1],[1],[],74737,0⟩,⟨6,[192,-264,121],[192,264,121],[2,3],[1],0,577⟩],
+  [⟨1,[-169,0,75],[1],[],[],47,0⟩,⟨2,[169,0,75],[1],[1],[],61,0⟩,⟨3,[28561,0,12675,0,5625],[1],[1],[],46861,0⟩,⟨6,[169,-195,75],[169,195,75],[2,3],[1],0,439⟩],
+  [⟨1,[-121,0,27],[1],[],[],47,0⟩,⟨2,[121,0,27],[1],[1],[],37,0⟩,⟨3,[14641,0,3267,0,729],[1],[1],[],18637,0⟩,⟨6,[121,-99,27],[121,99,27],[2,3],[1],0,247⟩],
+  [⟨1,[-75,0,4],[1],[],[],71,0⟩,⟨2,[75,0,4],[1],[1],[],79,0⟩,⟨3,[5625,0,300,0,16],[1],[1],[],5941,0⟩,⟨6,[75,-30,4],[75,30,4],[2,3],[1],0,109⟩],
+  [⟨1,[-27,0,25],[1],[],[],0,0⟩,⟨2,[27,0,25],[1],[1],[],13,0⟩,⟨3,[729,0,675,0,625],[1],[1],[],2029,0⟩,⟨6,[27,-45,25],[27,45,25],[2,3],[1],0,97⟩],
+  [⟨1,[-27,0,16],[1],[],[],11,0⟩,⟨2,[27,0,16],[1],[1],[],43,0⟩,⟨3,[729,0,432,0,256],[1],[1],[],1417,0⟩,⟨6,[27,-36,16],[27,36,16],[2,3],[1],0,79⟩],
+  [⟨1,[-25,0,12],[1],[],[],13,0⟩,⟨2,[25,0,12],[1],[1],[],37,0⟩,⟨3,[625,0,300,0,144],[1],[1],[],1069,0⟩,⟨6,[25,-30,12],[25,30,12],[2,3],[1],0,67⟩],
+  [⟨1,[-27,0,4],[1],[],[],23,0⟩,⟨2,[27,0,4],[1],[1],[],31,0⟩,⟨3,[729,0,108,0,16],[1],[1],[],853,0⟩,⟨6,[27,-18,4],[27,18,4],[2,3],[1],13,0⟩],
+  [⟨1,[-13,0,11],[1],[],[],0,0⟩,⟨2,[13,0,11],[1],[1],[],0,0⟩,⟨3,[169,0,143,0,121],[1],[1],[],433,0⟩,⟨6,[169,0,-143,0,121],[1],[2,3],[1],0,0⟩],
+  [⟨1,[-16,0,3],[1],[],[],13,0⟩,⟨2,[16,0,3],[1],[1],[],19,0⟩,⟨3,[256,0,48,0,9],[1],[1],[],313,0⟩,⟨6,[16,-12,3],[16,12,3],[2,3],[1],0,31⟩],
+  [⟨1,[-13,0,2],[1],[],[],11,0⟩,⟨2,[13,0,2],[1],[1],[],5,0⟩,⟨3,[169,0,26,0,4],[1],[1],[],199,0⟩,⟨6,[169,0,-26,0,4],[1],[2,3],[1],0,0⟩],
+  [⟨1,[-8,0,5],[1],[],[],0,0⟩,⟨2,[8,0,5],[1],[1],[],13,0⟩,⟨3,[64,0,40,0,25],[1],[1],[],43,0⟩,⟨6,[64,0,-40,0,25],[1],[2,3],[1],0,0⟩]]
+
+private theorem b76_ok : Done ((((((inputs).drop 45).take 70).drop 24).drop 7).take 19) := done_of_run b76 (by decide +kernel)
+
+private def b95 : List (List Row) := [
+  [⟨1,[-11,0,2],[1],[],[],0,0⟩,⟨2,[11,0,2],[1],[1],[],13,0⟩,⟨3,[121,0,22,0,4],[1],[1],[],0,0⟩,⟨6,[121,0,-22,0,4],[1],[2,3],[1],103,0⟩],
+  [⟨1,[-12,0,1],[1],[],[],11,0⟩,⟨2,[12,0,1],[1],[1],[],13,0⟩,⟨3,[144,0,12,0,1],[1],[1],[],157,0⟩,⟨6,[12,-6,1],[12,6,1],[2,3],[1],0,19⟩],
+  [⟨1,[-8,0,3],[1],[],[],5,0⟩,⟨2,[8,0,3],[1],[1],[],11,0⟩,⟨3,[64,0,24,0,9],[1],[1],[],97,0⟩,⟨6,[64,0,-24,0,9],[1],[2,3],[1],0,0⟩],
+  [⟨1,[-5,0,4],[1],[],[],0,0⟩,⟨2,[5,0,4],[1],[1],[],0,0⟩,⟨3,[25,0,20,0,16],[1],[1],[],61,0⟩,⟨6,[25,0,-20,0,16],[1],[2,3],[1],0,0⟩],
+  [⟨1,[-5,0,3],[1],[],[],0,0⟩,⟨2,[5,0,3],[1],[1],[],0,0⟩,⟨3,[25,0,15,0,9],[1],[1],[],0,0⟩,⟨6,[25,0,-15,0,9],[1],[2,3],[1],19,0⟩],
+  [⟨1,[-5,0,1],[1],[],[],0,0⟩,⟨2,[5,0,1],[1],[1],[],0,0⟩,⟨3,[25,0,5,0,1],[1],[1],[],31,0⟩,⟨6,[25,0,-5,0,1],[1],[2,3],[1],0,0⟩],
+  [],
+  [],
+  [⟨1,[-9,0,8],[1],[],[],0,0⟩,⟨2,[9,0,8],[1],[1],[],17,0⟩,⟨4,[9,-12,8],[9,12,8],[2],[],0,29⟩],
+  [⟨1,[-169,0,147],[1],[],[],11,0⟩,⟨2,[169,0,147],[1],[1],[],79,0⟩,⟨3,[28561,0,24843,0,21609],[1],[1],[],75013,0⟩,⟨6,[169,-273,147],[169,273,147],[2,3],[1],0,589⟩],
+  [⟨1,[-169,0,108],[1],[],[],61,0⟩,⟨2,[169,0,108],[1],[1],[],277,0⟩,⟨3,[28561,0,18252,0,11664],[1],[1],[],58477,0⟩,⟨6,[169,-234,108],[169,234,108],[2,3],[1],0,511⟩],
+  [⟨1,[-147,0,64],[1],[],[],83,0⟩,⟨2,[147,0,64],[1],[1],[],211,0⟩,⟨3,[21609,0,9408,0,4096],[1],[1],[],35113,0⟩,⟨6,[147,-168,64],[147,168,64],[2,3],[1],0,379⟩],
+  [],
+  [⟨1,[-108,0,25],[1],[],[],83,0⟩,⟨2,[108,0,25],[1],[1],[],133,0⟩,⟨3,[11664,0,2700,0,625],[1],[1],[],14989,0⟩,⟨6,[108,-90,25],[108,90,25],[2,3],[1],0,223⟩],
+  [⟨1,[-64,0,3],[1],[],[],61,0⟩,⟨2,[64,0,3],[1],[1],[],67,0⟩,⟨3,[4096,0,192,0,9],[1],[1],[],4297,0⟩,⟨6,[64,-24,3],[64,24,3],[2,3],[1],0,91⟩],
+  [],
+  [⟨1,[-25,0,3],[1],[],[],11,0⟩,⟨2,[25,0,3],[1],[1],[],7,0⟩,⟨3,[625,0,75,0,9],[1],[1],[],709,0⟩,⟨6,[25,-15,3],[25,15,3],[2,3],[1],13,0⟩],
+  [⟨1,[-13,0,8],[1],[],[],5,0⟩,⟨2,[13,0,8],[1],[1],[],7,0⟩,⟨3,[169,0,104,0,64],[1],[1],[],337,0⟩,⟨6,[169,0,-104,0,64],[1],[2,3],[1],0,0⟩],
+  [⟨1,[-13,0,5],[1],[],[],0,0⟩,⟨2,[13,0,5],[1],[1],[],0,0⟩,⟨3,[169,0,65,0,25],[1],[1],[],259,0⟩,⟨6,[169,0,-65,0,25],[1],[2,3],[1],0,0⟩],
+  [⟨1,[-9,0,7],[1],[],[],0,0⟩,⟨2,[9,0,7],[1],[1],[],0,0⟩,⟨7,[531441,0,413343,0,321489,0,250047,0,194481,0,151263,0,117649],[1],[1],[],1979713,0⟩,⟨14,[729,-1701,1701,-1323,1323,-1029,343],[729,1701,1701,1323,1323,1029,343],[2,7],[1],0,8149⟩]]
+
+private theorem b95_ok : Done ((((((inputs).drop 45).take 70).drop 24).drop 7).drop 19) := done_of_run b95 (by decide +kernel)
+
+private def b115 : List (List Row) := [
+  [⟨1,[-7,0,6],[1],[],[],0,0⟩,⟨2,[7,0,6],[1],[1],[],13,0⟩,⟨3,[49,0,42,0,36],[1],[1],[],127,0⟩,⟨6,[49,0,-42,0,36],[1],[2,3],[1],0,0⟩],
+  [⟨1,[-8,0,5],[1],[],[],0,0⟩,⟨2,[8,0,5],[1],[1],[],13,0⟩,⟨3,[64,0,40,0,25],[1],[1],[],0,0⟩,⟨6,[64,0,-40,0,25],[1],[2,3],[1],49,0⟩],
+  [⟨1,[-7,0,1],[1],[],[],0,0⟩,⟨2,[7,0,1],[1],[1],[],0,0⟩,⟨3,[49,0,7,0,1],[1],[1],[],19,0⟩,⟨6,[49,0,-7,0,1],[1],[2,3],[1],0,0⟩],
+  [⟨1,[-6,0,1],[1],[],[],5,0⟩,⟨2,[6,0,1],[1],[1],[],7,0⟩,⟨3,[36,0,6,0,1],[1],[1],[],0,0⟩,⟨6,[36,0,-6,0,1],[1],[2,3],[1],31,0⟩],
+  [],
+  [⟨1,[-81,0,50],[1],[],[],31,0⟩,⟨2,[81,0,50],[1],[1],[],131,0⟩,⟨4,[81,-90,50],[81,90,50],[2],[],0,221⟩],
+  [],
+  [⟨1,[-5,0,4],[1],[],[],0,0⟩,⟨2,[5,0,4],[1],[1],[],9,0⟩,⟨4,[25,0,0,0,16],[1],[2],[],0,0⟩],
+  [],
+  [⟨1,[-49,0,48],[1],[],[],0,0⟩,⟨2,[49,0,48],[1],[1],[],97,0⟩,⟨3,[2401,0,2352,0,2304],[1],[1],[],7057,0⟩,⟨6,[49,-84,48],[49,84,48],[2,3],[1],0,181⟩],
+  [⟨1,[-25,0,18],[1],[],[],7,0⟩,⟨2,[25,0,18],[1],[1],[],43,0⟩,⟨4,[25,-30,18],[25,30,18],[2],[],0,73⟩],
+  [],
+  [⟨1,[-25,0,8],[1],[],[],17,0⟩,⟨2,[25,0,8],[1],[1],[],11,0⟩,⟨4,[25,-20,8],[25,20,8],[2],[],0,53⟩],
+  [⟨1,[-18,0,1],[1],[],[],17,0⟩,⟨2,[18,0,1],[1],[1],[],19,0⟩,⟨4,[18,-6,1],[18,6,1],[2],[],0,25⟩],
+  [⟨1,[-9,0,8],[1],[],[],0,0⟩,⟨2,[9,0,8],[1],[1],[],17,0⟩,⟨3,[81,0,72,0,64],[1],[1],[],217,0⟩,⟨4,[9,-12,8],[9,12,8],[2],[],5,29⟩,⟨6,[81,0,-72,0,64],[1],[2,3],[1],73,0⟩,⟨12,[81,-108,72,-96,64],[81,108,72,96,64],[4,6],[2],0,421⟩],
+  [⟨1,[-8,0,3],[1],[],[],5,0⟩,⟨2,[8,0,3],[1],[1],[],11,0⟩,⟨3,[64,0,24,0,9],[1],[1],[],97,0⟩,⟨4,[64,0,0,0,9],[1],[2],[],73,0⟩,⟨6,[64,0,-24,0,9],[1],[2,3],[1],49,0⟩,⟨12,[64,-96,72,-36,9],[64,96,72,36,9],[4,6],[2],0,277⟩],
+  [⟨1,[-6,0,1],[1],[],[],5,0⟩,⟨2,[6,0,1],[1],[1],[],7,0⟩,⟨3,[36,0,6,0,1],[1],[1],[],43,0⟩,⟨4,[36,0,0,0,1],[1],[2],[],37,0⟩,⟨6,[36,0,-6,0,1],[1],[2,3],[1],31,0⟩,⟨12,[36,-36,18,-6,1],[36,36,18,6,1],[4,6],[2],0,97⟩],
+  [⟨1,[-5,0,1],[1],[],[],0,0⟩,⟨2,[5,0,1],[1],[1],[],0,0⟩,⟨4,[25,0,0,0,1],[1],[2],[],0,0⟩],
+  [⟨1,[-147,0,121],[1],[],[],13,0⟩,⟨2,[147,0,121],[1],[1],[],67,0⟩,⟨3,[21609,0,17787,0,14641],[1],[1],[],54037,0⟩,⟨6,[147,-231,121],[147,231,121],[2,3],[1],0,499⟩],
+  [⟨1,[-147,0,100],[1],[],[],47,0⟩,⟨2,[147,0,100],[1],[1],[],247,0⟩,⟨3,[21609,0,14700,0,10000],[1],[1],[],46309,0⟩,⟨6,[147,-210,100],[147,210,100],[2,3],[1],0,457⟩],
+  [⟨1,[-121,0,48],[1],[],[],73,0⟩,⟨2,[121,0,48],[1],[1],[],169,0⟩,⟨3,[14641,0,5808,0,2304],[1],[1],[],22753,0⟩,⟨6,[121,-132,48],[121,132,48],[2,3],[1],0,301⟩],
+  [],
+  [⟨1,[-100,0,27],[1],[],[],73,0⟩,⟨2,[100,0,27],[1],[1],[],127,0⟩,⟨3,[10000,0,2700,0,729],[1],[1],[],13429,0⟩,⟨6,[100,-90,27],[100,90,27],[2,3],[1],0,217⟩],
+  [⟨1,[-72,0,49],[1],[],[],23,0⟩,⟨2,[72,0,49],[1],[1],[],121,0⟩,⟨4,[72,-84,49],[72,84,49],[2],[],0,205⟩],
+  [⟨1,[-72,0,25],[1],[],[],47,0⟩,⟨2,[72,0,25],[1],[1],[],97,0⟩,⟨4,[72,-60,25],[72,60,25],[2],[],0,157⟩],
+  [⟨1,[-49,0,2],[1],[],[],47,0⟩,⟨2,[49,0,2],[1],[1],[],51,0⟩,⟨4,[49,-14,2],[49,14,2],[2],[],0,65⟩],
+  [⟨1,[-48,0,1],[1],[],[],47,0⟩,⟨2,[48,0,1],[1],[1],[],49,0⟩,⟨3,[2304,0,48,0,1],[1],[1],[],2353,0⟩,⟨6,[48,-12,1],[48,12,1],[2,3],[1],0,61⟩],
+  [],
+  [⟨1,[-25,0,2],[1],[],[],23,0⟩,⟨2,[25,0,2],[1],[1],[],27,0⟩,⟨4,[25,-10,2],[25,10,2],[2],[],17,0⟩]]
+
+private theorem b115_ok : Done ((((((inputs).drop 45).drop 70).take 77).take 57).take 29) := done_of_run b115 (by decide +kernel)
+
+private def b144 : List (List Row) := [
+  [⟨1,[-11,0,10],[1],[],[],0,0⟩,⟨2,[11,0,10],[1],[1],[],7,0⟩,⟨3,[121,0,110,0,100],[1],[1],[],331,0⟩,⟨6,[121,0,-110,0,100],[1],[2,3],[1],0,0⟩],
+  [⟨1,[-7,0,5],[1],[],[],0,0⟩,⟨2,[7,0,5],[1],[1],[],3,0⟩,⟨4,[49,0,0,0,25],[1],[2],[],0,0⟩],
+  [⟨1,[-11,0,1],[1],[],[],5,0⟩,⟨2,[11,0,1],[1],[1],[],0,0⟩,⟨3,[121,0,11,0,1],[1],[1],[],133,0⟩,⟨6,[121,0,-11,0,1],[1],[2,3],[1],0,0⟩],
+  [⟨1,[-7,0,4],[1],[],[],0,0⟩,⟨2,[7,0,4],[1],[1],[],11,0⟩,⟨3,[49,0,28,0,16],[1],[1],[],31,0⟩,⟨6,[49,0,-28,0,16],[1],[2,3],[1],0,0⟩],
+  [⟨1,[-9,0,2],[1],[],[],7,0⟩,⟨2,[9,0,2],[1],[1],[],11,0⟩,⟨3,[81,0,18,0,4],[1],[1],[],103,0⟩,⟨4,[9,-6,2],[9,6,2],[2],[],5,17⟩,⟨6,[81,0,-18,0,4],[1],[2,3],[1],67,0⟩,⟨12,[81,-54,18,-12,4],[81,54,18,12,4],[4,6],[2],0,169⟩],
+  [⟨1,[-10,0,1],[1],[],[],0,0⟩,⟨2,[10,0,1],[1],[1],[],11,0⟩,⟨3,[100,0,10,0,1],[1],[1],[],0,0⟩,⟨6,[100,0,-10,0,1],[1],[2,3],[1],91,0⟩],
+  [⟨1,[-7,0,3],[1],[],[],0,0⟩,⟨2,[7,0,3],[1],[1],[],5,0⟩,⟨3,[49,0,21,0,9],[1],[1],[],79,0⟩,⟨6,[49,0,-21,0,9],[1],[2,3],[1],0,0⟩],
+  [⟨1,[-6,0,1],[1],[],[],5,0⟩,⟨2,[6,0,1],[1],[1],[],7,0⟩,⟨4,[36,0,0,0,1],[1],[2],[],0,0⟩],
+  [],
+  [],
+  [],
+  [⟨1,[-27,0,25],[1],[],[],0,0⟩,⟨2,[27,0,25],[1],[1],[],13,0⟩,⟨3,[729,0,675,0,625],[1],[1],[],2029,0⟩,⟨6,[27,-45,25],[27,45,25],[2,3],[1],0,97⟩],
+  [⟨1,[-27,0,16],[1],[],[],11,0⟩,⟨2,[27,0,16],[1],[1],[],43,0⟩,⟨3,[729,0,432,0,256],[1],[1],[],1417,0⟩,⟨6,[27,-36,16],[27,36,16],[2,3],[1],0,79⟩],
+  [⟨1,[-25,0,12],[1],[],[],13,0⟩,⟨2,[25,0,12],[1],[1],[],37,0⟩,⟨3,[625,0,300,0,144],[1],[1],[],1069,0⟩,⟨6,[25,-30,12],[25,30,12],[2,3],[1],0,67⟩],
+  [],
+  [⟨1,[-16,0,3],[1],[],[],13,0⟩,⟨2,[16,0,3],[1],[1],[],19,0⟩,⟨3,[256,0,48,0,9],[1],[1],[],313,0⟩,⟨6,[16,-12,3],[16,12,3],[2,3],[1],0,31⟩],
+  [⟨1,[-9,0,8],[1],[],[],0,0⟩,⟨2,[9,0,8],[1],[1],[],17,0⟩,⟨4,[9,-12,8],[9,12,8],[2],[],0,29⟩],
+  [⟨1,[-12,0,1],[1],[],[],11,0⟩,⟨2,[12,0,1],[1],[1],[],13,0⟩,⟨3,[144,0,12,0,1],[1],[1],[],157,0⟩,⟨6,[12,-6,1],[12,6,1],[2,3],[1],0,19⟩],
+  [⟨1,[-9,0,2],[1],[],[],0,0⟩,⟨2,[9,0,2],[1],[1],[],11,0⟩,⟨4,[9,-6,2],[9,6,2],[2],[],0,17⟩],
+  [⟨1,[-5,0,4],[1],[],[],0,0⟩,⟨2,[5,0,4],[1],[1],[],0,0⟩,⟨3,[25,0,20,0,16],[1],[1],[],61,0⟩,⟨6,[25,0,-20,0,16],[1],[2,3],[1],0,0⟩],
+  [⟨1,[-5,0,1],[1],[],[],0,0⟩,⟨2,[5,0,1],[1],[1],[],0,0⟩,⟨3,[25,0,5,0,1],[1],[1],[],31,0⟩,⟨6,[25,0,-5,0,1],[1],[2,3],[1],0,0⟩],
+  [],
+  [],
+  [],
+  [],
+  [⟨1,[-5,0,4],[1],[],[],0,0⟩,⟨2,[5,0,4],[1],[1],[],3,0⟩,⟨5,[25,-50,60,-40,16],[25,50,60,40,16],[1],[],0,191⟩,⟨10,[625,0,-500,0,400,0,-320,0,256],[1],[2,5],[1],461,0⟩],
+  [⟨1,[-5,0,1],[1],[],[],0,0⟩,⟨2,[5,0,1],[1],[1],[],0,0⟩,⟨5,[25,-25,15,-5,1],[25,25,15,5,1],[1],[],0,71⟩,⟨10,[625,0,-125,0,25,0,-5,0,1],[1],[2,5],[1],521,0⟩],
+  [⟨1,[-121,0,108],[1],[],[],13,0⟩,⟨2,[121,0,108],[1],[1],[],229,0⟩,⟨3,[14641,0,13068,0,11664],[1],[1],[],39373,0⟩,⟨6,[121,-198,108],[121,198,108],[2,3],[1],0,427⟩]]
+
+private theorem b144_ok : Done ((((((inputs).drop 45).drop 70).take 77).take 57).drop 29) := done_of_run b144 (by decide +kernel)
+
+private def b172 : List (List Row) := [
+  [⟨1,[-121,0,75],[1],[],[],23,0⟩,⟨2,[121,0,75],[1],[1],[],49,0⟩,⟨3,[14641,0,9075,0,5625],[1],[1],[],29341,0⟩,⟨6,[121,-165,75],[121,165,75],[2,3],[1],0,361⟩],
+  [⟨1,[-108,0,49],[1],[],[],59,0⟩,⟨2,[108,0,49],[1],[1],[],157,0⟩,⟨3,[11664,0,5292,0,2401],[1],[1],[],19357,0⟩,⟨6,[108,-126,49],[108,126,49],[2,3],[1],0,283⟩],
+  [],
+  [],
+  [],
+  [],
+  [⟨1,[-75,0,16],[1],[],[],59,0⟩,⟨2,[75,0,16],[1],[1],[],91,0⟩,⟨3,[5625,0,1200,0,256],[1],[1],[],7081,0⟩,⟨6,[75,-60,16],[75,60,16],[2,3],[1],0,151⟩],
+  [],
+  [],
+  [⟨1,[-49,0,3],[1],[],[],23,0⟩,⟨2,[49,0,3],[1],[1],[],13,0⟩,⟨3,[2401,0,147,0,9],[1],[1],[],2557,0⟩,⟨6,[49,-21,3],[49,21,3],[2,3],[1],0,73⟩],
+  [],
+  [],
+  [⟨1,[-16,0,3],[1],[],[],13,0⟩,⟨2,[16,0,3],[1],[1],[],19,0⟩,⟨3,[256,0,48,0,9],[1],[1],[],313,0⟩,⟨6,[16,-12,3],[16,12,3],[2,3],[1],7,0⟩],
+  [⟨1,[-11,0,7],[1],[],[],0,0⟩,⟨2,[11,0,7],[1],[1],[],0,0⟩,⟨3,[121,0,77,0,49],[1],[1],[],247,0⟩,⟨6,[121,0,-77,0,49],[1],[2,3],[1],0,0⟩],
+  [⟨1,[-11,0,4],[1],[],[],7,0⟩,⟨2,[11,0,4],[1],[1],[],5,0⟩,⟨3,[121,0,44,0,16],[1],[1],[],181,0⟩,⟨6,[121,0,-44,0,16],[1],[2,3],[1],0,0⟩],
+  [⟨1,[-9,0,5],[1],[],[],0,0⟩,⟨2,[9,0,5],[1],[1],[],7,0⟩,⟨5,[81,-135,135,-75,25],[81,135,135,75,25],[1],[],0,451⟩,⟨10,[6561,0,-3645,0,2025,0,-1125,0,625],[1],[2,5],[1],4441,0⟩],
+  [⟨1,[-6,0,5],[1],[],[],0,0⟩,⟨2,[6,0,5],[1],[1],[],11,0⟩,⟨3,[36,0,30,0,25],[1],[1],[],91,0⟩,⟨6,[36,0,-30,0,25],[1],[2,3],[1],0,0⟩],
+  [⟨1,[-7,0,4],[1],[],[],0,0⟩,⟨2,[7,0,4],[1],[1],[],11,0⟩,⟨3,[49,0,28,0,16],[1],[1],[],0,0⟩,⟨6,[49,0,-28,0,16],[1],[2,3],[1],37,0⟩],
+  [⟨1,[-5,0,4],[1],[],[],0,0⟩,⟨2,[5,0,4],[1],[1],[],1,0⟩,⟨3,[25,0,20,0,16],[1],[1],[],61,0⟩,⟨5,[25,-50,60,-40,16],[25,50,60,40,16],[1],[],11,191⟩,⟨6,[25,0,-20,0,16],[1],[2,3],[1],7,0⟩,⟨10,[625,0,-500,0,400,0,-320,0,256],[1],[2,5],[1],461,0⟩,⟨15,[625,-1250,1000,-1000,1200,-800,640,-640,256],[625,1250,1000,1000,1200,800,640,640,256],[3,5],[1],0,7411⟩,⟨30,[390625,0,312500,0,0,0,-200000,0,-160000,0,-128000,0,0,0,81920,0,65536],[1],[1,6,10,15],[2,3,5],362581,0⟩]]
+
+private theorem b172_ok : Done ((((((inputs).drop 45).drop 70).take 77).drop 57).take 19) := done_of_run b172 (by decide +kernel)
+
+private def b191 : List (List Row) := [
+  [⟨1,[-5,0,3],[1],[],[],0,0⟩,⟨2,[5,0,3],[1],[1],[],0,0⟩,⟨3,[25,0,15,0,9],[1],[1],[],49,0⟩,⟨5,[625,0,375,0,225,0,135,0,81],[1],[1],[],1441,0⟩,⟨6,[25,0,-15,0,9],[1],[2,3],[1],19,0⟩,⟨10,[625,0,-375,0,225,0,-135,0,81],[1],[2,5],[1],421,0⟩,⟨15,[390625,0,-234375,0,0,0,84375,0,-50625,0,30375,0,0,0,-10935,0,6561],[1],[3,5],[1],216001,0⟩,⟨30,[625,-1875,3000,-3375,2925,-2025,1080,-405,81],[625,1875,3000,3375,2925,2025,1080,405,81],[1,6,10,15],[2,3,5],0,15391⟩]]
+
+private theorem b191_ok : Done ((((((inputs).drop 45).drop 70).take 77).drop 57).drop 19) := done_of_run b191 (by decide +kernel)
+
+private def b192 : List (List Row) := [
+  [⟨1,[-6,0,1],[1],[],[],5,0⟩,⟨2,[6,0,1],[1],[1],[],7,0⟩,⟨3,[36,0,6,0,1],[1],[1],[],43,0⟩,⟨6,[36,0,-6,0,1],[1],[2,3],[1],0,0⟩],
+  [⟨1,[-5,0,1],[1],[],[],0,0⟩,⟨2,[5,0,1],[1],[1],[],1,0⟩,⟨3,[25,0,5,0,1],[1],[1],[],0,0⟩,⟨6,[25,0,-5,0,1],[1],[2,3],[1],7,0⟩],
+  [],
+  [],
+  [],
+  [],
+  [⟨1,[-50,0,49],[1],[],[],0,0⟩,⟨2,[50,0,49],[1],[1],[],99,0⟩,⟨4,[50,-70,49],[50,70,49],[2],[],0,169⟩],
+  [⟨1,[-50,0,9],[1],[],[],41,0⟩,⟨2,[50,0,9],[1],[1],[],59,0⟩,⟨4,[50,-30,9],[50,30,9],[2],[],0,89⟩],
+  [],
+  [],
+  [⟨1,[-49,0,8],[1],[],[],41,0⟩,⟨2,[49,0,8],[1],[1],[],57,0⟩,⟨4,[49,-28,8],[49,28,8],[2],[],0,85⟩],
+  [],
+  [],
+  [⟨1,[-9,0,8],[1],[],[],0,0⟩,⟨2,[9,0,8],[1],[1],[],17,0⟩,⟨4,[9,-12,8],[9,12,8],[2],[],5,0⟩],
+  [⟨1,[-7,0,4],[1],[],[],3,0⟩,⟨2,[7,0,4],[1],[1],[],11,0⟩,⟨7,[117649,0,67228,0,38416,0,21952,0,12544,0,7168,0,4096],[1],[1],[],269053,0⟩,⟨14,[343,-686,588,-392,336,-224,64],[343,686,588,392,336,224,64],[2,7],[1],0,2633⟩],
+  [⟨1,[-7,0,3],[1],[],[],0,0⟩,⟨2,[7,0,3],[1],[1],[],5,0⟩,⟨4,[49,0,0,0,9],[1],[2],[],0,0⟩],
+  [⟨1,[-5,0,2],[1],[],[],3,0⟩,⟨2,[5,0,2],[1],[1],[],7,0⟩,⟨4,[25,0,0,0,4],[1],[2],[],0,0⟩],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [⟨1,[-49,0,48],[1],[],[],0,0⟩,⟨2,[49,0,48],[1],[1],[],97,0⟩,⟨3,[2401,0,2352,0,2304],[1],[1],[],7057,0⟩,⟨6,[49,-84,48],[49,84,48],[2,3],[1],0,181⟩],
+  [⟨1,[-9,0,8],[1],[],[],0,0⟩,⟨2,[9,0,8],[1],[1],[],17,0⟩,⟨3,[81,0,72,0,64],[1],[1],[],217,0⟩,⟨4,[9,-12,8],[9,12,8],[2],[],5,29⟩,⟨6,[81,0,-72,0,64],[1],[2,3],[1],73,0⟩,⟨12,[81,-108,72,-96,64],[81,108,72,96,64],[4,6],[2],0,421⟩],
+  [],
+  [],
+  [],
+  [⟨1,[-49,0,32],[1],[],[],17,0⟩,⟨2,[49,0,32],[1],[1],[],81,0⟩,⟨4,[49,-56,32],[49,56,32],[2],[],0,137⟩],
+  [⟨1,[-49,0,18],[1],[],[],31,0⟩,⟨2,[49,0,18],[1],[1],[],67,0⟩,⟨4,[49,-42,18],[49,42,18],[2],[],0,109⟩],
+  [],
+  [],
+  [],
+  [],
+  [⟨1,[-18,0,1],[1],[],[],17,0⟩,⟨2,[18,0,1],[1],[1],[],19,0⟩,⟨4,[18,-6,1],[18,6,1],[2],[],13,0⟩],
+  [⟨1,[-9,0,8],[1],[],[],0,0⟩,⟨2,[9,0,8],[1],[1],[],17,0⟩,⟨4,[9,-12,8],[9,12,8],[2],[],0,29⟩],
+  [⟨1,[-9,0,2],[1],[],[],7,0⟩,⟨2,[9,0,2],[1],[1],[],11,0⟩,⟨4,[9,-6,2],[9,6,2],[2],[],0,17⟩],
+  [⟨1,[-7,0,1],[1],[],[],3,0⟩,⟨2,[7,0,1],[1],[1],[],0,0⟩,⟨4,[49,0,0,0,1],[1],[2],[],0,0⟩],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [⟨1,[-5,0,4],[1],[],[],0,0⟩,⟨2,[5,0,4],[1],[1],[],9,0⟩,⟨5,[25,-50,60,-40,16],[25,50,60,40,16],[1],[],0,191⟩,⟨10,[625,0,-500,0,400,0,-320,0,256],[1],[2,5],[1],461,0⟩],
+  [⟨1,[-5,0,1],[1],[],[],0,0⟩,⟨2,[5,0,1],[1],[1],[],3,0⟩,⟨5,[25,-25,15,-5,1],[25,25,15,5,1],[1],[],0,71⟩,⟨10,[625,0,-125,0,25,0,-5,0,1],[1],[2,5],[1],521,0⟩]]
+
+private theorem b192_ok : Done ((((((inputs).drop 45).drop 70).drop 77).take 177).take 56) := done_of_run b192 (by decide +kernel)
+
+private def b248 : List (List Row) := [
+  [],
+  [],
+  [],
+  [],
+  [⟨1,[-27,0,25],[1],[],[],0,0⟩,⟨2,[27,0,25],[1],[1],[],13,0⟩,⟨3,[729,0,675,0,625],[1],[1],[],2029,0⟩,⟨6,[27,-45,25],[27,45,25],[2,3],[1],0,97⟩],
+  [⟨1,[-27,0,16],[1],[],[],11,0⟩,⟨2,[27,0,16],[1],[1],[],43,0⟩,⟨3,[729,0,432,0,256],[1],[1],[],1417,0⟩,⟨6,[27,-36,16],[27,36,16],[2,3],[1],0,79⟩],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [⟨1,[-5,0,4],[1],[],[],0,0⟩,⟨2,[5,0,4],[1],[1],[],0,0⟩,⟨3,[25,0,20,0,16],[1],[1],[],61,0⟩,⟨6,[25,0,-20,0,16],[1],[2,3],[1],0,0⟩],
+  [⟨1,[-75,0,64],[1],[],[],11,0⟩,⟨2,[75,0,64],[1],[1],[],139,0⟩,⟨3,[5625,0,4800,0,4096],[1],[1],[],14521,0⟩,⟨6,[75,-120,64],[75,120,64],[2,3],[1],0,259⟩],
+  [⟨1,[-75,0,49],[1],[],[],13,0⟩,⟨2,[75,0,49],[1],[1],[],31,0⟩,⟨3,[5625,0,3675,0,2401],[1],[1],[],11701,0⟩,⟨6,[75,-105,49],[75,105,49],[2,3],[1],0,229⟩],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [⟨1,[-49,0,12],[1],[],[],37,0⟩,⟨2,[49,0,12],[1],[1],[],61,0⟩,⟨3,[2401,0,588,0,144],[1],[1],[],3133,0⟩,⟨6,[49,-42,12],[49,42,12],[2,3],[1],0,103⟩],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [⟨1,[-8,0,7],[1],[],[],0,0⟩,⟨2,[8,0,7],[1],[1],[],5,0⟩,⟨3,[64,0,56,0,49],[1],[1],[],169,0⟩,⟨6,[64,0,-56,0,49],[1],[2,3],[1],0,0⟩],
+  [⟨1,[-12,0,1],[1],[],[],11,0⟩,⟨2,[12,0,1],[1],[1],[],13,0⟩,⟨3,[144,0,12,0,1],[1],[1],[],157,0⟩,⟨6,[12,-6,1],[12,6,1],[2,3],[1],7,0⟩],
+  [⟨1,[-5,0,3],[1],[],[],0,0⟩,⟨2,[5,0,3],[1],[1],[],0,0⟩,⟨3,[25,0,15,0,9],[1],[1],[],49,0⟩,⟨6,[25,0,-15,0,9],[1],[2,3],[1],0,0⟩],
+  [⟨1,[-7,0,1],[1],[],[],0,0⟩,⟨2,[7,0,1],[1],[1],[],0,0⟩,⟨3,[49,0,7,0,1],[1],[1],[],0,0⟩,⟨6,[49,0,-7,0,1],[1],[2,3],[1],43,0⟩],
+  [⟨1,[-5,0,2],[1],[],[],0,0⟩,⟨2,[5,0,2],[1],[1],[],7,0⟩,⟨3,[25,0,10,0,4],[1],[1],[],13,0⟩,⟨6,[25,0,-10,0,4],[1],[2,3],[1],0,0⟩],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [⟨1,[-32,0,25],[1],[],[],7,0⟩,⟨2,[32,0,25],[1],[1],[],57,0⟩,⟨4,[32,-40,25],[32,40,25],[2],[],0,97⟩],
+  [⟨1,[-32,0,9],[1],[],[],23,0⟩,⟨2,[32,0,9],[1],[1],[],41,0⟩,⟨4,[32,-24,9],[32,24,9],[2],[],0,65⟩],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [⟨1,[-25,0,2],[1],[],[],23,0⟩,⟨2,[25,0,2],[1],[1],[],27,0⟩,⟨4,[25,-10,2],[25,10,2],[2],[],0,37⟩],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [⟨1,[-9,0,2],[1],[],[],7,0⟩,⟨2,[9,0,2],[1],[1],[],11,0⟩,⟨4,[9,-6,2],[9,6,2],[2],[],5,0⟩],
+  [⟨1,[-5,0,3],[1],[],[],0,0⟩,⟨2,[5,0,3],[1],[1],[],0,0⟩,⟨4,[25,0,0,0,9],[1],[2],[],0,0⟩],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [⟨1,[-9,0,8],[1],[],[],0,0⟩,⟨2,[9,0,8],[1],[1],[],17,0⟩,⟨4,[9,-12,8],[9,12,8],[2],[],0,29⟩],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [⟨1,[-9,0,2],[1],[],[],7,0⟩,⟨2,[9,0,2],[1],[1],[],11,0⟩,⟨4,[9,-6,2],[9,6,2],[2],[],0,17⟩],
+  [],
+  [],
+  [⟨1,[-27,0,25],[1],[],[],0,0⟩,⟨2,[27,0,25],[1],[1],[],13,0⟩,⟨3,[729,0,675,0,625],[1],[1],[],2029,0⟩,⟨6,[27,-45,25],[27,45,25],[2,3],[1],0,97⟩]]
+
+private theorem b248_ok : Done ((((((inputs).drop 45).drop 70).drop 77).take 177).drop 56) := done_of_run b248 (by decide +kernel)
+
+private def b369 : List (List Row) := [
+  [⟨1,[-27,0,16],[1],[],[],11,0⟩,⟨2,[27,0,16],[1],[1],[],43,0⟩,⟨3,[729,0,432,0,256],[1],[1],[],1417,0⟩,⟨6,[27,-36,16],[27,36,16],[2,3],[1],0,79⟩],
+  [⟨1,[-25,0,12],[1],[],[],13,0⟩,⟨2,[25,0,12],[1],[1],[],37,0⟩,⟨3,[625,0,300,0,144],[1],[1],[],1069,0⟩,⟨6,[25,-30,12],[25,30,12],[2,3],[1],0,67⟩],
+  [⟨1,[-16,0,3],[1],[],[],13,0⟩,⟨2,[16,0,3],[1],[1],[],19,0⟩,⟨3,[256,0,48,0,9],[1],[1],[],313,0⟩,⟨6,[16,-12,3],[16,12,3],[2,3],[1],0,31⟩],
+  [⟨1,[-12,0,1],[1],[],[],11,0⟩,⟨2,[12,0,1],[1],[1],[],13,0⟩,⟨3,[144,0,12,0,1],[1],[1],[],157,0⟩,⟨6,[12,-6,1],[12,6,1],[2,3],[1],0,19⟩],
+  [⟨1,[-5,0,4],[1],[],[],0,0⟩,⟨2,[5,0,4],[1],[1],[],0,0⟩,⟨3,[25,0,20,0,16],[1],[1],[],61,0⟩,⟨6,[25,0,-20,0,16],[1],[2,3],[1],0,0⟩],
+  [⟨1,[-5,0,1],[1],[],[],0,0⟩,⟨2,[5,0,1],[1],[1],[],0,0⟩,⟨3,[25,0,5,0,1],[1],[1],[],31,0⟩,⟨6,[25,0,-5,0,1],[1],[2,3],[1],0,0⟩],
+  [⟨1,[-49,0,48],[1],[],[],0,0⟩,⟨2,[49,0,48],[1],[1],[],97,0⟩,⟨3,[2401,0,2352,0,2304],[1],[1],[],7057,0⟩,⟨6,[49,-84,48],[49,84,48],[2,3],[1],0,181⟩],
+  [⟨1,[-49,0,27],[1],[],[],11,0⟩,⟨2,[49,0,27],[1],[1],[],19,0⟩,⟨3,[2401,0,1323,0,729],[1],[1],[],4453,0⟩,⟨6,[49,-63,27],[49,63,27],[2,3],[1],0,139⟩],
+  [⟨1,[-48,0,25],[1],[],[],23,0⟩,⟨2,[48,0,25],[1],[1],[],73,0⟩,⟨3,[2304,0,1200,0,625],[1],[1],[],4129,0⟩,⟨6,[48,-60,25],[48,60,25],[2,3],[1],0,133⟩],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [⟨1,[-25,0,18],[1],[],[],7,0⟩,⟨2,[25,0,18],[1],[1],[],43,0⟩,⟨4,[25,-30,18],[25,30,18],[2],[],0,73⟩],
+  [⟨1,[-25,0,8],[1],[],[],17,0⟩,⟨2,[25,0,8],[1],[1],[],33,0⟩,⟨4,[25,-20,8],[25,20,8],[2],[],0,53⟩],
+  [⟨1,[-27,0,4],[1],[],[],23,0⟩,⟨2,[27,0,4],[1],[1],[],31,0⟩,⟨3,[729,0,108,0,16],[1],[1],[],853,0⟩,⟨6,[27,-18,4],[27,18,4],[2,3],[1],0,49⟩],
+  [⟨1,[-25,0,3],[1],[],[],11,0⟩,⟨2,[25,0,3],[1],[1],[],7,0⟩,⟨3,[625,0,75,0,9],[1],[1],[],709,0⟩,⟨6,[25,-15,3],[25,15,3],[2,3],[1],0,43⟩],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [⟨1,[-18,0,1],[1],[],[],17,0⟩,⟨2,[18,0,1],[1],[1],[],19,0⟩,⟨4,[18,-6,1],[18,6,1],[2],[],0,25⟩],
+  [⟨1,[-9,0,8],[1],[],[],0,0⟩,⟨2,[9,0,8],[1],[1],[],17,0⟩,⟨3,[81,0,72,0,64],[1],[1],[],217,0⟩,⟨4,[9,-12,8],[9,12,8],[2],[],5,29⟩,⟨6,[81,0,-72,0,64],[1],[2,3],[1],73,0⟩,⟨12,[81,-108,72,-96,64],[81,108,72,96,64],[4,6],[2],0,421⟩],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [⟨1,[-7,0,5],[1],[],[],0,0⟩,⟨2,[7,0,5],[1],[1],[],0,0⟩,⟨3,[49,0,35,0,25],[1],[1],[],109,0⟩,⟨6,[49,0,-35,0,25],[1],[2,3],[1],0,0⟩],
+  [⟨1,[-8,0,3],[1],[],[],5,0⟩,⟨2,[8,0,3],[1],[1],[],11,0⟩,⟨3,[64,0,24,0,9],[1],[1],[],97,0⟩,⟨4,[64,0,0,0,9],[1],[2],[],73,0⟩,⟨6,[64,0,-24,0,9],[1],[2,3],[1],49,0⟩,⟨12,[64,-96,72,-36,9],[64,96,72,36,9],[4,6],[2],0,277⟩]]
+
+private theorem b369_ok : Done ((((((inputs).drop 45).drop 70).drop 77).drop 177).take 39) := done_of_run b369 (by decide +kernel)
+
+private def b408 : List (List Row) := [
+  [⟨1,[-7,0,2],[1],[],[],5,0⟩,⟨2,[7,0,2],[1],[1],[],0,0⟩,⟨3,[49,0,14,0,4],[1],[1],[],67,0⟩,⟨6,[49,0,-14,0,4],[1],[2,3],[1],0,0⟩],
+  [⟨1,[-5,0,2],[1],[],[],0,0⟩,⟨2,[5,0,2],[1],[1],[],7,0⟩,⟨3,[25,0,10,0,4],[1],[1],[],0,0⟩,⟨6,[25,0,-10,0,4],[1],[2,3],[1],19,0⟩],
+  [⟨1,[-6,0,1],[1],[],[],5,0⟩,⟨2,[6,0,1],[1],[1],[],7,0⟩,⟨3,[36,0,6,0,1],[1],[1],[],43,0⟩,⟨4,[36,0,0,0,1],[1],[2],[],37,0⟩,⟨6,[36,0,-6,0,1],[1],[2,3],[1],31,0⟩,⟨12,[36,-36,18,-6,1],[36,36,18,6,1],[4,6],[2],0,97⟩],
+  [⟨1,[-5,0,1],[1],[],[],0,0⟩,⟨2,[5,0,1],[1],[1],[],3,0⟩,⟨4,[25,0,0,0,1],[1],[2],[],0,0⟩],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [⟨1,[-5,0,4],[1],[],[],0,0⟩,⟨2,[5,0,4],[1],[1],[],9,0⟩,⟨5,[25,-50,60,-40,16],[25,50,60,40,16],[1],[],0,191⟩,⟨10,[625,0,-500,0,400,0,-320,0,256],[1],[2,5],[1],461,0⟩],
+  [⟨1,[-5,0,1],[1],[],[],0,0⟩,⟨2,[5,0,1],[1],[1],[],3,0⟩,⟨5,[25,-25,15,-5,1],[25,25,15,5,1],[1],[],0,71⟩,⟨10,[625,0,-125,0,25,0,-5,0,1],[1],[2,5],[1],521,0⟩],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [⟨1,[-27,0,25],[1],[],[],0,0⟩,⟨2,[27,0,25],[1],[1],[],13,0⟩,⟨3,[729,0,675,0,625],[1],[1],[],2029,0⟩,⟨6,[27,-45,25],[27,45,25],[2,3],[1],0,97⟩],
+  [⟨1,[-27,0,16],[1],[],[],11,0⟩,⟨2,[27,0,16],[1],[1],[],43,0⟩,⟨3,[729,0,432,0,256],[1],[1],[],1417,0⟩,⟨6,[27,-36,16],[27,36,16],[2,3],[1],0,79⟩],
+  [⟨1,[-25,0,12],[1],[],[],13,0⟩,⟨2,[25,0,12],[1],[1],[],37,0⟩,⟨3,[625,0,300,0,144],[1],[1],[],1069,0⟩,⟨6,[25,-30,12],[25,30,12],[2,3],[1],0,67⟩],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [⟨1,[-16,0,3],[1],[],[],13,0⟩,⟨2,[16,0,3],[1],[1],[],19,0⟩,⟨3,[256,0,48,0,9],[1],[1],[],313,0⟩,⟨6,[16,-12,3],[16,12,3],[2,3],[1],0,31⟩],
+  [],
+  [],
+  [],
+  [⟨1,[-12,0,1],[1],[],[],11,0⟩,⟨2,[12,0,1],[1],[1],[],13,0⟩,⟨3,[144,0,12,0,1],[1],[1],[],157,0⟩,⟨6,[12,-6,1],[12,6,1],[2,3],[1],0,19⟩],
+  [⟨1,[-5,0,4],[1],[],[],0,0⟩,⟨2,[5,0,4],[1],[1],[],0,0⟩,⟨3,[25,0,20,0,16],[1],[1],[],61,0⟩,⟨6,[25,0,-20,0,16],[1],[2,3],[1],0,0⟩],
+  [],
+  [],
+  [⟨1,[-5,0,1],[1],[],[],0,0⟩,⟨2,[5,0,1],[1],[1],[],0,0⟩,⟨3,[25,0,5,0,1],[1],[1],[],31,0⟩,⟨6,[25,0,-5,0,1],[1],[2,3],[1],0,0⟩],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [⟨1,[-9,0,8],[1],[],[],0,0⟩,⟨2,[9,0,8],[1],[1],[],17,0⟩,⟨4,[9,-12,8],[9,12,8],[2],[],0,29⟩],
+  [⟨1,[-9,0,2],[1],[],[],7,0⟩,⟨2,[9,0,2],[1],[1],[],11,0⟩,⟨4,[9,-6,2],[9,6,2],[2],[],0,17⟩],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  []]
+
+private theorem b408_ok : Done ((((((inputs).drop 45).drop 70).drop 77).drop 177).drop 39) := done_of_run b408 (by decide +kernel)
+
+theorem complete : Done inputs :=
+  (Done.join 45 (Done.join 6 (Done.join 1 b0_ok
+    (Done.join 3 (Done.join 2 (Done.join 1 b1_ok
+    b2_ok)
+    b3_ok)
+    (Done.join 1 b4_ok
+    b5_ok)))
+    (Done.join 13 (Done.join 5 (Done.join 3 (Done.join 1 b6_ok
+    b7_ok)
+    b9_ok)
+    b11_ok)
+    (Done.join 15 (Done.join 11 b19_ok
+    b30_ok)
+    (Done.join 1 b34_ok
+    b35_ok))))
+    (Done.join 70 (Done.join 24 (Done.join 9 (Done.join 8 (Done.join 7 b45_ok
+    b52_ok)
+    b53_ok)
+    b54_ok)
+    (Done.join 7 (Done.join 2 (Done.join 1 b69_ok
+    b70_ok)
+    b71_ok)
+    (Done.join 19 b76_ok
+    b95_ok)))
+    (Done.join 77 (Done.join 57 (Done.join 29 b115_ok
+    b144_ok)
+    (Done.join 19 b172_ok
+    b191_ok))
+    (Done.join 177 (Done.join 56 b192_ok
+    b248_ok)
+    (Done.join 39 b369_ok
+    b408_ok)))))
+
+theorem correct {c : Cert} {p : Params} (hp : (p,c) ∈ parameters.zip catalogue)
+    (he : 2 < c.E) : Correct c p :=
+  complete _ hp he
+
+#print axioms correct
+end BBP.Prime13.Rank.Fast.Mark
+end
+
+-- ArithOmega.lean
+/-!
+# Recovering support from a cyclic convolution certificate
+
+The response of a twice-scaled indicator takes the two values zero and
+twice the period. Its inverse transform yields all translated moments,
+including the support cardinality at exponent zero.
+-/
+noncomputable section
+namespace BBP.Prime13.Rank.Fast
+open BBP.Analytic Finset
+open scoped Classical
+set_option maxHeartbeats 3600000
+set_option maxRecDepth 8192
+variable {m k j : ℕ} {z t : ℂ} {K : ℕ → ℂ}
+
+private theorem reduce (ht : t^m = 1) (k : ℕ) : t^(k%m) = t^k := by
+  calc
+    _ = t^(k%m + m*(k/m)) := by rw [pow_add,pow_mul,ht,one_pow,mul_one]
+    _ = _ := by rw [Nat.mod_add_div]
+
+private theorem rotate (ht : t^m = 1) (hj : j < m) (k : ℕ) :
+    t^j * t^((k+m-j)%m) = t^k := by
+  rw [reduce ht,← pow_add,Nat.add_sub_of_le (by omega : j ≤ k+m),pow_add,ht,mul_one]
+
+private theorem cyclic (hk : k < m) (hj : j < m) :
+    ((k+m-j)%m+j)%m = k := by
+  rw [Nat.mod_add_mod,Nat.sub_add_cancel (by omega),Nat.add_mod_right,Nat.mod_eq_of_lt hk]
+
+private theorem cyclic' (hk : k < m) (hj : j < m) :
+    ((k+j)%m+m-j)%m = k := by
+  by_cases h : k+j < m
+  · rw [Nat.mod_eq_of_lt h,show k+j+m-j = k+m by omega,Nat.add_mod_right,Nat.mod_eq_of_lt hk]
+  rw [Nat.mod_eq_sub_mod (by omega : m ≤ k+j),Nat.mod_eq_of_lt (by omega : k+j-m < m),
+    show k+j-m+m-j = k by omega,Nat.mod_eq_of_lt hk]
+
+def Correlation (m : ℕ) (K : ℕ → ℂ) : Prop :=
+  ∀ k < m, ∑ j ∈ range m, K j * K ((k+m-j)%m) = 2*(m:ℂ) * K k
+
+def response (m : ℕ) (K : ℕ → ℂ) (t : ℂ) :=
+  ∑ k ∈ range m, K k * (t^k)⁻¹
+
+theorem response_idem (hc : Correlation m K) (ht : t^m = 1) :
+    2*(m:ℂ) * response m K t = response m K t * response m K t := by
+  unfold response
+  rw [mul_sum]
+  calc
+    _ = ∑ k ∈ range m, (∑ j ∈ range m, K j * K ((k+m-j)%m)) * (t^k)⁻¹ := by
+      refine sum_congr rfl fun k hk => ?_
+      rw [← mul_assoc,hc k (mem_range.mp hk)]
+    _ = _ := by
+      simp only [sum_mul]
+      rw [sum_comm]
+      refine sum_congr rfl fun j hj => ?_
+      have hj' := mem_range.mp hj
+      rw [mul_sum]
+      refine sum_bij (fun k _ => (k+m-j)%m) ?_ ?_ ?_ ?_
+      · intro k hk
+        exact mem_range.mpr (Nat.mod_lt _ (by omega))
+      · intro k hk l hl he
+        have e := congrArg (fun i => (i+j)%m) he
+        exact (cyclic (mem_range.mp hk) hj').symm.trans (e.trans (cyclic (mem_range.mp hl) hj'))
+      · intro k hk
+        exact ⟨(k+j)%m,mem_range.mpr (Nat.mod_lt _ (by omega)),cyclic' (mem_range.mp hk) hj'⟩
+      intro k hk
+      rw [← rotate ht hj' k,mul_inv]
+      ring
+
+theorem response_eq (hc : Correlation m K) (ht : t^m = 1)
+    (h : response m K t ≠ 0) : response m K t = 2*(m:ℂ) :=
+  (mul_right_cancel₀ h (response_idem hc ht)).symm
+
+theorem response_sum (hm : 0 < m) (hz : IsPrimitiveRoot z m) (hk : k < m) :
+    ∑ i ∈ range m, response m K (z^i) * (z^i)^k = (m:ℂ)*K k := by
+  have e (l i : ℕ) : K l * ((z^i)^l)⁻¹ * (z^i)^k = K l * (z^k/z^l)^i := by
+    rw [div_pow,← pow_mul,← pow_mul,← pow_mul,← pow_mul,Nat.mul_comm i l,Nat.mul_comm i k]
+    simp only [div_eq_mul_inv]
+    ring
+  simp only [response,sum_mul,e]
+  rw [sum_comm]
+  simp only [← mul_sum,orthogonality hm hz]
+  rw [sum_eq_single_of_mem k (mem_range.mpr hk)]
+  · rw [ite_eq_left rfl,mul_comm]
+  intro l hl hne
+  have hno : k%m ≠ l%m := by
+    rw [Nat.mod_eq_of_lt hk,Nat.mod_eq_of_lt (mem_range.mp hl)]
+    exact Ne.symm hne
+  rw [ite_eq_right hno,mul_zero]
+
+def supporting (m : ℕ) (K : ℕ → ℂ) (z : ℂ) : Finset ℂ :=
+  ((range m).filter (fun i => response m K (z^i) ≠ 0)).image (fun i => z^i)
+
+theorem mem_supporting (hm : 0 < m) (hz : IsPrimitiveRoot z m) (ht : t^m = 1)
+    (h : response m K t ≠ 0) : t ∈ supporting m K z := by
+  have : NeZero m := ⟨hm.ne'⟩
+  obtain ⟨i,hi,rfl⟩ := hz.eq_pow_of_pow_eq_one ht
+  exact mem_image.mpr ⟨i,mem_filter.mpr ⟨mem_range.mpr hi,h⟩,rfl⟩
+
+theorem supporting_power (ht : t ∈ supporting m K z) (hz : IsPrimitiveRoot z m) :
+    t^m = 1 := by
+  obtain ⟨i,_,rfl⟩ := mem_image.mp ht
+  rw [← pow_mul,Nat.mul_comm,pow_mul,hz.pow_eq_one,one_pow]
+
+theorem supporting_sum (hm : 0 < m) (hz : IsPrimitiveRoot z m)
+    (hc : Correlation m K) (hk : k < m) :
+    2 * ∑ t ∈ supporting m K z, t^k = K k := by
+  apply mul_left_cancel₀ (by positivity : (m:ℂ) ≠ 0)
+  rw [← response_sum (K:=K) hm hz hk,supporting]
+  have hinj : Set.InjOn (fun i : ℕ => z^i)
+      ↑((range m).filter (fun i => response m K (z^i) ≠ 0)) := by
+    intro i hi j hj he
+    exact hz.pow_inj (mem_range.mp (mem_filter.mp hi).1) (mem_range.mp (mem_filter.mp hj).1) he
+  rw [sum_image hinj]
+  rw [sum_filter,mul_sum,mul_sum]
+  refine sum_congr rfl fun i _ => ?_
+  have ht : (z^i)^m = 1 := by rw [← pow_mul,Nat.mul_comm,pow_mul,hz.pow_eq_one,one_pow]
+  by_cases hn : response m K (z^i) ≠ 0
+  · rw [ite_eq_left hn,response_eq hc ht hn]
+    ring
+  rw [ite_eq_right hn,not_ne_iff.mp hn]
+  ring
+
+theorem supporting_kernel (hm : 0 < m) (hz : IsPrimitiveRoot z m)
+    (hc : Correlation m K) (a : ℕ) (hj : j < m) :
+    kernel (supporting m K z) a j = K ((a+m-j)%m) := by
+  rw [kernel,← supporting_sum hm hz hc (Nat.mod_lt _ hm)]
+  congr 1
+  refine sum_congr rfl fun t ht => ?_
+  have ht' := supporting_power ht hz
+  have hn : t ≠ 0 := by intro e;rw [e,zero_pow hm.ne'] at ht';exact zero_ne_one ht'
+  rw [← rotate ht' hj a]
+  field_simp
+
+#print axioms response_idem
+#print axioms supporting_kernel
+end BBP.Prime13.Rank.Fast
+end
+
+-- ArithOmegaCheck.lean
+/-! A quadratic coefficient product is integral after the parity factor
+has been removed. Check the convolution identities over the integers. -/
+namespace BBP.Prime13.Rank.Fast
+open Finset
+set_option maxHeartbeats 5000000
+set_option maxRecDepth 65536
+
+def parityFactor (D i j : ℕ) : ℤ := if i%2 = 1 ∧ j%2 = 1 then D else 1
+
+def pairCoeff (c : Cert) (p : Params) (k j : ℕ) : ℤ :=
+  p.z j * p.z (cls c k j) * parityFactor c.D j (cls c k j)
+
+def momentCheck (p : Params) (c : Cert) : Bool :=
+  decide (0 < c.E ∧ p.z 0 = 2*(c.d:ℤ)) &&
+    allB (fun k => decide (sumI (pairCoeff c p k) (2*c.E) =
+      2*((2*c.E:ℕ):ℤ)*p.z k)) (2*c.E)
+
+noncomputable section
+variable {p : Params} {c : Cert} {j k : ℕ}
+
+def rootWeight (D j : ℕ) : ℝ := if j%2 = 0 then 1 else Real.sqrt D
+
+private theorem weight_rule (hj : j < 2*c.E) :
+    rootWeight c.D j * rootWeight c.D (cls c k j) =
+      (parityFactor c.D j (cls c k j) : ℝ) * rootWeight c.D k := by
+  have h := Nat.mod_add_div (k+2*c.E-j) (2*c.E)
+  rw [Nat.mul_assoc] at h
+  change cls c k j + 2*(c.E*((k+2*c.E-j)/(2*c.E))) = k+2*c.E-j at h
+  have ht : Real.sqrt (c.D:ℝ) * Real.sqrt c.D = (c.D:ℝ) := by
+    rw [← sq,Real.sq_sqrt (by positivity)]
+  have bits :
+      (j%2 = 0 ∧ cls c k j%2 = 0 ∧ k%2 = 0) ∨
+      (j%2 = 0 ∧ cls c k j%2 = 1 ∧ k%2 = 1) ∨
+      (j%2 = 1 ∧ cls c k j%2 = 0 ∧ k%2 = 1) ∨
+      (j%2 = 1 ∧ cls c k j%2 = 1 ∧ k%2 = 0) := by omega
+  rcases bits with ⟨a,b,d⟩|⟨a,b,d⟩|⟨a,b,d⟩|⟨a,b,d⟩ <;>
+    simp [rootWeight,parityFactor,a,b,d,ht]
+
+private theorem pair_value (p : Params) (k : ℕ) (hj : j < 2*c.E) :
+    moment c p j * moment c p (cls c k j) =
+      (pairCoeff c p k j : ℂ) * (rootWeight c.D k:ℂ) := by
+  have hh : (p.z j:ℝ) * rootWeight c.D j * ((p.z (cls c k j):ℝ) * rootWeight c.D (cls c k j)) =
+      (pairCoeff c p k j:ℝ) * rootWeight c.D k := by
+    rw [pairCoeff,Int.cast_mul,Int.cast_mul,mul_mul_mul_comm,weight_rule hj]
+    ring
+  have eq := congrArg (fun x : ℝ => (x:ℂ)) hh
+  simp only [Complex.ofReal_mul,Complex.ofReal_intCast] at eq
+  unfold moment
+  simp only [Complex.ofReal_mul,Complex.ofReal_intCast]
+  exact eq
+
+theorem checked_correlation (hp : momentCheck p c = true) :
+    0 < 2*c.E ∧ moment c p 0 = 2*(c.d:ℂ) ∧ Correlation (2*c.E) (moment c p) := by
+  rw [momentCheck,Bool.and_eq_true] at hp
+  obtain ⟨he,hz⟩ := of_decide_eq_true hp.1
+  refine ⟨by omega,by simp [moment,hz],?_⟩
+  intro k hk
+  have h := of_decide_eq_true (allB_spec hp.2 k hk)
+  rw [sumI_spec] at h
+  calc
+    _ = ∑ j ∈ range (2*c.E), (pairCoeff c p k j:ℂ) * (rootWeight c.D k:ℂ) :=
+      sum_congr rfl fun j hj => pair_value p k (mem_range.mp hj)
+    _ = _ := by
+      rw [← sum_mul,← Int.cast_sum,h,moment]
+      push_cast
+      unfold rootWeight
+      ring
+
+theorem omega_of_check {z : ℂ} (hp : momentCheck p c = true)
+    (hh : 0 < c.h) (hz : IsPrimitiveRoot z c.period) :
+    ∃ Ω : Finset ℂ, Ω.card = c.d ∧
+      (∀ a < c.d, ∀ j < 2*c.E, kernel Ω a j = moment c p (cls c a j)) ∧
+      ∀ i : ℕ, marker c p (((z^i)^c.h)⁻¹) = 2*((2*c.E:ℕ):ℂ) → ((z^i)^c.h)⁻¹ ∈ Ω := by
+  obtain ⟨hm,hzero,hc⟩ := checked_correlation hp
+  have hpr := phase_primitive (m:=2*c.E) hh hz
+  let Ω := supporting (2*c.E) (moment c p) (z^c.h)
+  refine ⟨Ω,?_,fun a _ j hj => supporting_kernel hm hpr hc a hj,?_⟩
+  · have h := supporting_sum hm hpr hc (k:=0) hm
+    rw [hzero] at h
+    simp only [pow_zero,sum_const,nsmul_eq_mul,mul_one] at h
+    have he : (Ω.card:ℂ) = (c.d:ℂ) := mul_left_cancel₀ (by norm_num : (2:ℂ) ≠ 0) h
+    exact_mod_cast he
+  intro i hi
+  have ht : (((z^i)^c.h)⁻¹)^(2*c.E) = 1 := by
+    rw [inv_pow,← pow_mul z i c.h,Nat.mul_comm i c.h,pow_mul z c.h i,
+      ← pow_mul (z^c.h) i (2*c.E),Nat.mul_comm i (2*c.E),
+      pow_mul (z^c.h) (2*c.E) i,hpr.pow_eq_one,one_pow,inv_one]
+  apply mem_supporting hm hpr ht
+  change marker c p _ ≠ 0
+  rw [hi]
+  positivity
+
+#print axioms checked_correlation
+#print axioms omega_of_check
+end
+end BBP.Prime13.Rank.Fast
+
+-- ArithOmegaTable.lean
+/-! The integer idempotence and zero-moment checks cover each pair of
+parameters and rank certificate in the catalogue. -/
+namespace BBP.Prime13.Rank.Fast
+set_option maxHeartbeats 80000000
+set_option maxRecDepth 65536
+
+theorem moment_table :
+    (parameters.zip catalogue).all (fun q => momentCheck q.1 q.2) = true := by
+  decide +kernel
+
+theorem exists_omega {p : Params} {c : Cert} {z : ℂ}
+    (h : (p,c) ∈ parameters.zip catalogue) (hh : 0 < c.h) (hz : IsPrimitiveRoot z c.period) :
+    ∃ Ω : Finset ℂ, Ω.card = c.d ∧
+      (∀ a < c.d, ∀ j < 2*c.E, kernel Ω a j = moment c p (cls c a j)) ∧
+      ∀ i : ℕ, marker c p (((z^i)^c.h)⁻¹) = 2*((2*c.E:ℕ):ℂ) → ((z^i)^c.h)⁻¹ ∈ Ω :=
+  omega_of_check (List.all_eq_true.mp moment_table _ h) hh hz
+
+#print axioms moment_table
+#print axioms exists_omega
+end BBP.Prime13.Rank.Fast
+
+-- ArithActive.lean
+/-! Support of nonzero frequencies on every grid of the higher-order branch. -/
+noncomputable section
+namespace BBP.Prime13.Rank.Fast.Mark
+open BBP.Coordinates BBP.Transform BBP.Analytic BBP.Plane ActiveFibre
+set_option maxHeartbeats 3300000
+set_option maxRecDepth 16384
+variable {c : Cert} {p : Params} {r : ℕ} {A : ℕ → ℚ} {y ρ : ℝ} {z : ℂ}
+
+theorem active_marker (hpc : (p,c) ∈ parameters.zip catalogue) (hE : 2 < c.E)
+    (hh : 0 < c.h) (hcop : Nat.Coprime r c.h) (hv : 0 < c.v)
+    (hu : c.v < c.u) (hc : c.u.Coprime c.v) (hp : PrimitiveRadix ((c.u:ℚ)/c.v))
+    (_h5 : 5 ≤ c.u) (hA : OnResidue c.h c.period r A)
+    (hy : IsAlgebraic ℚ y) (hy0 : y ≠ 0)
+    (hs : HasSum (term 1 (((c.u:ℚ)/c.v)^c.E) c.period A) (y*Real.pi))
+    (hr : 0 < ρ) (he : ρ^(2*c.h) = (c.v:ℝ)/c.u) (hz : IsPrimitiveRoot z c.period)
+    (i : ℕ) (_hi : i < c.period) (hw : rawWeight c.period A ((ρ:ℂ)*z^i) ≠ 0) :
+    marker c p (((z^i)^c.h)⁻¹) = 2*((2*c.E:ℕ):ℂ) := by
+  have hD : 1 < |((c.u:ℚ)/c.v)^c.E| :=
+    (one_lt_pow₀ hp.1 (by omega : c.E ≠ 0)).trans_le (le_abs_self _)
+  refine marker_of_caps (correct hpc hE) ?_ hE hh hv hu hr he hz i hw
+  intro α hα n hn hzn F
+  exact active_cap hh hcop hv hu hc hp (by omega) hD hA hy hy0 hs hα hn hzn F
+
+theorem active_omega (hpc : (p,c) ∈ parameters.zip catalogue) (hE : 2 < c.E)
+    (hh : 0 < c.h) (hcop : Nat.Coprime r c.h) (hv : 0 < c.v)
+    (hu : c.v < c.u) (hc : c.u.Coprime c.v) (hp : PrimitiveRadix ((c.u:ℚ)/c.v))
+    (h5 : 5 ≤ c.u) (hA : OnResidue c.h c.period r A)
+    (hy : IsAlgebraic ℚ y) (hy0 : y ≠ 0)
+    (hs : HasSum (term 1 (((c.u:ℚ)/c.v)^c.E) c.period A) (y*Real.pi))
+    (hr : 0 < ρ) (he : ρ^(2*c.h) = (c.v:ℝ)/c.u) (hz : IsPrimitiveRoot z c.period) :
+    ∃ Ω : Finset ℂ, Ω.card = c.d ∧
+      (∀ a < c.d, ∀ j < 2*c.E, kernel Ω a j = moment c p (cls c a j)) ∧
+      ∀ i < c.period, rawWeight c.period A ((ρ:ℂ)*z^i) ≠ 0 → ((z^i)^c.h)⁻¹ ∈ Ω := by
+  obtain ⟨Ω,hcard,heq,hsup⟩ := exists_omega hpc hh hz
+  exact ⟨Ω,hcard,heq,fun i hi hw => hsup i
+    (active_marker hpc hE hh hcop hv hu hc hp h5 hA hy hy0 hs hr he hz i hi hw)⟩
+
+#print axioms active_marker
+#print axioms active_omega
+end BBP.Prime13.Rank.Fast.Mark
+end
+
+-- CaseThreeSign.lean
+/-! # Lifting every selected matrix row to an automorphism -/
+noncomputable section
+namespace BBP.Prime13.Rank
+open BBP.Plane
+set_option maxHeartbeats 3200000
+set_option maxRecDepth 8192
+namespace Sign
+variable {n t d : ℕ} {u : ℤ} {z s : ℂ}
+
+theorem opposite (hn : 0 < n) (hz : IsPrimitiveRoot z n)
+    (hs : s^2 = d) (hd : 0 < d)
+    (hb : (Squarefree d ∧ ¬ d ∣ n) ∨ Special n d) :
+    ∃ σ : RadAut, σ z = z ∧ σ s = -s := by
+  rcases hb with ⟨hf,ha⟩|⟨⟨k,rfl⟩,h8,h⟩
+  · by_contra! h
+    apply ha
+    apply Three.conductor hn hz hd hf hs
+    intro σ he
+    apply Or.resolve_right _ (h σ he)
+    apply sq_eq_sq_iff_eq_or_eq_neg.mp
+    rw [← _root_.map_pow,hs,_root_.map_natCast]
+  let x : ℂ := (Real.sqrt 2 : ℝ)
+  have hx : x^2 = 2 := by
+    unfold x
+    rw [← Complex.ofReal_pow,Real.sq_sqrt (by norm_num)]
+    norm_num
+  obtain ⟨σ,hz',hx'⟩ := Three.eighth_flip (by omega : 0 < k) (by omega) hz hx
+  refine ⟨σ,hz',?_⟩
+  have hs2 : Root σ 2 (-1) := ⟨x,by simpa using hx,by simpa using hx'⟩
+  rcases h with rfl|⟨rfl,h3⟩
+  · simpa using hs2.apply hs
+  have hact := full hn hz (t := 1) (by rw [pow_one,hz'] : σ z = z^1)
+  have hs3 : Root σ 3 1 := by
+    simpa [at3,at4] using hact.root3 (dvd_mul_right _ _) (by decide) h3 (by decide)
+  have hs6 : Root σ 6 (-1) := by simpa using hs2.mul hs3
+  simpa using hs6.apply hs
+
+theorem lift (hn : 0 < n) (hz : IsPrimitiveRoot z n)
+    (hs : s^2 = d) (hd : 0 < d) (ht : t.Coprime n) (hu : u=1 ∨ u= -1)
+    (hb : (Squarefree d ∧ ¬ d ∣ n) ∨ Special n d ∨ Tag n d t u) :
+    ∃ σ : RadAut, σ z = z^t ∧ σ s = (u:ℂ)*s := by
+  obtain ⟨σ,hσ⟩ := OrbitFactor.root_transport hn hz (hz.pow_of_coprime t ht)
+  rcases or_assoc.mpr hb with h|h
+  · obtain ⟨τ,hτ,hτ'⟩ := opposite hn hz hs hd h
+    have e : (σ s)^2 = ((u:ℂ)*s)^2 := by
+      rw [← _root_.map_pow,mul_pow,hs,_root_.map_natCast]
+      rcases hu with rfl|rfl <;> norm_num
+    rcases sq_eq_sq_iff_eq_or_eq_neg.mp e with e|e
+    · exact ⟨σ,hσ,e⟩
+    refine ⟨τ.trans σ,?_,?_⟩
+    · change σ (τ z) = _
+      rw [hτ,hσ]
+    change σ (τ s) = _
+    rw [hτ',_root_.map_neg,e,neg_neg]
+  exact ⟨σ,hσ,((full hn hz hσ).tag h).apply hs⟩
+
+end Sign
+
+theorem sign_lift {c : Cert} {ρ : ℝ} {z : ℂ} {i : ℕ}
+    (hc : c ∈ catalogue) (he : 2 < c.E)
+    (_hρ : 0 < ρ) (hρE : ρ^(2*c.h) = (c.v:ℝ)/c.u)
+    (hz : IsPrimitiveRoot z c.period) (hi : i<c.d) :
+    ∃ σ : RadAut, σ z = z^(c.t i) ∧
+      σ (((ρ:ℂ)⁻¹)^c.h) = (c.sg i:ℂ)*((ρ:ℂ)⁻¹)^c.h := by
+  obtain ⟨d,g,hv,hu,hd,hg,hm,hn,hb⟩ := Sign.table hc he hi
+  obtain ⟨_,_,ht,hs⟩ := catalogue_tag hc hi
+  let s := ((ρ:ℂ)⁻¹)^c.h * c.v / g
+  have he' : (ρ:ℂ)^(2*c.h) = (c.v:ℂ)/c.u := by
+    rw [← Complex.ofReal_pow,hρE,Complex.ofReal_div,Complex.ofReal_natCast,Complex.ofReal_natCast]
+  have hs' : s^2 = d := by
+    have hf : (c.u:ℂ)*c.v = d*(g:ℂ)^2 := by exact_mod_cast hm
+    unfold s
+    rw [div_pow,mul_pow,← pow_mul,Nat.mul_comm c.h 2,inv_pow,he',inv_div]
+    field_simp
+    linear_combination hf
+  obtain ⟨σ,hσ,hσ'⟩ := Sign.lift hn hz hs' hd ht hs hb
+  refine ⟨σ,hσ,?_⟩
+  unfold s at hσ'
+  rw [_root_.map_div₀,_root_.map_mul,_root_.map_natCast,_root_.map_natCast,← mul_div_assoc,← mul_assoc] at hσ'
+  exact mul_right_cancel₀ (by positivity : (c.v:ℂ) ≠ 0)
+    ((div_left_inj₀ (by positivity : (g:ℂ) ≠ 0)).mp hσ')
+
+#print axioms Sign.opposite
+#print axioms sign_lift
+end BBP.Prime13.Rank
+end
+

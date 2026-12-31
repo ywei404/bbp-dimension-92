@@ -1,0 +1,6 @@
+'BBP.Grid.pos_other' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Grid.pos_self' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Grid.pos_period' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Grid.pos_support' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Grid.pos_sum_short' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Grid.pos_sum' depends on axioms: [propext, Classical.choice, Quot.sound]

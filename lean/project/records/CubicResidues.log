@@ -1,0 +1,3 @@
+'BBP.Angle.projected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Angle.projected_cert' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Angle.projected_zero' depends on axioms: [propext, Classical.choice, Quot.sound]

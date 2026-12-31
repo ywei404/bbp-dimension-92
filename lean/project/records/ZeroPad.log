@@ -1,0 +1,2 @@
+'BBP.Second.zero_pad' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Second.period_pad' depends on axioms: [propext, Classical.choice, Quot.sound]

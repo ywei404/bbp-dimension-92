@@ -1,0 +1,106 @@
+open BBP.Upper.Mod BBP.Upper.Frob
+
+private theorem appendRows (f : ℕ → Bool) (m n : ℕ) (a : every f m = true)
+    (b : every (fun i => f (m+i)) n = true) : every f (m+n) = true := by
+  induction n with
+  | zero => exact a
+  | succ n ih =>
+    rw [every, Bool.and_eq_true] at b
+    rw [Nat.add_succ, every, Bool.and_eq_true]
+    exact ⟨ih b.1, b.2⟩
+
+private def rowAt (t : TaskData) (i : ℕ) : Bool :=
+  let c := certAt family21 t.i
+  let right := Packed.horner c.q (2*c.E) t.coeffs 0
+  let M := Packed.balanced (rowSplit t.s c i) (2*c.E) * right
+  every (fun j =>
+    decide (Packed.digit M (2*c.E-1+pick c.cols j) % c.q = entry c.a i j)) c.r
+
+private def headerTest (t : TaskData) (ok passed : Bool) : Bool :=
+  let c := certAt family21 t.i
+  decide (¬ c.q ∣ c.U ∧ ¬ c.q ∣ c.V ∧ c.q%2 = 1 ∧ 0 < 2*c.h*c.E) &&
+    (ok && (decide (2*c.E < 65536 ∧ c.D ≤ 2*c.E ∧ c.q ≤ 1024) &&
+      (rowTest c && (Slots.run c t.s && passed))))
+
+private theorem completeRows (t : TaskData) (r : ℕ)
+    (hr : (certAt family21 t.i).r = r) (initial : headerTest t true true = true)
+    (product : let c := certAt family21 t.i
+               productTest c.q c.U c.V c.E (supportAt support21 t.i) (liftB t.coeffs) = true)
+    (result : every (rowAt t) r = true) :
+    [t].all (trial entryBalanced family21 support21) = true := by
+  apply List.all_eq_true.mpr
+  intro x hx
+  have e : x = t := List.mem_singleton.mp hx
+  subst x
+  let c := certAt family21 t.i
+  change headerTest t (productTest c.q c.U c.V c.E (supportAt support21 t.i) (liftB t.coeffs))
+    (every (rowAt t) c.r) = true
+  have he : every (rowAt t) c.r = true := (congrArg (every (rowAt t)) hr).trans result
+  rw [he, product]
+  exact initial
+
+open Polynomial BBP.Prime13 BBP.Upper.Endpoint
+
+private theorem vanishes {q : ℕ} {s : ZL} (h : pol (ZMod q) s = 0) :
+    s.all (fun z => decide ((q:ℤ) ∣ z)) = true := by
+  induction s with
+  | nil => rfl
+  | cons x s ih =>
+    rw [pol] at h
+    have h0 : (x : ZMod q) = 0 := by
+      simpa using congrArg (fun p : (ZMod q)[X] => p.coeff 0) h
+    have h1 : pol (ZMod q) s = 0 := by
+      rw [h0, _root_.map_zero, zero_add] at h
+      ext n
+      simpa using congrArg (fun p : (ZMod q)[X] => p.coeff (n+1)) h
+    rw [List.all_cons,Bool.and_eq_true,decide_eq_true_eq]
+    exact ⟨by rwa [← ZMod.intCast_zmod_eq_zero_iff_dvd],ih h1⟩
+
+private theorem shiftPoly (q : ℕ) (a : ZL) (n : ℕ) :
+    pol (ZMod q) (Arith.shift a n) = X^n * pol (ZMod q) a := by
+  induction n with
+  | zero => simp [Arith.shift]
+  | succ n ih => simp [Arith.shift,pol,ih,pow_succ',mul_assoc]
+
+private theorem appendPoly (q : ℕ) (a b : ZL) :
+    pol (ZMod q) (a ++ b) = pol (ZMod q) a + X^a.length * pol (ZMod q) b := by
+  induction a with
+  | nil => simp [pol]
+  | cons x a ih => simp only [List.cons_append,pol,ih,List.length_cons,pow_succ',
+      mul_add,mul_assoc,add_assoc]
+
+private def Link (q : ℕ) (s b a d : ZL) (n : ℕ) : Prop :=
+  pol (ZMod q) s * pol (ZMod q) b + pol (ZMod q) a = X^n * pol (ZMod q) d
+
+private def linkTest (q : ℕ) (s b a d : ZL) (n : ℕ) : Bool :=
+  (minus (plus (times s b) a) (Arith.shift d n)).all (fun z => decide ((q:ℤ) ∣ z))
+
+private theorem linkOk {q : ℕ} {s b a d : ZL} {n : ℕ}
+    (h : linkTest q s b a d n = true) : Link q s b a d n := by
+  unfold linkTest at h
+  have e := residual_zero h
+  rw [pol_minus, pol_plus, pol_times, shiftPoly, sub_eq_zero] at e
+  exact e
+
+private theorem joinLink {q : ℕ} {s : ZL} (b : ZL) {a c d : ZL} (m n : ℕ)
+    (hm : m ≤ b.length)
+    (l : Link q s (b.take m) a c m) (r : Link q s (b.drop m) c d n) :
+    Link q s b a d (m+n) := by
+  unfold Link at *
+  rw [← List.take_append_drop m b, appendPoly, List.length_take, min_eq_left hm, pow_add]
+  linear_combination l + X^m * r
+
+private theorem productFromLinks {q U V E : ℕ} {S : List Label} {b : ZL}
+    (hv : V = 1) (hc : lastEntry (prodList S) ≠ 0)
+    (h : Link q (prodList S) b [lastEntry (prodList S) * (U:ℤ)^E]
+      [lastEntry (prodList S)] (2*E)) : productTest q U V E S b = true := by
+  subst V
+  simp only [productTest, Bool.and_eq_true, decide_eq_true_eq]
+  refine ⟨hc, vanishes ?_⟩
+  rw [pol_minus, pol_scale, pol_times, pol_scale, binomial_reduced, sub_eq_zero]
+  unfold Link at h
+  simp only [pol, mul_zero, add_zero, Int.cast_mul, Int.cast_pow, Int.cast_natCast,
+    _root_.map_mul] at h
+  simp only [one_pow,Int.cast_one,Nat.cast_one,_root_.map_one,one_mul]
+  rw [eq_sub_iff_add_eq.mpr h]
+  ring

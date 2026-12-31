@@ -1,0 +1,3420 @@
+-- UpperFinal.lean
+/-! # The global dimension theorem reduced to four upper estimates
+
+The overlap witnesses, all attained independent rows, and the exclusion
+of unlisted primitive radices occur as proofs, not as parameters.
+-/
+noncomputable section
+namespace BBP.Dimension
+open Module
+
+def Bound (S : Submodule ℚ ℝ) (n : ℕ) : Prop :=
+  FiniteDimensional ℚ S ∧ finrank ℚ S ≤ n
+
+theorem all_single_blocks :
+    attainable = (family 2 : Set ℝ) ∪ (family 3 : Set ℝ) ∪
+      (family (3/2) : Set ℝ) ∪ (family (4/3) : Set ℝ) :=
+  attainable_union BBP.Prime13.fourRadices_complete
+
+theorem four_span :
+    globalSpace = ((family 2 ⊔ family 3) ⊔ family (3/2)) ⊔ family (4/3) :=
+  span_of_blocks BBP.Prime13.fourRadices_complete
+
+def Classification92 : Prop :=
+    finrank ℚ ↥globalSpace = 92 ∧
+    finrank ℚ ↥(family 2) = 80 ∧ finrank ℚ ↥(family 3) = 9 ∧
+    finrank ℚ ↥(family (3/2)) = 5 ∧ finrank ℚ ↥(family (4/3)) = 1 ∧
+    family 2 ⊓ family 3 = family (4/3) ∧ family (4/3) = line (Real.sqrt 3) ∧
+    (family 2 ⊔ family 3) ⊓ family (3/2) = line 1 ∧
+    Submodule.span ℚ (Set.range BBP.Full.rows) = globalSpace
+
+theorem classify_of_bounds (a : Bound (family 2) 80) (b : Bound (family 3) 9)
+    (c : Bound (family (3/2)) 5) (d : Bound (family (4/3)) 1) : Classification92 :=
+  reduction_with_bridges a.1 b.1 c.1 d.1 BBP.Prime13.fourRadices_complete
+    a.2 b.2 c.2 d.2 BBP.Full.rows BBP.Full.independent92 BBP.Full.attainable92
+
+#print axioms all_single_blocks
+#print axioms four_span
+#print axioms classify_of_bounds
+end BBP.Dimension
+end
+
+-- UpperSlice.lean
+/-! # All projected components of a signed rational block
+
+An existence statement about a single nonzero component suffices for
+exclusion. Dimension bounds need all components and their sum.
+-/
+noncomputable section
+namespace BBP.Upper
+open BBP.Prime13 BBP.Transform Module Finset
+set_option maxHeartbeats 2000000
+set_option maxRecDepth 8192
+variable {U V h r : ℕ}
+
+theorem small_primitive {c : ℚ} (hc : 1 < c)
+    (h : c.num.natAbs < 4 ∨ 1 < c.den ∧ c.den < 4) : PrimitiveRadix c := by
+  refine ⟨hc,?_⟩
+  intro d hd k hk he
+  have h1 : 1 < d := by
+    by_contra! hle
+    have hh : d^k ≤ 1 := pow_le_one₀ hd.le hle
+    rw [he] at hh
+    exact hc.not_ge hh
+  have big (m : ℕ) (hm : 1 < m) : 4 ≤ m ^ k := by
+    exact le_trans (Nat.pow_le_pow_left (show 2 ≤ m by omega) 2)
+      (pow_le_pow_right₀ hm.le hk)
+  rw [← he,Rat.num_pow,Int.natAbs_pow,Rat.den_pow] at h
+  rcases h with a|⟨a,b⟩
+  · exact a.not_ge (big _ (by have := (num_gt_one h1).1;have := d.den_pos;omega))
+  · have hh : 1 < d.den := by
+      by_contra! he'
+      rw [show d.den = 1 by have := d.den_pos;omega,one_pow] at a
+      omega
+    exact b.not_ge (big _ hh)
+
+def sector (U V h r : ℕ) : Submodule ℚ ℝ :=
+  Submodule.span ℚ {x | ∃ s : Slice U V, s.h = h ∧ s.r % s.h = r ∧ s.y = x}
+
+def unitsAt (h : ℕ) := (range h).filter (fun j => h.Coprime j)
+
+theorem units_card (h : ℕ) : (unitsAt h).card = h.totient :=
+  (Nat.totient_eq_card_coprime _).symm
+
+theorem sector_index (s : Slice U V) : s.r % s.h ∈ unitsAt s.h := by
+  refine mem_filter.mpr ⟨mem_range.mpr (Nat.mod_lt _ s.hh),?_⟩
+  apply Nat.Coprime.symm
+  change Nat.gcd (s.r % s.h) s.h = 1
+  rw [← Nat.gcd_rec]
+  exact s.hcop.symm
+
+theorem by_slices (hv : 0 < V) (hu : V < U) (hc : U.Coprime V)
+    (hp : PrimitiveRadix ((U:ℚ)/V)) (P : Submodule ℚ ℝ) (hall : ∀ s : Slice U V, s.y ∈ P) :
+    BBP.Dimension.family ((U:ℚ)/V) ≤ P := by
+  refine Submodule.span_le.mpr ?_
+  rintro x ⟨B,hblock,b,hb,hB⟩
+  obtain ⟨_,hx,N,hN,A,hs⟩ := BBP.Dimension.block_iff.mp hblock
+  let c := (U:ℚ)/V
+  have h2 : 0 < 2*b := by omega
+  have hD : 1 < c^(2*b) := one_lt_pow₀ hp.1 h2.ne'
+  have hDa : |c^(2*b)| = c^(2*b) := abs_of_pos (by linarith)
+  have lift : Lifts N B (2*(2*b)*N) (c^(2*b)) := by
+    refine ⟨2,2*b,by decide,h2,?_,rfl⟩
+    rw [Nat.mul_comm 2 b,pow_mul,← show |B| = c^b from hB,sq_abs]
+  obtain ⟨F,hF⟩ := lift_hasSum hN lift hs
+  let u := (c:ℝ)^(((2*N:ℕ):ℝ)⁻¹)
+  have hpc : 0 < (c:ℝ) := by exact_mod_cast (show 0 < c from lt_trans zero_lt_one hp.1)
+  have hpu : 0 < u := by unfold u;positivity
+  have he : u^(2*N) = (c:ℝ) := by
+    unfold u
+    rw [← Real.rpow_mul_natCast hpc.le,inv_mul_cancel₀ (by positivity),Real.rpow_one]
+  have he' : u^(2*(2*b)*N) = ((|c^(2*b)|:ℚ):ℝ) := by
+    rw [show 2*(2*b)*N = (2*N)*(2*b) by ring,pow_mul,he,hDa,Rat.cast_pow]
+  choose v hv' _ hvsum using RadicalSlice.each_residue
+    (hDa.symm ▸ hD : 1 < |c^(2*b)|) (by positivity) hpu he' hN he (hp.least hN u hpu he) hx hF
+  have hsum := hF.unique (RadicalSlice.recombine hN v hvsum)
+  rw [mul_right_cancel₀ Real.pi_ne_zero hsum]
+  refine P.sum_mem ?_
+  intro j hj
+  by_cases hj0 : v j = 0
+  · rw [hj0];exact P.zero_mem
+  obtain ⟨s,hs0,hsN,hf⟩ : ∃ s, 0 < s ∧ s ≤ N ∧ filterResidue N s F = filterResidue N j F := by
+    by_cases hj' : j = 0
+    · subst j
+      refine ⟨N,hN,le_rfl,?_⟩
+      funext k
+      simp only [filterResidue,Nat.mod_self,Nat.zero_mod]
+      rfl
+    exact ⟨j,Nat.pos_of_ne_zero hj',(mem_range.mp hj).le,rfl⟩
+  have hjs := hvsum j
+  rw [← hf] at hjs
+  obtain ⟨a,r,C,ha,_,_,_,hcop,hres,hC⟩ := RadicalSlice.divide_sector hs0 hsN hjs
+  exact hall ⟨a,r,2*b,c^(2*b),C,v j,hv,hu,hc,hp,ha,hcop,h2,
+    dvd_mul_right 2 b,rfl,hres,hv' j,hj0,hC⟩
+
+theorem sector_le (P : Submodule ℚ ℝ)
+    (hall : ∀ s : Slice U V, s.h = h → s.r % s.h = r → s.y ∈ P) : sector U V h r ≤ P := by
+  apply Submodule.span_le.mpr
+  rintro _ ⟨s,hh,hr,rfl⟩
+  exact hall s hh hr
+
+theorem sectors_cover (hv : 0 < V) (hu : V < U) (hc : U.Coprime V)
+    (hp : PrimitiveRadix ((U:ℚ)/V)) (orders : Finset ℕ)
+    (hs : ∀ s : Slice U V, s.h ∈ orders) :
+    BBP.Dimension.family ((U:ℚ)/V) ≤
+      orders.sup (fun i => (unitsAt i).sup (sector U V i)) := by
+  apply by_slices hv hu hc hp
+  intro s
+  have hm : s.y ∈ sector U V s.h (s.r % s.h) :=
+    Submodule.subset_span (show ∃ a : Slice U V, a.h = s.h ∧ a.r % a.h = s.r % s.h ∧
+      a.y = s.y from ⟨s,rfl,rfl,rfl⟩)
+  exact (Finset.le_sup (f := fun i => (unitsAt i).sup (sector U V i)) (hs s))
+    ((Finset.le_sup (f := sector U V s.h) (sector_index s)) hm)
+
+#print axioms small_primitive
+#print axioms units_card
+#print axioms sector_index
+#print axioms by_slices
+#print axioms sector_le
+#print axioms sectors_cover
+end BBP.Upper
+end
+
+-- UpperCount.lean
+/-! # Summing the sector estimates in §12.10
+
+The order of a component ranges over a finite set. At each order the
+coprime residues index a sum, not necessarily direct, of subspaces.
+-/
+noncomputable section
+namespace BBP.Upper
+open BBP.Prime13 BBP.Transform Module Finset
+set_option maxHeartbeats 1600000
+set_option maxRecDepth 8000
+
+def Estimate (S : Submodule ℚ ℝ) (n : ℕ) : Prop :=
+  FiniteDimensional ℚ S ∧ finrank ℚ S ≤ n
+
+theorem Estimate.mono {P Q : Submodule ℚ ℝ} {n : ℕ} (h : Estimate Q n) (hle : P ≤ Q) :
+    Estimate P n := by
+  have := h.1
+  exact ⟨Submodule.finiteDimensional_of_le hle,(Submodule.finrank_mono hle).trans h.2⟩
+
+theorem Estimate.join {P Q : Submodule ℚ ℝ} {n m : ℕ}
+    (h : Estimate P n) (k : Estimate Q m) : Estimate (P ⊔ Q) (n+m) := by
+  have := h.1
+  have := k.1
+  have he := Submodule.finrank_sup_add_finrank_inf_eq P Q
+  exact ⟨inferInstance,(Nat.le.intro he).trans (Nat.add_le_add h.2 k.2)⟩
+
+theorem estimate_sum {ι : Type} (s : Finset ι) (W : ι → Submodule ℚ ℝ) (n : ι → ℕ)
+    (hw : ∀ i ∈ s, Estimate (W i) (n i)) : Estimate (s.sup W) (∑ i ∈ s, n i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => rw [Finset.sup_empty];exact ⟨inferInstance,by simp⟩
+  | @insert a s ha ih =>
+    rw [Finset.sup_insert,Finset.sum_insert ha]
+    exact (hw a (mem_insert_self _ _)).join
+      (ih (fun i hi => hw i (mem_insert_of_mem hi)))
+
+variable {U V E h H : ℕ}
+
+theorem estimate_family (hv : 0 < V) (hu : V < U) (hc : U.Coprime V)
+    (hp : PrimitiveRadix ((U:ℚ)/V)) (orders : Finset ℕ) (n : ℕ → ℕ)
+    (hs : ∀ s : Slice U V, s.h ∈ orders)
+    (hk : ∀ i ∈ orders, ∀ j ∈ unitsAt i, Estimate (sector U V i j) (n i)) :
+    Estimate (BBP.Dimension.family ((U:ℚ)/V)) (∑ i ∈ orders, i.totient * n i) := by
+  refine Estimate.mono ?_ (sectors_cover hv hu hc hp orders hs)
+  apply estimate_sum
+  intro i hi
+  have hh := estimate_sum (unitsAt i) (sector U V i) (fun _ => n i) (hk i hi)
+  rwa [Finset.sum_const,units_card,smul_eq_mul] at hh
+
+def column (B : ℚ) (N j : ℕ) : ℝ :=
+  (∑' n : ℕ, (B:ℝ)⁻¹ ^ n / ((N*n+j:ℕ):ℝ)) / Real.pi
+
+def grid (B : ℚ) (N : ℕ) : Submodule ℚ ℝ :=
+  Submodule.span ℚ (column B N '' (Set.Icc 1 N))
+
+theorem fixed_grid {B : ℚ} {N : ℕ} {A : ℕ → ℚ} {x : ℝ}
+    (hb : 1 < B) (hs : HasSum (term 1 B N A) (x*Real.pi)) :
+    x ∈ grid B N := by
+  have hb' : 1 < (B:ℝ) := by exact_mod_cast hb
+  have h0 : 0 < (B:ℝ) := by linarith
+  have h1 : (B:ℝ)⁻¹ < 1 := inv_lt_one_of_one_lt₀ hb'
+  let f (j n : ℕ) : ℝ := (B:ℝ)⁻¹ ^ n / ((N*n+j:ℕ):ℝ)
+  have hf (j : ℕ) (hj : j ∈ Icc 1 N) : Summable (f j) := by
+    refine Summable.of_nonneg_of_le (fun n => by unfold f;positivity)
+      (fun n => ?_) (summable_geometric_of_lt_one (by positivity) h1)
+    exact div_le_self (by positivity)
+      (by exact_mod_cast (show 1 ≤ N*n+j by have := (mem_Icc.mp hj).1;omega))
+  let y := ∑ j ∈ Icc 1 N, A j • column B N j
+  have hy : HasSum (term 1 B N A) (y*Real.pi) := by
+    have he : y*Real.pi = ∑ j ∈ Icc 1 N, (A j:ℝ) * ∑' n, f j n := by
+      unfold y
+      rw [sum_mul]
+      apply sum_congr rfl
+      intro j _
+      simp only [column,f,Rat.smul_def,mul_assoc,div_mul_cancel₀ _ Real.pi_ne_zero]
+    rw [he]
+    refine (hasSum_sum (s := Icc 1 N)
+      (fun j hj => (hf j hj).hasSum.mul_left (A j:ℝ))).congr_fun ?_
+    intro n
+    rw [term,mul_sum]
+    refine sum_congr rfl fun j _ => ?_
+    unfold f
+    rw [pow_one]
+    ring
+  rw [mul_right_cancel₀ Real.pi_ne_zero (hs.unique hy)]
+  exact (grid B N).sum_mem fun j hj =>
+    (grid B N).smul_mem _ (Submodule.subset_span
+      (show column B N j ∈ column B N '' (Set.Icc 1 N) from ⟨j,mem_Icc.mp hj,rfl⟩))
+
+theorem grid_estimate (B : ℚ) (N : ℕ) : Estimate (grid B N) N := by
+  let v := column B N
+  have e : (v '' Set.Icc 1 N) = ↑((Icc 1 N).image v) := by simp
+  unfold grid
+  rw [show column B N = v from rfl,e]
+  refine ⟨Module.Finite.span_of_finite ℚ (Finset.finite_toSet _),?_⟩
+  have hh := finrank_span_le_card (R := ℚ) (↑((Icc 1 N).image v) : Set ℝ)
+  have e2 : (↑((Icc 1 N).image v) : Set ℝ).toFinset = (Icc 1 N).image v := by ext; simp
+  rw [e2] at hh
+  exact hh.trans (card_image_le.trans (by rw [Nat.card_Icc];omega))
+
+theorem bounded_period (hv : 0 < V) (hu : V < U) (hc : U.Coprime V)
+    (hp : PrimitiveRadix ((U:ℚ)/V)) (he : 0 < E)
+    (hs : ∀ s : Slice U V, s.Covers E ∧ s.h ≤ H) :
+    Estimate (BBP.Dimension.family ((U:ℚ)/V)) (∑ i ∈ Icc 1 H, 2*E*i) := by
+  let W := fun i => grid (((U:ℚ)/V)^E) (2*E*i)
+  refine Estimate.mono (estimate_sum (Icc 1 H) W _ (fun _ _ => grid_estimate _ _)) ?_
+  apply by_slices hv hu hc hp
+  intro s
+  obtain ⟨hc',hh⟩ := hs s
+  obtain ⟨A,_,hA⟩ := s.repack he hc'
+  exact (Finset.le_sup (f := W) (mem_Icc.mpr ⟨s.hh,hh⟩)) (fixed_grid (one_lt_pow₀ hp.1 he.ne') hA)
+
+#print axioms Estimate.mono
+#print axioms Estimate.join
+#print axioms estimate_sum
+#print axioms estimate_family
+#print axioms fixed_grid
+#print axioms grid_estimate
+#print axioms bounded_period
+end BBP.Upper
+end
+
+-- UpperRatio.lean
+/-! # A rational transport to residue one
+
+The automorphism need not fix the radius. At a given residue the same
+scalar works for all coefficient vectors, including the zero vector.
+The proof uses the primitive root of order 2h to control parity.
+-/
+noncomputable section
+namespace BBP.Upper
+open BBP.Prime13 BBP.Prime13.Rank BBP.Analytic Finset
+set_option maxHeartbeats 2000000
+set_option maxRecDepth 8192
+variable {h E k j l : ℕ} {z R : ℂ} {c : ℚ}
+
+theorem parity (hh : 0 < h) (he : 0 < E)
+    (hz : IsPrimitiveRoot z (2*E*h)) (γ : RadAut)
+    (hl : γ (z^l) = z) (hk : γ (z^k) = z^(apart h j)) :
+    k % (2*h) = (l+h*j) % (2*h) := by
+  have hpos : 0 < 2*h := by positivity
+  have hz' : IsPrimitiveRoot (z^E) (2*h) := by
+    rw [show 2*E*h = E*(2*h) by ring] at hz
+    have hh' := hz.pow_of_dvd he.ne' (dvd_mul_right E (2*h))
+    rw [Nat.mul_div_cancel_left _ he] at hh'
+    exact hh'
+  have hsq : ((z^h)^E)^2 = (1:ℂ)^2 := by
+    rw [← pow_mul,← pow_mul,show h*(E*2) = 2*E*h by ring,hz.pow_eq_one,one_pow]
+  have hfix : γ ((z^h)^E) = (z^h)^E := by
+    rcases sq_eq_sq_iff_eq_or_eq_neg.mp hsq with e|e <;> simp [e]
+  apply hz'.pow_inj (Nat.mod_lt _ hpos) (Nat.mod_lt _ hpos)
+  rw [← reduceExponent hz',← reduceExponent hz']
+  apply γ.injective
+  rw [← pow_mul,Nat.mul_comm E k,pow_mul,_root_.map_pow,hk,← pow_mul z E (l+h*j),
+    Nat.mul_comm E (l+h*j),pow_mul,pow_add z l,mul_pow,_root_.map_mul,_root_.map_pow γ _ E,hl]
+  rw [pow_mul z h j,← pow_mul (z^h) j E,Nat.mul_comm j E,pow_mul,_root_.map_pow γ _ j,hfix]
+  rw [apart,pow_add,pow_one,mul_pow,pow_mul z h j,← pow_mul (z^h) j E,
+    Nat.mul_comm j E,pow_mul]
+
+theorem rational_amplitude (hh : 0 < h) (he : 0 < E)
+    (hz : IsPrimitiveRoot z (2*E*h)) (γ : RadAut)
+    (hl : γ (z^l) = z) (hR : R^(2*h) = (c:ℂ)) (hc : c ≠ 0)
+    (hk : γ (z^k) = z^(apart h j)) :
+    ∃ a : ℚ, γ (R^k) = γ (R^l) * (R^h)^j * a := by
+  have hp := parity hh he hz γ hl hk
+  have huv (n : ℕ) : R^n = R^(n % (2*h)) * (c:ℂ)^(n/(2*h)) := by
+    rw [← hR,← pow_mul,← pow_add,Nat.mod_add_div]
+  have hdiv : (c:ℂ) ^ ((l+h*j)/(2*h)) ≠ 0 := pow_ne_zero _ (by exact_mod_cast hc)
+  let a := c^(k/(2*h)) / c^((l+h*j)/(2*h))
+  have eq : R^k = R^(l+h*j) * (a:ℂ) := by
+    unfold a
+    rw [huv k,huv (l+h*j),hp,Rat.cast_div,Rat.cast_pow,Rat.cast_pow,mul_assoc,
+      mul_div_cancel₀ _ hdiv]
+  have hsq : γ (R^h)^2 = (R^h)^2 := by
+    rw [← _root_.map_pow,← pow_mul,Nat.mul_comm h 2,hR,map_ratCast]
+  rw [eq,pow_add,pow_mul]
+  simp only [_root_.map_mul,_root_.map_pow,map_ratCast]
+  rcases sq_eq_sq_iff_eq_or_eq_neg.mp hsq with es|es
+  · refine ⟨a,?_⟩
+    simp only [_root_.map_pow] at es
+    rw [es]
+  · refine ⟨(-1)^j*a,?_⟩
+    simp only [_root_.map_pow] at es
+    rw [es,neg_eq_neg_one_mul,mul_pow]
+    push_cast
+    ring
+
+theorem rational_profile (hh : 0 < h) (he : 0 < E)
+    (hz : IsPrimitiveRoot z (2*E*h)) (γ : RadAut)
+    (hl : γ (z^l) = z) {ρ : ℂ} (hR : ρ⁻¹^(2*h) = (c:ℂ)) (hc : c ≠ 0)
+    (A : ℕ → ℚ) (j : ℕ) :
+    ∃ a : ℚ, amp (2*E*h) h A ρ z γ j = γ (ρ⁻¹^l) * (ρ⁻¹^h)^j * a := by
+  classical
+  let N := 2*E*h
+  have term (k : ℕ) : ∃ a : ℚ, (if γ (z^k) = z^(apart h j)
+      then γ (((-(A k / (N:ℚ)):ℚ):ℂ) * (ρ⁻¹)^k) else 0) =
+      γ (ρ⁻¹^l) * (ρ⁻¹^h)^j * a := by
+    split
+    next hk =>
+      obtain ⟨a,ha⟩ := rational_amplitude hh he hz γ hl hR hc hk
+      refine ⟨-(A k / (N:ℚ)) * a,?_⟩
+      rw [_root_.map_mul,map_ratCast,ha,Rat.cast_mul]
+      ring
+    next => exact ⟨0,by simp⟩
+  choose v hv using term
+  refine ⟨∑ k ∈ Icc 1 N, v k,?_⟩
+  rw [amp,Rat.cast_sum,mul_sum]
+  exact sum_congr rfl (fun k _ => hv k)
+
+#print axioms parity
+#print axioms rational_amplitude
+#print axioms rational_profile
+end BBP.Upper
+end
+
+-- UpperSaturation.lean
+/-! # Integral reduction and the dimension of the evaluation image
+
+A saturated lattice is handled one coordinate at a time. A nonzero
+rational vector can be rescaled until some coordinate survives modulo
+the prime. Intersecting with the corresponding coordinate hyperplane
+lowers the modular dimension and preserves the integral row condition.
+-/
+noncomputable section
+namespace BBP.Upper
+open Module
+set_option maxHeartbeats 1400000
+
+variable {D q r z : ℕ} [Fact q.Prime]
+
+def liftQ (e : Fin D → ℤ) : Fin D → ℚ := fun i => e i
+def red (q : ℕ) (e : Fin D → ℤ) : Fin D → ZMod q := fun i => e i
+
+theorem primitive_point {W : Submodule ℚ (Fin D → ℚ)} (hw : W ≠ ⊥) :
+    ∃ e : Fin D → ℤ, liftQ e ∈ W ∧ ∃ i, red q e i ≠ 0 := by
+  obtain ⟨v,hv,h0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hw
+  obtain ⟨i,hi⟩ : ∃ i, v i ≠ 0 := by
+    by_contra! h
+    exact h0 (funext h)
+  obtain ⟨d,hd,e,he⟩ := BBP.Coordinates.clearIntegers v
+  have heW : liftQ e ∈ W := by
+    rw [show liftQ e = (d:ℚ) • v from funext he]
+    exact W.smul_mem _ hv
+  have hei : e i ≠ 0 := by
+    have hne := mul_ne_zero (by positivity : (d:ℚ) ≠ 0) hi
+    rw [← he] at hne
+    exact_mod_cast hne
+  clear he
+  induction e using WellFounded.induction (measure (fun a : Fin D → ℤ => (a i).natAbs)).wf with
+  | h e ih =>
+    by_cases ht : ∃ j, red q e j ≠ 0
+    · exact ⟨e,heW,ht⟩
+    push Not at ht
+    choose a ha using fun j => (ZMod.intCast_zmod_eq_zero_iff_dvd _ q).mp (ht j)
+    have hp : q.Prime := Fact.out
+    have hpq : (q:ℚ) ≠ 0 := by exact_mod_cast hp.ne_zero
+    have ha0 : a i ≠ 0 := by intro h; simp [ha i,h] at hei
+    refine ih a ?_ ?_ ha0
+    · change (a i).natAbs < (e i).natAbs
+      rw [ha i,Int.natAbs_mul,Int.natAbs_natCast]
+      exact lt_mul_of_one_lt_left (Int.natAbs_pos.mpr ha0) hp.one_lt
+    · have eq : liftQ a = (q:ℚ)⁻¹ • liftQ e := by
+        funext j
+        simp only [liftQ,Pi.smul_apply,smul_eq_mul,ha j,Int.cast_mul,Int.cast_natCast]
+        rw [inv_mul_cancel_left₀ hpq]
+      rw [eq]
+      exact W.smul_mem _ heW
+
+theorem integral_dimension (W : Submodule ℚ (Fin D → ℚ))
+    (T : Submodule (ZMod q) (Fin D → ZMod q))
+    (h : ∀ e, liftQ e ∈ W → red q e ∈ T) :
+    finrank ℚ W ≤ finrank (ZMod q) T := by
+  induction T using WellFounded.induction
+    (measure (fun t : Submodule (ZMod q) (Fin D → ZMod q) => finrank (ZMod q) t)).wf
+    generalizing W with
+  | h T ih =>
+    by_cases hw : W = ⊥
+    · rw [hw]
+      simp
+    obtain ⟨e,he,i,hi⟩ := primitive_point (q := q) hw
+    let f : (Fin D → ℚ) →ₗ[ℚ] ℚ := LinearMap.proj i
+    let g : (Fin D → ZMod q) →ₗ[ZMod q] ZMod q := LinearMap.proj i
+    have hlt : finrank (ZMod q) ↥(T ⊓ g.ker) < finrank (ZMod q) T := by
+      by_contra! hh
+      have eq := Submodule.eq_of_le_of_finrank_le (show T ⊓ g.ker ≤ T from inf_le_left) hh
+      have ht : red q e ∈ T ⊓ g.ker := by rw [eq]; exact h e he
+      exact hi ht.2
+    have hle : finrank ℚ ↥(W ⊓ f.ker) ≤ finrank (ZMod q) ↥(T ⊓ g.ker) := by
+      apply ih _ hlt
+      intro a ha
+      refine ⟨h a ha.1,?_⟩
+      have eq : (a i : ℚ) = 0 := ha.2
+      have hz : a i = 0 := by exact_mod_cast eq
+      change (a i : ZMod q) = 0
+      rw [hz,Int.cast_zero]
+    have hu := Submodule.finrank_sup_add_finrank_inf_eq W f.ker
+    have hv := f.finrank_range_add_finrank_ker
+    have hs := (W ⊔ f.ker).finrank_le
+    have hr := f.range.finrank_le
+    rw [Module.finrank_self] at hr
+    omega
+
+theorem modular_bound (W : Submodule ℚ (Fin D → ℚ))
+    (A : Matrix (Fin r) (Fin D) (ZMod q)) (hr : r ≤ A.rank)
+    (h : ∀ e, liftQ e ∈ W → A.mulVec (red q e) = 0) :
+    finrank ℚ W + r ≤ D := by
+  have hb := integral_dimension W A.mulVecLin.ker h
+  have he := A.mulVecLin.finrank_range_add_finrank_ker
+  rw [Matrix.finrank_range_mulVecLin,Module.finrank_pi,Fintype.card_fin] at he
+  omega
+
+/-- The contribution of a rational coefficient space after quotienting
+by its kernel. No deduction of z is allowed without z independent zeros. -/
+theorem value_bound (W : Submodule ℚ (Fin D → ℚ)) (L : (Fin D → ℚ) →ₗ[ℚ] ℂ)
+    (hker : L.ker ≤ W) (hz : z ≤ finrank ℚ L.ker)
+    (A : Matrix (Fin r) (Fin D) (ZMod q)) (hr : r ≤ A.rank)
+    (h : ∀ e, liftQ e ∈ W → A.mulVec (red q e) = 0) :
+    finrank ℚ ↥(W.map L) + z + r ≤ D := by
+  have hb := modular_bound W A hr h
+  let F := L.comp W.subtype
+  have eq : F.range = W.map L := by
+    rw [show F = L.comp W.subtype from rfl,LinearMap.range_comp,Submodule.range_subtype]
+  have hmap : F.ker.map W.subtype = L.ker := by
+    ext x
+    constructor
+    · rintro ⟨v,hv,rfl⟩
+      exact hv
+    · intro hx
+      exact ⟨⟨x,hker hx⟩,hx,rfl⟩
+  have hk : finrank ℚ L.ker ≤ finrank ℚ F.ker := by
+    rw [← hmap]
+    exact Submodule.finrank_map_le _ _
+  have he := F.finrank_range_add_finrank_ker
+  rw [eq] at he
+  omega
+
+#print axioms primitive_point
+#print axioms integral_dimension
+#print axioms modular_bound
+#print axioms value_bound
+end BBP.Upper
+end
+
+-- UpperTransport.lean
+/-! # Rationally normalised logarithmic evaluations
+
+Transport acts on the algebraic weights alone. The embedding of the
+real multiplier space uses one scalar for the entire residue class.
+Thus independent values remain independent after the transport.
+-/
+noncomputable section
+namespace BBP.Upper
+open BBP.Coordinates BBP.Prime13 BBP.Prime13.Rank BBP.Transform BBP.Analytic Finset Module
+set_option maxHeartbeats 2800000
+set_option maxRecDepth 8192
+
+def piAlg : Submodule ℚ ℂ where
+  carrier := {x | ∃ a : ℂ, IsAlgebraic ℚ a ∧ x = a * Real.pi}
+  zero_mem' := ⟨0, isAlgebraic_zero, (zero_mul _).symm⟩
+  add_mem' := by
+    rintro _ _ ⟨a,ha,rfl⟩ ⟨b,hb,rfl⟩
+    exact ⟨a+b,ha.add hb,(add_mul _ _ _).symm⟩
+  smul_mem' := by
+    rintro q _ ⟨a,ha,rfl⟩
+    have hq : IsAlgebraic ℚ (q:ℂ) := rad_alg (b := q) (by decide : 0 < 1) (pow_one _)
+    refine ⟨q*a,hq.mul ha,?_⟩
+    rw [Rat.smul_def,mul_assoc]
+
+def move (γ : RadAut) (b : ℂ) : ℝ →ₗ[ℚ] ℂ where
+  toFun w := γ ((w:ℂ)/Complex.I) * (Real.pi * Complex.I) / b
+  map_add' := by
+    intro x y
+    simp only [Complex.ofReal_add,add_div,map_add,add_mul]
+  map_smul' := by
+    intro q x
+    simp only [Rat.smul_def,Complex.ofReal_mul,Complex.ofReal_ratCast,
+      mul_div_assoc,map_mul,map_ratCast,RingHom.id_apply]
+    ring
+
+theorem move_inj (γ : RadAut) {b : ℂ} (hb : b ≠ 0) : Function.Injective (move γ b) := by
+  intro x y h
+  have hp : (Real.pi:ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
+  have h' : γ ((x:ℂ)/Complex.I) * (Real.pi * Complex.I) / b =
+      γ ((y:ℂ)/Complex.I) * (Real.pi * Complex.I) / b := h
+  apply Complex.ofReal_injective
+  exact (div_left_inj₀ Complex.I_ne_zero).mp (γ.injective
+    (mul_right_cancel₀ (mul_ne_zero hp Complex.I_ne_zero) ((div_left_inj₀ hb).mp h')))
+
+theorem move_alg (γ : RadAut) {b : ℂ} (hb : IsAlgebraic ℚ b)
+    {w : ℝ} (hw : IsAlgebraic ℚ w) : move γ b w ∈ piAlg := by
+  have h : IsAlgebraic ℚ (w:ℂ) := hw.algHom (IsScalarTower.toAlgHom ℚ ℝ ℂ)
+  have hi := RadicalSlice.alg_I
+  have hg : IsAlgebraic ℚ (γ ((w:ℂ)/Complex.I)) :=
+    by rw [div_eq_mul_inv]; exact (h.mul hi.inv).algHom γ.toAlgHom
+  refine ⟨γ ((w:ℂ)/Complex.I) * Complex.I / b,by rw [div_eq_mul_inv]; exact (hg.mul hi).mul hb.inv,?_⟩
+  change γ _ * _ / b = _
+  ring
+
+variable {U V h E j r d q z₀ : ℕ} {z : ℂ} {ρ : ℝ} {c : ℚ}
+
+def logs (E h : ℕ) (ρ : ℝ) (z : ℂ) (v : ℕ → ℚ) : ℂ :=
+  ∑ i ∈ range (2*E*h), (∑ k ∈ range (2*E),
+    ((ρ:ℂ)⁻¹^h)^k * (v k:ℂ) * ((z^(apart h k))^i)⁻¹) *
+      Complex.log (1 - ρ*z^i)
+
+def values (E h : ℕ) (ρ : ℝ) (z : ℂ) : Submodule ℚ ℂ :=
+  Submodule.span ℚ {x | x ∈ piAlg ∧ ∃ v, x = logs E h ρ z v}
+
+theorem transport (hh : 0 < h) (he : 0 < E) (hc : 1 < c)
+    (hz : IsPrimitiveRoot z (2*E*h)) (hr : r.Coprime h)
+    (hrho : ((ρ:ℂ)⁻¹)^(2*h) = (c:ℂ)) :
+    ∃ F : ℝ →ₗ[ℚ] ℂ, Function.Injective F ∧
+      ∀ (A : ℕ → ℚ) (w : ℝ), OnResidue h (2*E*h) r A → IsAlgebraic ℚ w →
+        HasSum (term 1 (c^E) (2*E*h) A) (w*Real.pi) → F w ∈ values E h ρ z := by
+  have hn : 0 < 2*E*h := by positivity
+  have hc0 : c ≠ 0 := (lt_trans zero_lt_one hc).ne'
+  have hnz : (ρ:ℂ)⁻¹ ≠ 0 := by
+    intro eq
+    rw [eq,zero_pow (by positivity)] at hrho
+    exact hc0 (by exact_mod_cast hrho.symm)
+  have ht : (ρ:ℂ)^(2*E*h) = ((c^E:ℚ):ℂ)⁻¹ := by
+    rw [Rat.cast_pow,← hrho,← pow_mul,inv_pow,inv_inv,show 2*h*E = 2*E*h by ring]
+  have hD : 1 < |c^E| := (one_lt_pow₀ hc he.ne').trans_le (le_abs_self _)
+  obtain ⟨γ,hg⟩ := normalize_residue hh (by positivity) hr hz
+  have : NeZero (2*E*h) := ⟨hn.ne'⟩
+  obtain ⟨l,_,hl⟩ := hz.eq_pow_of_pow_eq_one
+    (show (γ.symm z)^(2*E*h) = 1 by rw [← _root_.map_pow,hz.pow_eq_one,map_one])
+  have hl' : γ (z^l) = z := by rw [hl,γ.apply_symm_apply]
+  let b := γ ((ρ:ℂ)⁻¹^l)
+  have hb : b ≠ 0 := by unfold b;exact (map_ne_zero_iff γ γ.injective).mpr (pow_ne_zero _ hnz)
+  have hba : IsAlgebraic ℚ b := ((rad_alg (by positivity) hrho).pow l).algHom γ.toAlgHom
+  refine ⟨move γ b,move_inj γ hb,?_⟩
+  intro A w hA hw hs
+  choose v hv using rational_profile hh he hz γ hl' hrho hc0 A
+  have prof := profile hh (by positivity) hz hA γ hg (ρ:ℂ)
+  have had (i : ℕ) : γ (rawWeight (2*E*h) A (ρ*z^i)) =
+      b * (∑ k ∈ range (2*E), ((ρ:ℂ)⁻¹^h)^k * (v k:ℂ) * ((z^(apart h k))^i)⁻¹) := by
+    rw [prof,mul_sum]
+    refine sum_congr rfl fun k _ => ?_
+    rw [hv k]
+    unfold b
+    ring
+  have hlgs := log_grid hn hz hD ht hw hs γ
+  simp only [had,mul_neg,sum_neg_distrib,neg_inj] at hlgs
+  apply Submodule.subset_span
+  refine ⟨move_alg γ hba hw,v,?_⟩
+  change γ _ * _ / b = _
+  rw [div_eq_iff hb,← hlgs,logs,sum_mul]
+  refine sum_congr rfl fun i _ => ?_
+  ring
+
+theorem sector_transport (hh : 0 < h) (he : 0 < E) (hc : 1 < (U:ℚ)/V)
+    (hz : IsPrimitiveRoot z (2*E*h)) (hr : r.Coprime h)
+    (hrho : ((ρ:ℂ)⁻¹)^(2*h) = (((U:ℚ)/V:ℚ):ℂ))
+    (hcov : ∀ s : Slice U V, s.h = h → s.Covers E) :
+    ∃ F : ℝ →ₗ[ℚ] ℂ, Function.Injective F ∧
+      (sector U V h r).map F ≤ values E h ρ z := by
+  obtain ⟨F,hF,hG⟩ := transport hh he hc hz hr hrho
+  refine ⟨F,hF,Submodule.map_le_iff_le_comap.mpr ?_⟩
+  apply sector_le
+  intro s hs hj
+  obtain ⟨A,hA,hS⟩ := s.repack he (hcov s hs)
+  rw [hs] at hA hS hj
+  have hr' : (s.r : ZMod h) = r := by rw [← hj,ZMod.natCast_mod]
+  rw [hr'] at hA
+  exact hG A s.y hA s.hy hS
+
+#print axioms move_inj
+#print axioms move_alg
+#print axioms transport
+#print axioms sector_transport
+end BBP.Upper
+end
+
+-- UpperScore.lean
+/-! # From local tests to a bound for each radix
+
+Each row records h, E, D, the prime, the minor size and the dimension
+removed by explicit zero relations. The local tests are propositions,
+so the numerical table alone cannot establish an upper bound.
+-/
+noncomputable section
+namespace BBP.Upper
+open Module BBP.Prime13 Finset
+set_option maxHeartbeats 3000000
+set_option maxRecDepth 8192
+
+structure Row where
+  h : ℕ
+  E : ℕ
+  D : ℕ
+  q : ℕ
+  r : ℕ
+  z : ℕ
+
+def Row.net (a : Row) := a.D - (a.r + a.z)
+def Row.score (a : Row) := if a.net = 0 then 0 else a.h.totient * a.net
+def total (rows : List Row) := (rows.map Row.score).sum
+
+variable {U V : ℕ} {a : Row}
+
+def Congruences (a : Row) (L : (Fin a.D → ℚ) →ₗ[ℚ] ℂ)
+    (A : Matrix (Fin a.r) (Fin a.D) (ZMod a.q)) : Prop :=
+  ∀ e, L (liftQ e) ∈ piAlg → A.mulVec (red a.q e) = 0
+
+def Row.valid (U V : ℕ) (a : Row) : Prop :=
+  0 < a.h ∧ 0 < a.E ∧ Nat.Prime a.q ∧
+  (∀ s : Slice U V, s.h = a.h → s.Covers a.E) ∧
+  ∃ (ρ : ℝ) (ζ : ℂ) (L : (Fin a.D → ℚ) →ₗ[ℚ] ℂ)
+    (A : Matrix (Fin a.r) (Fin a.D) (ZMod a.q)),
+    IsPrimitiveRoot ζ (2*a.E*a.h) ∧
+    ((ρ:ℂ)⁻¹)^(2*a.h) = (((U:ℚ)/V:ℚ):ℂ) ∧
+    (∀ v, logs a.E a.h ρ ζ v ∈ piAlg → ∃ x, L x = logs a.E a.h ρ ζ v) ∧
+    a.z ≤ finrank ℚ L.ker ∧ a.r ≤ A.rank ∧ Congruences a L A
+
+def plane (U V : ℕ) (a : Row) := (unitsAt a.h).sup (sector U V a.h)
+
+theorem sector_estimate (hc : 1 < (U:ℚ)/V) (ha : Row.valid U V a)
+    {j : ℕ} (hj : j ∈ unitsAt a.h) : Estimate (sector U V a.h j) a.net := by
+  obtain ⟨hh,he,hq,hcov,ρ,ζ,L,A,hζ,hρ,hL,hz,hr,hM⟩ := ha
+  have : Fact a.q.Prime := ⟨hq⟩
+  let W := piAlg.comap L
+  have hk : L.ker ≤ W := by
+    intro v hv
+    change L v ∈ piAlg
+    rw [LinearMap.mem_ker.mp hv]
+    exact piAlg.zero_mem
+  have hbound := value_bound W L hk hz A hr hM
+  have hs : values a.E a.h ρ ζ ≤ W.map L := by
+    apply Submodule.span_le.mpr
+    rintro _ ⟨hv,v,rfl⟩
+    obtain ⟨x,hx⟩ := hL v hv
+    exact ⟨x,show L x ∈ piAlg by rw [hx];exact hv,hx⟩
+  obtain ⟨F,hF,hsub⟩ := sector_transport hh he hc hζ (mem_filter.mp hj).2.symm hρ hcov
+  let S := sector U V a.h j
+  let G : S →ₗ[ℚ] ↥(W.map L) := (F.comp S.subtype).codRestrict _ (by
+    intro x
+    exact hs (hsub (Submodule.mem_map.mpr ⟨x.val,x.property,rfl⟩)))
+  have hG : Function.Injective G := by
+    intro x y h
+    exact Subtype.ext (hF (congrArg Subtype.val h))
+  have hd := LinearMap.finrank_le_finrank_of_injective hG
+  refine ⟨FiniteDimensional.of_injective G hG,hd.trans ?_⟩
+  unfold Row.net
+  omega
+
+theorem row_estimate (hc : 1 < (U:ℚ)/V) (ha : Row.valid U V a) :
+    Estimate (plane U V a) a.score := by
+  have h := estimate_sum (unitsAt a.h) (sector U V a.h) (fun _ => a.net)
+    (fun _ hj => sector_estimate hc ha hj)
+  rw [Finset.sum_const,units_card,smul_eq_mul] at h
+  have e : a.score = a.h.totient * a.net := by
+    unfold Row.score
+    split
+    next h0 => simp [h0]
+    next => rfl
+  rw [e]
+  exact h
+
+def collection (U V : ℕ) : List Row → Submodule ℚ ℝ
+  | [] => ⊥
+  | a :: rest => plane U V a ⊔ collection U V rest
+
+theorem collection_bound (hc : 1 < (U:ℚ)/V) (rows : List Row)
+    (hv : ∀ a ∈ rows, Row.valid U V a) : Estimate (collection U V rows) (total rows) := by
+  induction rows with
+  | nil =>
+    rw [collection]
+    exact ⟨inferInstance,by simp⟩
+  | cons b bs ih =>
+    exact (row_estimate hc (hv b (List.mem_cons_self ..))).join
+      (ih (fun a ha => hv a (List.mem_cons_of_mem b ha)))
+
+theorem plane_in (rows : List Row) (ha : a ∈ rows) : plane U V a ≤ collection U V rows := by
+  induction rows with
+  | nil => simp at ha
+  | cons b bs ih =>
+    rw [collection]
+    rcases List.mem_cons.mp ha with rfl|h
+    · exact le_sup_left
+    exact (ih h).trans le_sup_right
+
+def LocalTests (U V : ℕ) (rows : List Row) : Prop :=
+  (∀ s : Slice U V, ∃ a ∈ rows, s.h = a.h) ∧ ∀ a ∈ rows, Row.valid U V a
+
+theorem from_local (hv : 0 < V) (hu : V < U) (hc : U.Coprime V)
+    (hp : PrimitiveRadix ((U:ℚ)/V)) {rows : List Row} (localTests : LocalTests U V rows) :
+    Estimate (BBP.Dimension.family ((U:ℚ)/V)) (total rows) := by
+  refine (collection_bound hp.1 rows localTests.2).mono (by_slices hv hu hc hp _ ?_)
+  intro s
+  obtain ⟨b,hb,he⟩ := localTests.1 s
+  apply plane_in rows hb
+  unfold plane
+  rw [← he]
+  apply Finset.le_sup (f := sector U V s.h) (sector_index s)
+  exact Submodule.subset_span (show ∃ a : Slice U V, a.h = s.h ∧
+    a.r % a.h = s.r % s.h ∧ a.y = s.y from ⟨s,rfl,rfl,rfl⟩)
+
+#print axioms sector_estimate
+#print axioms row_estimate
+#print axioms collection_bound
+#print axioms plane_in
+#print axioms from_local
+end BBP.Upper
+end
+
+-- UpperTable.lean
+/-! # The 292 second-sieve entries of §12.7 and their weighted totals
+
+Generated by table_upper.py. Zero nullity is recorded with r = D.
+The scores are evaluated by the kernel. Row validity and coverage
+are separate from these four arithmetic theorems.
+-/
+noncomputable section
+namespace BBP.Upper
+set_option maxRecDepth 8192
+set_option maxHeartbeats 16000000
+
+def rows21 : List Row := [
+  ⟨1,60,24,1009,11,7⟩,
+  ⟨2,60,24,1009,18,2⟩,
+  ⟨3,60,24,1009,18,2⟩,
+  ⟨4,60,24,1009,22,0⟩,
+  ⟨5,60,24,1009,20,1⟩,
+  ⟨6,60,24,1009,24,0⟩,
+  ⟨7,60,28,1009,25,0⟩,
+  ⟨8,60,24,1009,24,0⟩,
+  ⟨9,60,24,1009,23,0⟩,
+  ⟨10,60,24,1009,24,0⟩,
+  ⟨11,60,32,1009,31,0⟩,
+  ⟨12,60,24,1009,24,0⟩,
+  ⟨13,60,28,1009,27,0⟩,
+  ⟨14,60,28,1009,28,0⟩,
+  ⟨15,60,24,1009,24,0⟩,
+  ⟨16,60,24,1009,24,0⟩,
+  ⟨17,120,32,1009,32,0⟩,
+  ⟨18,60,24,1009,24,0⟩,
+  ⟨19,180,36,1009,36,0⟩,
+  ⟨21,60,28,1009,28,0⟩,
+  ⟨22,60,32,1009,32,0⟩,
+  ⟨23,60,24,1009,24,0⟩,
+  ⟨25,60,24,1009,24,0⟩,
+  ⟨26,60,28,1009,28,0⟩,
+  ⟨27,60,24,1009,24,0⟩,
+  ⟨28,60,28,1009,28,0⟩,
+  ⟨29,420,36,1009,36,0⟩,
+  ⟨31,60,32,1009,32,0⟩,
+  ⟨32,60,24,1009,24,0⟩,
+  ⟨33,60,32,1009,32,0⟩,
+  ⟨34,120,32,1009,32,0⟩,
+  ⟨35,60,28,1009,28,0⟩,
+  ⟨37,180,36,1009,36,0⟩,
+  ⟨38,180,36,1009,36,0⟩,
+  ⟨39,60,28,1009,28,0⟩,
+  ⟨41,60,32,1009,32,0⟩,
+  ⟨43,420,36,1009,36,0⟩,
+  ⟨44,60,32,1009,32,0⟩,
+  ⟨46,60,24,1009,24,0⟩,
+  ⟨47,60,24,1009,24,0⟩,
+  ⟨49,60,28,1009,28,0⟩,
+  ⟨51,120,32,1009,32,0⟩,
+  ⟨52,60,28,1009,28,0⟩,
+  ⟨53,60,24,1009,24,0⟩,
+  ⟨55,60,32,1009,32,0⟩,
+  ⟨56,60,28,1009,28,0⟩,
+  ⟨57,180,36,1009,36,0⟩,
+  ⟨58,420,36,1009,36,0⟩,
+  ⟨59,60,24,1009,24,0⟩,
+  ⟨61,60,40,1009,40,0⟩,
+  ⟨63,60,28,1009,28,0⟩,
+  ⟨65,60,28,1009,28,0⟩,
+  ⟨67,60,24,1009,24,0⟩,
+  ⟨69,60,24,1009,24,0⟩,
+  ⟨71,60,24,1009,24,0⟩,
+  ⟨73,180,36,1009,36,0⟩,
+  ⟨74,180,36,1009,36,0⟩,
+  ⟨76,180,36,1009,36,0⟩,
+  ⟨77,60,36,1009,36,0⟩,
+  ⟨79,60,24,1009,24,0⟩,
+  ⟨81,60,24,1009,24,0⟩,
+  ⟨83,60,24,1009,24,0⟩,
+  ⟨85,120,32,1009,32,0⟩,
+  ⟨86,420,36,1009,36,0⟩,
+  ⟨87,420,36,1009,36,0⟩,
+  ⟨89,60,24,1009,24,0⟩,
+  ⟨91,60,32,1009,32,0⟩,
+  ⟨93,60,32,1009,32,0⟩,
+  ⟨95,180,36,1009,36,0⟩,
+  ⟨97,60,24,1009,24,0⟩,
+  ⟨99,60,32,1009,32,0⟩,
+  ⟨101,60,24,1009,24,0⟩,
+  ⟨103,60,24,1009,24,0⟩,
+  ⟨107,60,24,1009,24,0⟩,
+  ⟨109,180,36,1009,36,0⟩,
+  ⟨111,180,36,1009,36,0⟩,
+  ⟨113,420,36,1009,36,0⟩,
+  ⟨116,420,36,1009,36,0⟩,
+  ⟨117,60,28,1009,28,0⟩,
+  ⟨119,120,36,1009,36,0⟩,
+  ⟨121,60,32,1009,32,0⟩,
+  ⟨123,60,32,1009,32,0⟩,
+  ⟨127,420,36,1009,36,0⟩,
+  ⟨129,420,36,1009,36,0⟩,
+  ⟨131,60,24,1009,24,0⟩,
+  ⟨133,180,40,1009,40,0⟩,
+  ⟨137,60,24,1009,24,0⟩,
+  ⟨139,60,24,1009,24,0⟩,
+  ⟨141,60,24,1009,24,0⟩,
+  ⟨143,60,36,1009,36,0⟩,
+  ⟨145,420,36,1009,36,0⟩,
+  ⟨146,180,36,1009,36,0⟩,
+  ⟨147,60,28,1009,28,0⟩,
+  ⟨148,180,36,1009,36,0⟩,
+  ⟨149,60,24,1009,24,0⟩,
+  ⟨151,60,40,1009,40,0⟩,
+  ⟨152,180,36,1009,36,0⟩,
+  ⟨153,120,32,1009,32,0⟩,
+  ⟨157,60,24,1009,24,0⟩,
+  ⟨159,60,24,1009,24,0⟩,
+  ⟨161,60,28,1009,28,0⟩,
+  ⟨163,60,24,1009,24,0⟩,
+  ⟨167,60,24,1009,24,0⟩,
+  ⟨169,60,28,1009,28,0⟩,
+  ⟨172,420,36,1009,36,0⟩,
+  ⟨173,60,24,1009,24,0⟩,
+  ⟨179,60,24,1009,24,0⟩,
+  ⟨181,60,24,1009,24,0⟩,
+  ⟨185,180,36,1009,36,0⟩,
+  ⟨187,120,40,1009,40,0⟩,
+  ⟨191,60,24,1009,24,0⟩,
+  ⟨193,60,24,1009,24,0⟩,
+  ⟨197,60,24,1009,24,0⟩,
+  ⟨199,60,24,1009,24,0⟩,
+  ⟨203,420,40,1009,40,0⟩,
+  ⟨209,180,44,1009,44,0⟩,
+  ⟨211,60,24,1009,24,0⟩,
+  ⟨215,420,36,1009,36,0⟩,
+  ⟨217,60,36,1009,36,0⟩,
+  ⟨221,120,36,1009,36,0⟩,
+  ⟨223,60,24,1009,24,0⟩,
+  ⟨226,420,36,1009,36,0⟩,
+  ⟨227,60,24,1009,24,0⟩,
+  ⟨229,60,24,1009,24,0⟩,
+  ⟨232,420,36,1009,36,0⟩,
+  ⟨233,60,24,1009,24,0⟩,
+  ⟨239,60,24,1009,24,0⟩,
+  ⟨241,120,40,1009,40,0⟩,
+  ⟨247,180,40,1009,40,0⟩,
+  ⟨253,60,32,1009,32,0⟩,
+  ⟨257,240,40,1009,40,0⟩,
+  ⟨259,180,40,1009,40,0⟩,
+  ⟨261,420,36,1009,36,0⟩,
+  ⟨287,60,36,1009,36,0⟩,
+  ⟨289,120,32,1009,32,0⟩,
+  ⟨301,420,40,1009,40,0⟩,
+  ⟨319,420,44,1009,44,0⟩,
+  ⟨323,360,44,1009,44,0⟩,
+  ⟨331,60,40,1009,40,0⟩,
+  ⟨337,420,52,1009,52,0⟩,
+  ⟨339,420,36,1009,36,0⟩,
+  ⟨341,60,40,1009,40,0⟩,
+  ⟨361,180,36,1009,36,0⟩,
+  ⟨377,420,40,1009,40,0⟩,
+  ⟨397,660,44,1009,44,0⟩,
+  ⟨407,180,44,1009,44,0⟩,
+  ⟨437,180,36,1009,36,0⟩,
+  ⟨473,420,44,1009,44,0⟩,
+  ⟨481,180,40,1009,40,0⟩,
+  ⟨493,840,44,1009,44,0⟩,
+  ⟨511,180,40,1009,40,0⟩,
+  ⟨551,1260,48,1009,48,0⟩,
+  ⟨559,420,40,1009,40,0⟩,
+  ⟨629,360,44,1009,44,0⟩,
+  ⟨667,420,36,1009,36,0⟩,
+  ⟨683,660,44,1009,44,0⟩,
+  ⟨731,840,44,1009,44,0⟩,
+  ⟨817,1260,48,1009,48,0⟩,
+  ⟨1073,1260,48,1009,48,0⟩]
+
+theorem count21 : rows21.length = 159 ∧ total rows21 = 80 := by decide +kernel
+
+theorem upper21 (h : LocalTests 2 1 rows21) :
+    Estimate (BBP.Dimension.family 2) 80 := by
+  have he := from_local (by decide) (by decide) (by decide)
+    (small_primitive (by norm_num) (by norm_num)) h
+  rw [count21.2] at he
+  norm_num at he
+  exact he
+
+#print axioms count21
+#print axioms upper21
+
+def rows31 : List Row := [
+  ⟨1,12,6,1009,3,2⟩,
+  ⟨2,12,6,1009,4,0⟩,
+  ⟨3,12,6,1009,5,0⟩,
+  ⟨4,12,6,1009,6,0⟩,
+  ⟨5,12,10,1009,9,0⟩,
+  ⟨7,12,8,1009,8,0⟩,
+  ⟨8,12,6,1009,6,0⟩,
+  ⟨9,12,6,1009,6,0⟩,
+  ⟨10,12,10,1009,10,0⟩,
+  ⟨11,12,6,1009,6,0⟩,
+  ⟨13,12,10,1009,10,0⟩,
+  ⟨15,12,10,1009,10,0⟩,
+  ⟨17,12,6,1009,6,0⟩,
+  ⟨19,36,12,1009,12,0⟩,
+  ⟨21,12,8,1009,8,0⟩,
+  ⟨23,12,6,1009,6,0⟩,
+  ⟨25,12,10,1009,10,0⟩,
+  ⟨27,12,6,1009,6,0⟩,
+  ⟨29,12,6,1009,6,0⟩,
+  ⟨31,60,14,1009,14,0⟩,
+  ⟨35,12,12,1009,12,0⟩,
+  ⟨37,36,12,1009,12,0⟩,
+  ⟨41,24,14,1009,14,0⟩,
+  ⟨43,84,20,1009,20,0⟩,
+  ⟨47,12,6,1009,6,0⟩,
+  ⟨49,12,8,1009,8,0⟩,
+  ⟨55,12,10,1009,10,0⟩,
+  ⟨61,60,14,1009,14,0⟩,
+  ⟨65,12,14,1009,14,0⟩,
+  ⟨73,12,14,1009,14,0⟩,
+  ⟨93,60,14,1009,14,0⟩,
+  ⟨95,36,16,1009,16,0⟩,
+  ⟨121,60,14,1009,14,0⟩,
+  ⟨129,84,20,1009,20,0⟩,
+  ⟨215,84,24,1009,24,0⟩]
+
+theorem count31 : rows31.length = 35 ∧ total rows31 = 9 := by decide +kernel
+
+theorem upper31 (h : LocalTests 3 1 rows31) :
+    Estimate (BBP.Dimension.family 3) 9 := by
+  have he := from_local (by decide) (by decide) (by decide)
+    (small_primitive (by norm_num) (by norm_num)) h
+  rw [count31.2] at he
+  norm_num at he
+  exact he
+
+#print axioms count31
+#print axioms upper31
+
+def rows32 : List Row := [
+  ⟨1,12,6,1009,3,2⟩,
+  ⟨2,12,6,1009,6,0⟩,
+  ⟨3,12,6,1009,6,0⟩,
+  ⟨4,12,6,1009,6,0⟩,
+  ⟨5,12,8,1009,7,0⟩,
+  ⟨7,12,10,1009,10,0⟩,
+  ⟨8,12,6,1009,6,0⟩,
+  ⟨9,12,6,1009,6,0⟩,
+  ⟨10,12,8,1009,8,0⟩,
+  ⟨11,60,16,1009,16,0⟩,
+  ⟨13,12,10,1009,10,0⟩,
+  ⟨14,12,10,1009,10,0⟩,
+  ⟨15,12,8,1009,8,0⟩,
+  ⟨16,12,6,1009,6,0⟩,
+  ⟨17,12,6,1009,6,0⟩,
+  ⟨19,12,10,1009,10,0⟩,
+  ⟨21,12,10,1009,10,0⟩,
+  ⟨22,60,16,1009,16,0⟩,
+  ⟨23,12,6,1009,6,0⟩,
+  ⟨25,12,8,1009,8,0⟩,
+  ⟨27,12,6,1009,6,0⟩,
+  ⟨29,12,6,1009,6,0⟩,
+  ⟨31,12,6,1009,6,0⟩,
+  ⟨33,60,16,1009,16,0⟩,
+  ⟨35,12,12,1009,12,0⟩,
+  ⟨37,12,6,1009,6,0⟩,
+  ⟨39,12,10,1009,10,0⟩,
+  ⟨41,12,6,1009,6,0⟩,
+  ⟨43,12,6,1009,6,0⟩,
+  ⟨44,60,16,1009,16,0⟩,
+  ⟨45,12,8,1009,8,0⟩,
+  ⟨47,12,6,1009,6,0⟩,
+  ⟨49,12,10,1009,10,0⟩,
+  ⟨53,12,6,1009,6,0⟩,
+  ⟨55,60,16,1009,16,0⟩,
+  ⟨59,12,6,1009,6,0⟩,
+  ⟨61,12,10,1009,10,0⟩,
+  ⟨65,12,12,1009,12,0⟩,
+  ⟨67,12,6,1009,6,0⟩,
+  ⟨71,12,6,1009,6,0⟩,
+  ⟨77,60,20,1009,20,0⟩,
+  ⟨85,12,8,1009,8,0⟩,
+  ⟨88,60,16,1009,16,0⟩,
+  ⟨91,12,14,1009,14,0⟩,
+  ⟨95,12,12,1009,12,0⟩,
+  ⟨97,24,14,1009,14,0⟩,
+  ⟨99,60,16,1009,16,0⟩,
+  ⟨121,60,16,1009,16,0⟩,
+  ⟨133,12,14,1009,14,0⟩,
+  ⟨143,60,20,1009,20,0⟩,
+  ⟨181,36,18,1013,18,0⟩,
+  ⟨187,60,16,1009,16,0⟩,
+  ⟨209,60,20,1009,20,0⟩,
+  ⟨211,60,14,1009,14,0⟩,
+  ⟨253,60,16,1009,16,0⟩]
+
+theorem count32 : rows32.length = 55 ∧ total rows32 = 5 := by decide +kernel
+
+theorem upper32 (h : LocalTests 3 2 rows32) :
+    Estimate (BBP.Dimension.family (3/2)) 5 := by
+  have he := from_local (by decide) (by decide) (by decide)
+    (small_primitive (by norm_num) (by norm_num)) h
+  rw [count32.2] at he
+  norm_num at he
+  exact he
+
+#print axioms count32
+#print axioms upper32
+
+def rows43 : List Row := [
+  ⟨1,6,4,1009,2,1⟩,
+  ⟨2,6,4,1009,4,0⟩,
+  ⟨3,6,4,1009,4,0⟩,
+  ⟨4,6,4,1009,4,0⟩,
+  ⟨5,6,4,1009,4,0⟩,
+  ⟨6,6,4,1009,4,0⟩,
+  ⟨7,6,6,1009,6,0⟩,
+  ⟨8,6,4,1009,4,0⟩,
+  ⟨9,6,4,1009,4,0⟩,
+  ⟨10,6,4,1009,4,0⟩,
+  ⟨11,6,4,1009,4,0⟩,
+  ⟨13,6,6,1009,6,0⟩,
+  ⟨14,6,6,1009,6,0⟩,
+  ⟨15,6,4,1009,4,0⟩,
+  ⟨16,6,4,1009,4,0⟩,
+  ⟨17,6,4,1009,4,0⟩,
+  ⟨19,18,10,1009,10,0⟩,
+  ⟨20,6,4,1009,4,0⟩,
+  ⟨21,6,6,1009,6,0⟩,
+  ⟨22,6,4,1009,4,0⟩,
+  ⟨23,6,4,1009,4,0⟩,
+  ⟨25,12,8,1009,8,0⟩,
+  ⟨27,6,4,1009,4,0⟩,
+  ⟨29,6,4,1009,4,0⟩,
+  ⟨31,30,12,1009,12,0⟩,
+  ⟨35,6,6,1009,6,0⟩,
+  ⟨37,6,8,1009,8,0⟩,
+  ⟨38,18,10,1009,10,0⟩,
+  ⟨41,6,4,1009,4,0⟩,
+  ⟨43,6,4,1009,4,0⟩,
+  ⟨47,6,4,1009,4,0⟩,
+  ⟨49,6,6,1009,6,0⟩,
+  ⟨53,6,4,1009,4,0⟩,
+  ⟨55,6,4,1009,4,0⟩,
+  ⟨62,30,12,1009,12,0⟩,
+  ⟨65,6,6,1009,6,0⟩,
+  ⟨77,6,6,1009,6,0⟩,
+  ⟨91,6,8,1009,8,0⟩,
+  ⟨93,30,12,1009,12,0⟩,
+  ⟨95,18,10,1009,10,0⟩,
+  ⟨133,18,12,1009,12,0⟩,
+  ⟨181,30,12,1009,12,0⟩,
+  ⟨217,30,14,1009,14,0⟩]
+
+theorem count43 : rows43.length = 43 ∧ total rows43 = 1 := by decide +kernel
+
+theorem upper43 (h : LocalTests 4 3 rows43) :
+    Estimate (BBP.Dimension.family (4/3)) 1 := by
+  have he := from_local (by decide) (by decide) (by decide)
+    (small_primitive (by norm_num) (by norm_num)) h
+  rw [count43.2] at he
+  norm_num at he
+  exact he
+
+#print axioms count43
+#print axioms upper43
+
+end BBP.Upper
+end
+
+-- SieveGrowth.lean
+/-!
+# The four small radices. A uniform orbit bound
+
+For an order outside the free period, one prime fibre in a split
+orbit suffices. At primes at least five its normalized weight has
+sixth power at least 2^q. The repeated prime three gives a complete
+fibre. This avoids the logarithmic estimate of §12.7.
+-/
+noncomputable section
+namespace BBP.Prime13.Small
+open BBP.Plane ActiveFibre GenLocal
+set_option maxHeartbeats 4000000
+set_option maxRecDepth 8192
+variable {U V n q T : ℕ} {β : ℂ}
+
+def Listed (U V : ℕ) : Prop :=
+  (U = 2 ∧ V = 1) ∨ (U = 3 ∧ V = 1) ∨ (U = 3 ∧ V = 2) ∨ (U = 4 ∧ V = 3)
+
+def period (U : ℕ) := if U = 2 then 60 else if U = 3 then 12 else 6
+
+theorem parameters (hc : Listed U V) :
+    ∃ d g : ℕ, (d=2 ∨ d=3 ∨ d=6) ∧ 0 < g ∧ U*V=d*g^2 ∧ (U=2 → d=2) ∧
+      (if d=2 then 60 else if d=6 then 12 else 6) ∣ period U := by
+  rcases hc with ⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩
+  · exact ⟨2,1,by decide⟩
+  · exact ⟨3,1,by decide⟩
+  · exact ⟨6,1,by decide⟩
+  · exact ⟨3,2,by decide⟩
+
+private theorem fifth (hv : 0 < V) (hu : V < U) :
+    (9/5:ℝ) ≤ ((Real.sqrt U)^5-(Real.sqrt V)^5)/(Real.sqrt U + Real.sqrt V) := by
+  have h0 := hv.trans hu
+  have hxy : Real.sqrt V < Real.sqrt U :=
+    Real.sqrt_lt_sqrt (by positivity) (by exact_mod_cast hu)
+  rw [le_div_iff₀ (by positivity),show 5 = 2*2+1 by decide,pow_succ (Real.sqrt U) (2*2),pow_succ (Real.sqrt V) (2*2),pow_mul,pow_mul,
+    Real.sq_sqrt (by positivity),Real.sq_sqrt (by positivity)]
+  by_cases h : U = 2
+  · subst U
+    rw [show V = 1 by omega]
+    norm_num
+    have hs := Real.sq_sqrt (show (0:ℝ) ≤ 2 by norm_num)
+    nlinarith [Real.sqrt_nonneg (2:ℝ),sq_nonneg (Real.sqrt 2 - 14/11)]
+  have hd : (V:ℝ)+1 ≤ U := by exact_mod_cast (show V+1 ≤ U by omega)
+  have hu3 : (3:ℝ) ≤ U := by exact_mod_cast (show 3 ≤ U by omega)
+  have he : (5:ℝ) ≤ (U:ℝ)^2-(V:ℝ)^2 := by
+    nlinarith [mul_nonneg (show 0 ≤ (U:ℝ)-V-1 by linarith)
+      (show 0 ≤ (U:ℝ)+V-1 by linarith)]
+  nlinarith [mul_le_mul_of_nonneg_right he (Real.sqrt_nonneg (V:ℝ)),
+    mul_nonneg (by nlinarith : (0:ℝ) ≤ (U:ℝ)^2-9/5) (sub_nonneg.mpr hxy.le),
+    Real.sqrt_nonneg (V:ℝ)]
+
+theorem fibre_six (hv : 0 < V) (hu : V < U) (hq : 5 ≤ q) :
+    (2:ℝ)^q ≤ (((Real.sqrt U)^q-(Real.sqrt V)^q)/(Real.sqrt U+Real.sqrt V))^6 := by
+  have h0 := hv.trans hu
+  let x := Real.sqrt U
+  let y := Real.sqrt V
+  have hxy : y < x := Real.sqrt_lt_sqrt (by positivity) (by exact_mod_cast hu)
+  have hx : 0 < x := by unfold x; positivity
+  have hy : 0 < y := by unfold y; positivity
+  have hU : (2:ℝ) ≤ U := by exact_mod_cast (show 2 ≤ U by omega)
+  induction q,hq using Nat.le_induction with
+  | base =>
+    exact le_trans (by norm_num : (2:ℝ)^5 ≤ (9/5:ℝ)^6)
+      (pow_le_pow_left₀ (by norm_num) (fifth hv hu) 6)
+  | succ q _ ih =>
+    let b (j : ℕ) := (x^j-y^j)/(x+y)
+    have h1 : x*b q ≤ b (q+1) := by
+      unfold b
+      rw [← mul_div_assoc,pow_succ,pow_succ]
+      have hh := mul_le_mul_of_nonneg_left hxy.le (pow_nonneg hy.le q)
+      exact div_le_div_of_nonneg_right (by nlinarith) (by positivity)
+    have h2 : 0 ≤ x*b q := mul_nonneg hx.le
+      (div_nonneg (sub_nonneg.mpr (pow_le_pow_left₀ hy.le hxy.le _)) (by positivity))
+    apply le_trans _ (pow_le_pow_left₀ h2 h1 6)
+    have hx6 : x^6 = (U:ℝ)^3 := by
+      unfold x
+      rw [show (6:ℕ) = 2*3 by decide,pow_mul,Real.sq_sqrt (by positivity)]
+    rw [mul_pow,hx6,pow_succ' (2:ℝ)]
+    exact mul_le_mul (le_trans (by norm_num : (2:ℝ) ≤ 2^3)
+      (pow_le_pow_left₀ (by norm_num) hU 3)) ih (by positivity) (by positivity)
+
+open scoped Classical in
+theorem use_fibre {ζ : ℂ} (hb : IsAlgebraic ℚ β)
+    (he : (V:ℂ)*β^2 = U*ζ) (hz : IsPrimitiveRoot ζ n)
+    (hn : 0 < n) (hv : 0 < V) (hu : V < U) (hc : U.Coprime V)
+    (F : OrbitFactor β) (ht : 0 < F.T) (hq : 0 < q)
+    (D : ℝ) (hd : D = 1 ∨ D = Real.sqrt U + Real.sqrt V)
+    (lo : ∀ x ∈ F.points, q ≤ (F.points.filter (fun y => y^q = x^q)).card +
+        (if D = 1 then 0 else 1))
+    (hi : (2:ℝ)^q ≤ (((Real.sqrt U)^q-(Real.sqrt V)^q)/D)^6) :
+    2^n.totient ≤ F.T^6 := by
+  classical
+  by_contra! h
+  let k := (n.totient-1)/q+1
+  have hf := Nat.totient_pos.mpr hn
+  have hlt : (k-1)*q < n.totient := by
+    unfold k
+    rw [Nat.add_sub_cancel]
+    have := Nat.div_mul_le_self (n.totient-1) q
+    omega
+  have hle : n.totient ≤ q*k := by
+    have := Nat.mod_lt (n.totient-1) hq
+    have := Nat.mod_add_div (n.totient-1) q
+    unfold k
+    rw [Nat.mul_add,Nat.mul_one]
+    omega
+  have hd0 : 0 < D := by rcases hd with e|e <;> rw [e] <;> positivity
+  have hsq : Real.sqrt V ≤ Real.sqrt U := Real.sqrt_le_sqrt (by exact_mod_cast hu.le)
+  have h0 := hv.trans hu
+  have hx : 0 ≤ ((Real.sqrt U)^q-(Real.sqrt V)^q)/D :=
+    div_nonneg (sub_nonneg.mpr (pow_le_pow_left₀ (by positivity) hsq q)) hd0.le
+  apply lt_irrefl F.T
+  refine F.grow hb he hz hn hv hu hc hq ht k hlt D hd lo ?_
+  have he' : (F.T:ℝ)^6 < (2:ℝ)^n.totient := by exact_mod_cast h
+  have hs := he'.trans_le (pow_le_pow_right₀ (by norm_num : (1:ℝ) ≤ 2) hle)
+  rw [pow_mul] at hs
+  have he'' := hs.trans_le (pow_le_pow_left₀ (by positivity) hi k)
+  rw [← pow_mul _ 6 k,Nat.mul_comm 6 k,pow_mul] at he''
+  by_contra! hbad
+  exact he''.not_ge (pow_le_pow_left₀ (pow_nonneg hx k) hbad 6)
+
+#print axioms use_fibre
+#print axioms parameters
+#print axioms fibre_six
+end BBP.Prime13.Small
+end
+
+-- SieveNorm.lean
+/-! # Necessary norm tests outside the free period -/
+noncomputable section
+namespace BBP.Prime13.Small
+open BBP.Plane ActiveFibre GenLocal
+set_option maxHeartbeats 4500000
+set_option maxRecDepth 8192
+variable {U V n : ℕ} {β : ℂ}
+
+theorem nonfree (hl : Listed U V) (hv : 0 < V) (hu : V < U) (hc : U.Coprime V)
+    (hn : 3 ≤ n) (hnf : ¬ n ∣ period U)
+    (hz : IsPrimitiveRoot (β^2/((U:ℂ)/V)) n) (F : OrbitFactor β) :
+    n < primPart n F.T ∧ 2^n.totient ≤ F.T^6 := by
+  classical
+  have hn0 : 0 < n := by omega
+  have hn2 : 2 ≤ n := by omega
+  have hu0 := hv.trans hu
+  obtain ⟨he,hb⟩ := orbit_param hv hu hn0 hz
+  have hQ := F.orderQuotients hu0 he hz
+  have ht := norm_pos hu hn2 hQ
+  obtain ⟨d,g,hd,hg,huv,hd2,hper⟩ := parameters hl
+  have hbad : ¬(if d=2 then n ∣ 60 else if d=6 then n ∣ 12 else n ∣ 6) := by
+    intro h
+    apply hnf
+    apply dvd_trans _ hper
+    by_cases h2 : d = 2
+    · simpa [h2] using h
+    by_cases h6 : d = 6 <;> simpa [h2,h6] using h
+  constructor
+  · apply part_gt hu hc hn2 hQ
+    intro h1
+    have ht' : F.T ∣ n := by
+      have hh := Nat.mul_div_cancel' (Nat.gcd_dvd_left F.T (excess n F.T))
+      rw [primPart] at h1
+      rw [h1,mul_one,excess,ite_eq_right (by omega : n ≠ 2)] at hh
+      exact hh ▸ Nat.gcd_dvd_right F.T n
+    have hsmall := earlier_prime_bound hn hc hQ (by
+      intro q hq hqt
+      by_contra hno
+      have hdiv := (show (q:ℤ) ∣ F.T by exact_mod_cast hqt).trans (order_dvd hn2 hQ)
+      exact (prim_data hq hn2 hc hdiv hno).2.2.2 (dvd_mul_of_dvd_right (hqt.trans ht') _))
+    rcases F.norm_alternatives hb he hz hn2 hc hu0 hv with h|⟨_,H,hH,hH'⟩
+    · obtain ⟨hu2,_,h60⟩ := full_orbit_cutoff hv hu hn hsmall h
+      apply hnf
+      rw [hu2]
+      exact h60
+    obtain ⟨m,ho,hm⟩ := split_order_scaled hn0 hd hg huv H hH hH'
+    exact hbad (split_cutoff F hb he hz hn0 hv hu hc hd hd2 hg huv ho hm hsmall)
+  rcases F.norm_alternatives hb he hz hn2 hc hu0 hv with h|⟨_,H,hH,hH'⟩
+  · have h2 := (show 2 ≤ U by omega).trans (Nat.le_mul_of_pos_right U hv)
+    exact (Nat.pow_le_pow_left h2 _).trans (h.trans (Nat.pow_le_pow_right ht (by decide)))
+  obtain ⟨m,ho,hm⟩ := split_order_scaled hn0 hd hg huv H hH hH'
+  obtain ⟨q,r,hq,_,hqr,hr,hdr,_,_,alt⟩ :=
+    split_bad_prime (T:=1) (V:=V) hd (by omega) hd2 ho hm (Or.inl rfl) hbad
+  have lo := F.fibre_lower hb he hz hu0 hv hd hg huv hq hqr hr hdr
+  rcases alt with ⟨h3,hr3⟩ | h5
+  · refine use_fibre hb he hz hn0 hv hu hc F ht hq.pos 1 (Or.inl rfl) ?_ ?_
+    · intro x hx
+      simpa [hr3] using lo x hx
+    rw [h3,div_one,show (6:ℕ) = 2*3 by decide,pow_mul]
+    exact pow_le_pow_left₀ (by norm_num)
+      ((by norm_num : (2:ℝ) ≤ 3).trans (fibre_pow_three hv hu).le) 3
+  have hq5 : 5 ≤ q := h5.elim And.left (fun h => h.1.ge)
+  refine use_fibre hb he hz hn0 hv hu hc F ht hq.pos _ (Or.inr rfl) ?_ (fibre_six hv hu hq5)
+  intro x hx
+  have hD : Real.sqrt U + Real.sqrt V ≠ 1 := by
+    have h1 : 1 ≤ Real.sqrt V := Real.one_le_sqrt.mpr (by exact_mod_cast hv)
+    have h2 : 0 < Real.sqrt U := by positivity
+    linarith
+  rw [ite_eq_right hD]
+  have h := lo x hx
+  split at h <;> omega
+
+private theorem growth {k : ℕ} (hk : 260 ≤ k) : (600*(2*k^2)^2)^6 ≤ 2^k := by
+  induction k,hk using Nat.le_induction with
+  | base => decide +kernel
+  | succ k hk ih =>
+    have h1 : (k+1)^24 ≤ k^24*2 := by
+      have h := Nat.pow_le_pow_left (show 40*(k+1) ≤ 41*k by omega) 24
+      rw [mul_pow,mul_pow] at h
+      norm_num at h
+      omega
+    rw [pow_succ 2]
+    apply le_trans _ (Nat.mul_le_mul_right 2 ih)
+    calc
+      _ = 2400^6 * (k+1)^24 := by ring
+      _ ≤ 2400^6 * (k^24*2) := Nat.mul_le_mul_left _ h1
+      _ = _ := by ring
+
+private theorem update_order {k L H : ℕ} (hr : 2*n^6 ≤ 729*k^7) (hf : k < H)
+    (h : 729*(H-1)^7 < 2*(L+1)^6) : n ≤ L := by
+  by_contra! hn
+  have ht := Nat.pow_le_pow_left (show k ≤ H-1 by omega) 7
+  have hs := Nat.pow_le_pow_left (show L+1 ≤ n by omega) 6
+  omega
+
+private theorem update_phi {k L H : ℕ} (he : 2^k < (600*n^2)^6) (hn : n ≤ L)
+    (h : (600*L^2)^6 ≤ 2^H) : k < H := by
+  by_contra! hh
+  have hi := Nat.pow_le_pow_left (Nat.mul_le_mul_left 600 (Nat.pow_le_pow_left hn 2)) 6
+  exact he.not_ge (hi.trans (h.trans (Nat.pow_le_pow_right (by decide) hh)))
+
+theorem cutoff {T : ℕ} (hn : 0 < n) (hl : 2^n.totient ≤ T^6) (hu : T < 600*n^2) :
+    n.totient < 177 ∧ n ≤ 1113 := by
+  have he := hl.trans_lt (Nat.pow_lt_pow_left hu (by decide : 6 ≠ 0))
+  have hf : n.totient < 260 := by
+    by_contra! h
+    have hN := order_le_twice_totient_sq hn
+    exact he.not_ge ((Nat.pow_le_pow_left (Nat.mul_le_mul_left 600
+      (Nat.pow_le_pow_left hN 2)) 6).trans (growth h))
+  have hr := Angular.order_totient n hn
+  have h1 := update_order (L:=1747) hr hf (by decide +kernel)
+  have h2 := update_phi (H:=185) he h1 (by decide +kernel)
+  have h3 := update_order (L:=1172) hr h2 (by decide +kernel)
+  have h4 := update_phi (H:=178) he h3 (by decide +kernel)
+  have h5 := update_order (L:=1120) hr h4 (by decide +kernel)
+  have h6 := update_phi (H:=177) he h5 (by decide +kernel)
+  exact ⟨h6,update_order hr h6 (by decide +kernel)⟩
+
+#print axioms nonfree
+#print axioms cutoff
+end BBP.Prime13.Small
+end
+
+-- SieveBound.lean
+/-!
+# A finite cutoff valid on every nonzero slice of a retained radix
+
+We retain a single orbit at each maximal order not dividing the free
+period. All these orbits are charged simultaneously. The free orders
+enter as a single factor in the bound for the least period.
+-/
+noncomputable section
+namespace BBP.Prime13.Small
+open BBP.Plane ActiveFibre GenLocal
+set_option maxHeartbeats 5000000
+set_option maxRecDepth 8192
+variable {U V n E : ℕ}
+
+theorem period_data (hl : Listed U V) :
+    0 < period U ∧ 2 ∣ period U ∧ period U ≤ 60 ∧
+    2 * FourierTail.C U V * period U ≤ 600 ∧ 2 * FourierTail.C U V ≤ 36 := by
+  rcases hl with ⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩ <;> decide +kernel
+
+theorem height (s : Slice U V) (hp : 0 < E) (hc : s.Covers E) :
+    s.h < 2*FourierTail.C U V*E := by
+  obtain ⟨L,hL,_,hcL,hm⟩ := least_period s.hv s.hu
+    (Nat.mul_pos (by decide : 0 < 2) s.hm) s.square s.A s.h
+  have dvd (k : ℕ) (hk : s.Covers k) : L ∣ k := by
+    apply hm
+    rintro i ⟨_,x,hx,hz⟩
+    exact hz.dvd_of_pow_eq_one _ (hk x hx)
+  exact (s.cost hL (dvd _ s.covers_base) hcL).trans_le
+    (Nat.mul_le_mul_left _ (Nat.le_of_dvd hp (dvd _ hc)))
+
+def common (U : ℕ) (S : Finset ℕ) := (insert (period U) S).lcm id
+
+def Retained (s : Slice U V) (i : ℕ) : Prop :=
+  Peak U V s.h (2*s.M) s.D s.A i ∧ ¬ i ∣ period U
+
+theorem maximal_set (hl : Listed U V) (s : Slice U V) :
+    ∃ S : Finset ℕ, (∀ i, i ∈ S ↔ Retained s i) ∧ s.Covers (common U S) := by
+  classical
+  obtain ⟨R,hR,_⟩ := peaks_cover s.hv s.hu (Nat.mul_pos (by decide) s.hm) s.square s.A s.h
+  let S := R.filter (fun i => ¬ i ∣ period U)
+  refine ⟨S,fun i => ?_,?_⟩
+  · rw [show S = R.filter (fun i => ¬ i ∣ period U) by rfl,Finset.mem_filter,hR]
+    rfl
+  have hp : period U ∣ common U S :=
+    Finset.dvd_lcm (f:=id) (Finset.mem_insert_self _ _)
+  have hd : joinOrders R ∣ common U S := by
+    apply Finset.lcm_dvd
+    intro i hi
+    rcases Finset.mem_insert.mp hi with rfl|hi
+    · exact (period_data hl).2.1.trans hp
+    by_cases h : i ∣ period U
+    · exact h.trans hp
+    exact Finset.dvd_lcm (f:=id) (Finset.mem_insert_of_mem
+      (show i ∈ S from Finset.mem_filter.mpr ⟨hi,h⟩))
+  intro a ha
+  obtain ⟨j,hj⟩ := hd
+  rw [hj,pow_mul,s.covers_join R hR a ha,one_pow]
+
+theorem test (hl : Listed U V) (s : Slice U V) (S : Finset ℕ)
+    (hs : ∀ i ∈ S, Retained s i) (hc : s.Covers (common U S))
+    (f : ℕ → LiftChoice s.h)
+    (hf : ∀ i ∈ S, Realizes U V (2*s.M) s.D s.A i (f i)) :
+    0 < common U S ∧ (∏ i ∈ S, primPart i (f i).2.T) ∣ s.h ∧
+    ∀ i ∈ S, i < primPart i (f i).2.T ∧
+      primPart i (f i).2.T < 2 * FourierTail.C U V * period U * i ∧
+      (f i).2.T < 600*i^2 ∧ i.totient < 177 ∧ i ≤ 1113 := by
+  classical
+  have hp := period_data hl
+  let P := fun i => primPart i (f i).2.T
+  have hprod : (∏ i ∈ S, P i) ∣ s.h := by
+    refine maximal_product s.hh s.hcop s.hv s.hu s.hc (Nat.mul_pos (by decide) s.hm)
+      s.base_gt s.square s.hA s.hy s.hs S id (fun i => (f i).1) (fun i => (f i).2)
+      (fun i hi => (hf _ hi).1) ?_ (fun i hi => (hf _ hi).2) ?_ (fun _ _ _ _ h _ => h)
+    · exact fun i hi => le_trans (by decide : 2 ≤ 3) (hs i hi).1.1
+    intro i hi ε m hx hm hz hd
+    exact (hs i hi).1.2.2 _ ⟨hm,ε,hx,hz⟩ hd
+  have hlow (i) (hi : i ∈ S) : i < P i ∧ 2^i.totient ≤ (f i).2.T^6 :=
+    nonfree hl s.hv s.hu s.hc (hs i hi).1.1 (hs i hi).2 (hf i hi).2 (f i).2
+  have hdiv : common U S ∣ period U * (∏ i ∈ S, i) := by
+    apply Finset.lcm_dvd
+    intro i hi
+    rcases Finset.mem_insert.mp hi with rfl|hi
+    · exact dvd_mul_right _ _
+    exact dvd_mul_of_dvd_right (Finset.dvd_prod_of_mem (fun j => j) hi) _
+  have hpos : 0 < period U * (∏ i ∈ S, i) :=
+    Nat.mul_pos hp.1 (Finset.prod_pos (fun i hi => lt_of_lt_of_le
+      (by decide : 0 < 3) (hs i hi).1.1))
+  have hc0 := Nat.pos_of_dvd_of_pos hdiv hpos
+  have hh := (height s hc0 hc).trans_le (Nat.mul_le_mul_left _ (Nat.le_of_dvd hpos hdiv))
+  refine ⟨hc0,hprod,?_⟩
+  intro i hi
+  have hi3 := (hs i hi).1.1
+  have hi0 : 0 < i := by omega
+  have hbound : P i < 2*FourierTail.C U V*period U*i := by
+    have hm := Nat.le_of_dvd s.hh hprod
+    rw [← Finset.mul_prod_erase S P hi] at hm
+    have hsmall : P i * (∏ j ∈ S.erase i, j) ≤ s.h := by
+      refine le_trans (Nat.mul_le_mul_left _ ?_) hm
+      exact Finset.prod_le_prod₀ (fun _ _ => Nat.zero_le _)
+        (fun j hj => (hlow j (Finset.mem_of_mem_erase hj)).1.le)
+    rw [← Finset.mul_prod_erase S (fun j => j) hi] at hh
+    apply Nat.lt_of_mul_lt_mul_right (show P i * (∏ j ∈ S.erase i, j) <
+      2*FourierTail.C U V*period U*i * (∏ j ∈ S.erase i, j) from ?_)
+    convert hsmall.trans_lt hh using 1
+    ring
+  have ht : (f i).2.T < 600*i^2 := by
+    have hg := Nat.mul_div_cancel' (Nat.gcd_dvd_left (f i).2.T i)
+    have hstep := Nat.mul_le_mul_right ((f i).2.T / Nat.gcd (f i).2.T i)
+      (Nat.le_of_dvd hi0 (Nat.gcd_dvd_right (f i).2.T i))
+    rw [hg] at hstep
+    have hle : (f i).2.T ≤ i * P i := by
+      unfold P
+      rw [primPart,excess,ite_eq_right (by omega : i ≠ 2)]
+      exact hstep
+    calc
+      _ ≤ i * P i := hle
+      _ < i * (600*i) := Nat.mul_lt_mul_of_pos_left
+        (hbound.trans_le (Nat.mul_le_mul_right i hp.2.2.2.1)) hi0
+      _ = _ := by ring
+  exact ⟨(hlow i hi).1,hbound,ht,cutoff hi0 (hlow i hi).2 ht⟩
+
+theorem maximal_bound (hl : Listed U V) (s : Slice U V) (hn : Retained s n) :
+    n ≤ 1113 := by
+  obtain ⟨S,hS,hc⟩ := maximal_set hl s
+  obtain ⟨f,hf⟩ := peak_choices s.hv s.hu S (fun i hi => ((hS i).mp hi).1)
+  exact ((test hl s S (fun i hi => (hS i).mp hi) hc f hf).2.2 n
+    ((hS n).mpr hn)).2.2.2.2
+
+theorem last (hl : Listed U V) (s : Slice U V) : s.Last 1113 := by
+  obtain ⟨a,k,ha,hk,hz,hlast⟩ := s.max_exists
+  have hk' : k ≤ 1113 := by
+    by_cases hd : k ∣ period U
+    · have hp := period_data hl
+      exact (Nat.le_of_dvd hp.1 hd).trans (hp.2.2.1.trans (by decide))
+    have hk3 : 3 ≤ k := by
+      by_contra! hc
+      exact hd (by rw [show k = 2 by omega];exact (period_data hl).2.1)
+    refine maximal_bound hl s ⟨⟨hk3,⟨by omega,a,ha,hz⟩,?_⟩,hd⟩
+    rintro m ⟨hm,ε,hx,hz'⟩ hkm
+    exact s.max_div hlast ε m hx hm hz' hkm
+  intro x m hx hm hz'
+  exact (hlast x m hx hm hz').trans hk'
+
+theorem bounds (hc : Listed U V) (s : Slice U V) :
+    s.Covers (envelope 1113) ∧ s.h ≤ 36 * envelope 1113 := by
+  have hcov := s.covers_envelope (last hc s)
+  exact ⟨hcov,(height s (envelope_pos _) hcov).le.trans
+    (Nat.mul_le_mul_right _ (period_data hc).2.2.2.2)⟩
+
+#print axioms period_data
+#print axioms height
+#print axioms maximal_set
+#print axioms test
+#print axioms maximal_bound
+#print axioms last
+#print axioms bounds
+end BBP.Prime13.Small
+end
+
+-- UpperFinite.lean
+/-! # Finite dimensionality before the exact modular computation
+
+The lcm of all orders up to 1113 is used as a common period. This
+bound is deliberately coarse. It needs neither a finite rank table
+nor a single special-value identity.
+-/
+noncomputable section
+namespace BBP.Upper
+open BBP.Prime13 BBP.Dimension Module Finset
+set_option maxHeartbeats 2200000
+set_option maxRecDepth 8192
+
+def allowance (E : ℕ) := ∑ i ∈ Icc 1 (36*E), 2*E*i
+
+theorem coarse {U V : ℕ} (h : Small.Listed U V) :
+    Estimate (family ((U:ℚ)/V)) (allowance (envelope 1113)) := by
+  have hd : 0 < V ∧ V < U ∧ U.Coprime V ∧ PrimitiveRadix ((U:ℚ)/V) := by
+    rcases h with ⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩ <;>
+      exact ⟨by decide,by decide,by decide,small_primitive (by norm_num) (by norm_num)⟩
+  exact bounded_period hd.1 hd.2.1 hd.2.2.1 hd.2.2.2 (envelope_pos _) (Small.bounds h)
+
+theorem four_finite :
+    FiniteDimensional ℚ ↥(family 2) ∧ FiniteDimensional ℚ ↥(family 3) ∧
+    FiniteDimensional ℚ ↥(family (3/2)) ∧ FiniteDimensional ℚ ↥(family (4/3)) := by
+  have h2 := (coarse (U := 2) (V := 1) (Or.inl ⟨rfl,rfl⟩)).1
+  have h3 := (coarse (U := 3) (V := 1) (Or.inr (Or.inl ⟨rfl,rfl⟩))).1
+  have h32 := (coarse (U := 3) (V := 2) (Or.inr (Or.inr (Or.inl ⟨rfl,rfl⟩)))).1
+  have h43 := (coarse (U := 4) (V := 3) (Or.inr (Or.inr (Or.inr ⟨rfl,rfl⟩)))).1
+  rw [Nat.cast_one,div_one] at h2 h3
+  exact ⟨h2,h3,h32,h43⟩
+
+theorem finite_from_exclusion (ex : fourRadices) : FiniteDimensional ℚ ↥globalSpace := by
+  obtain ⟨h2,h3,h32,h43⟩ := four_finite
+  rw [span_of_blocks ex]
+  infer_instance
+
+#print axioms coarse
+#print axioms four_finite
+#print axioms finite_from_exclusion
+end BBP.Upper
+end
+
+-- UpperGlobal.lean
+/-! # Degree-one BBP multiplier space
+
+Finite dimensionality and the numerical lower bound are unconditional.
+The exact classification below displays the remaining local tests.
+-/
+noncomputable section
+namespace BBP.Dimension
+open BBP.Upper Module
+
+theorem finite_global : FiniteDimensional ℚ ↥globalSpace :=
+  finite_from_exclusion BBP.Prime13.fourRadices_complete
+
+theorem lower_natural : 92 ≤ finrank ℚ ↥globalSpace :=
+  finrank_global_ge_92 finite_global
+
+theorem classify_from_local
+    (a : LocalTests 2 1 rows21) (b : LocalTests 3 1 rows31)
+    (c : LocalTests 3 2 rows32) (d : LocalTests 4 3 rows43) : Classification92 :=
+  classify_of_bounds (upper21 a) (upper31 b) (upper32 c) (upper43 d)
+
+#print axioms finite_global
+#print axioms lower_natural
+#print axioms classify_from_local
+end BBP.Dimension
+end
+
+-- SieveExact.lean
+/-! # Exact orbit tests for the four retained radices
+
+We use the known necessary split-order criterion in both directions
+needed by the sieve. Away from those orders the two signs are conjugate.
+On the remaining orders both factors are tested.
+-/
+noncomputable section
+namespace BBP.Prime13.Small
+open BBP.Plane ActiveFibre GenLocal Arith
+set_option maxHeartbeats 5000000
+set_option maxRecDepth 8192
+variable {U V n : ℕ} {β : ℂ}
+
+def core (U V : ℕ) := if U = 2 then 2 else if U = 3 ∧ V = 2 then 6 else 3
+
+def allowSplit (U V n : ℕ) : Prop :=
+  2*core U V ∣ n ∧ n/(2*core U V)%2 = 1
+
+instance (U V n : ℕ) : Decidable (allowSplit U V n) := by
+  unfold allowSplit
+  infer_instance
+
+theorem split_test (hl : Listed U V) (hn : 0 < n)
+    (H : ℂ → ℂ) (hp : ∀ z ∈ primitiveRoots n ℂ, (V:ℂ) * (H z)^2 = U*z)
+    (hf : ∀ z ∈ primitiveRoots n ℂ, ∀ σ : AutC, H (σ z) = σ (H z)) :
+    allowSplit U V n := by
+  have hh : ∃ g : ℕ, (core U V=2 ∨ core U V=3 ∨ core U V=6) ∧
+      0 < g ∧ U*V = core U V*g^2 := by
+    rcases hl with ⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩
+    · exact ⟨1,by decide⟩
+    · exact ⟨1,by decide⟩
+    · exact ⟨1,by decide⟩
+    · exact ⟨2,by decide⟩
+  obtain ⟨g,hd,hg,he⟩ := hh
+  obtain ⟨m,ho,hm⟩ := split_order_scaled hn hd hg he H hp hf
+  refine ⟨⟨m,hm⟩,?_⟩
+  rw [hm,Nat.mul_div_cancel_left _ (by omega : 0 < 2*core U V)]
+  exact Nat.odd_iff.mp ho
+
+theorem opposite (hl : Listed U V) (hv : 0 < V) (hu : V < U)
+    (hn : 0 < n) (hz : IsPrimitiveRoot (β^2/((U:ℂ)/V)) n)
+    (hna : ¬ allowSplit U V n) : ∃ σ : AutC, σ β = -β := by
+  classical
+  by_contra hneg
+  apply hna
+  let z0 := β^2/((U:ℂ)/V)
+  have he : (V:ℂ)*β^2 = U*z0 := (orbit_param hv hu hn hz).1
+  have lifts (z : ℂ) (hz' : z ∈ primitiveRoots n ℂ) :
+      ∃ σ : AutC, σ z0 = z :=
+    OrbitFactor.root_transport hn hz (isPrimitiveRoot_of_mem_primitiveRoots hz')
+  choose! τ hτ using lifts
+  have lift_eq (z : ℂ) (hz' : z ∈ primitiveRoots n ℂ) :
+      (V:ℂ)*(τ z β)^2 = U*z := by
+    have h := congrArg (τ z) he
+    simpa only [map_mul,map_pow,map_natCast,hτ z hz'] using h
+  refine split_test hl hn (fun z => τ z β) lift_eq ?_
+  intro z hz' σ
+  have hzσ : σ z ∈ primitiveRoots n ℂ := (mem_primitiveRoots hn).mpr
+    ((isPrimitiveRoot_of_mem_primitiveRoots hz').map_of_injective σ.injective)
+  have h : (τ (σ z) β)^2 = (σ (τ z β))^2 := by
+    apply mul_left_cancel₀ (by positivity : (V:ℂ) ≠ 0)
+    rw [lift_eq _ hzσ]
+    simpa only [map_mul,map_pow,map_natCast] using congrArg σ (lift_eq z hz').symm
+  rcases sq_eq_sq_iff_eq_or_eq_neg.mp h with h|h
+  · exact h
+  apply False.elim
+  let ρ := (τ z).trans σ
+  refine hneg ⟨(τ (σ z)).trans ρ.symm,?_⟩
+  change ρ.symm (τ (σ z) β) = -β
+  change τ (σ z) β = -ρ β at h
+  rw [h,map_neg,ρ.symm_apply_apply]
+
+theorem nonsplit_row {ls : List ℕ} {a : ZL} {L R : List ℕ}
+    (hl : Listed U V) (hv : 0 < V) (hu : V < U) (hn : 0 < n)
+    (hna : ¬ allowSplit U V n)
+    (hc : Arith.check U V n a [1] L R = true)
+    (ha : short a (2*n.totient) = true)
+    (hbad : a.sum.natAbs ∉ ls) : Rejects U V n ls := by
+  intro β hz F
+  rw [full_checked hv hu hn hz F (opposite hl hv hu hn hz hna) hc ha]
+  exact hbad
+
+#print axioms split_test
+#print axioms opposite
+#print axioms nonsplit_row
+end BBP.Prime13.Small
+end
+
+-- SieveRows.lean
+/-! # Integer polynomial certificates for the small bases -/
+namespace BBP.Prime13.Small
+open BBP.Plane Arith
+set_option maxHeartbeats 48000000
+set_option maxRecDepth 65536
+
+private theorem reject_3_1_5 : Rejects 3 1 5 [11] := by
+  refine nonsplit_row (U:=3) (V:=1) (n:=5) (ls:=[11]) (a:=[81,0,27,0,9,0,3,0,1])
+    (L:=[1]) (R:=[]) (by unfold Listed;decide) (by decide) (by decide) (by decide) (by decide) ?_ ?_ ?_
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+
+private theorem reject_3_1_8 : Rejects 3 1 8 [41] := by
+  refine nonsplit_row (U:=3) (V:=1) (n:=8) (ls:=[41]) (a:=[81,0,0,0,0,0,0,0,1])
+    (L:=[4]) (R:=[]) (by unfold Listed;decide) (by decide) (by decide) (by decide) (by decide) ?_ ?_ ?_
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+
+private theorem reject_2_1_11 : Rejects 2 1 11 [89] := by
+  refine nonsplit_row (U:=2) (V:=1) (n:=11) (ls:=[89]) (a:=[1024,0,512,0,256,0,128,0,64,0,32,0,16,0,8,0,4,0,2,0,1])
+    (L:=[1]) (R:=[]) (by unfold Listed;decide) (by decide) (by decide) (by decide) (by decide) ?_ ?_ ?_
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+
+private theorem reject_3_1_16 : Rejects 3 1 16 [193,386] := by
+  refine nonsplit_row (U:=3) (V:=1) (n:=16) (ls:=[193,386]) (a:=[6561,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1])
+    (L:=[8]) (R:=[]) (by unfold Listed;decide) (by decide) (by decide) (by decide) (by decide) ?_ ?_ ?_
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+
+private theorem reject_2_1_18 : Rejects 2 1 18 [19] := by
+  refine nonsplit_row (U:=2) (V:=1) (n:=18) (ls:=[19]) (a:=[64,0,0,0,0,0,-8,0,0,0,0,0,1])
+    (L:=[6,9]) (R:=[3]) (by unfold Listed;decide) (by decide) (by decide) (by decide) (by decide) ?_ ?_ ?_
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+
+private theorem reject_3_1_18 : Rejects 3 1 18 [703] := by
+  refine split_row (b:=[27,0,0,9,0,0,1]) (U:=3) (V:=1) (n:=18) (ls:=[703]) (a:=[27,0,0,-9,0,0,1])
+    (L:=[6,9]) (R:=[3]) (by decide) (by decide) (by decide) ?_ ?_ ?_ ?_
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+
+private theorem reject_3_1_20 : Rejects 3 1 20 [1181] := by
+  refine nonsplit_row (U:=3) (V:=1) (n:=20) (ls:=[1181]) (a:=[6561,0,0,0,-729,0,0,0,81,0,0,0,-9,0,0,0,1])
+    (L:=[4,10]) (R:=[2]) (by unfold Listed;decide) (by decide) (by decide) (by decide) (by decide) ?_ ?_ ?_
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+
+private theorem reject_2_1_21 : Rejects 2 1 21 [337] := by
+  refine nonsplit_row (U:=2) (V:=1) (n:=21) (ls:=[337]) (a:=[4096,0,-2048,0,0,0,512,0,-256,0,0,0,64,0,0,0,-16,0,8,0,0,0,-2,0,1])
+    (L:=[3,7]) (R:=[1]) (by unfold Listed;decide) (by decide) (by decide) (by decide) (by decide) ?_ ?_ ?_
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+
+private theorem reject_3_1_22 : Rejects 3 1 22 [661] := by
+  refine nonsplit_row (U:=3) (V:=1) (n:=22) (ls:=[661]) (a:=[59049,0,-19683,0,6561,0,-2187,0,729,0,-243,0,81,0,-27,0,9,0,-3,0,1])
+    (L:=[2,11]) (R:=[1]) (by unfold Listed;decide) (by decide) (by decide) (by decide) (by decide) ?_ ?_ ?_
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+
+private theorem reject_2_1_25 : Rejects 2 1 25 [1801] := by
+  refine nonsplit_row (U:=2) (V:=1) (n:=25) (ls:=[1801]) (a:=[1048576,0,0,0,0,0,0,0,0,0,32768,0,0,0,0,0,0,0,0,0,1024,0,0,0,0,0,0,0,0,0,32,0,0,0,0,0,0,0,0,0,1])
+    (L:=[5]) (R:=[]) (by unfold Listed;decide) (by decide) (by decide) (by decide) (by decide) ?_ ?_ ?_
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+
+private theorem reject_2_1_28 : Rejects 2 1 28 [3277] := by
+  refine split_row (b:=[64,-64,32,0,-16,16,-8,8,-4,0,2,-2,1]) (U:=2) (V:=1) (n:=28) (ls:=[3277]) (a:=[64,64,32,0,-16,-16,-8,-8,-4,0,2,2,1])
+    (L:=[4,14]) (R:=[2]) (by decide) (by decide) (by decide) ?_ ?_ ?_ ?_
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+
+private theorem reject_2_1_36 : Rejects 2 1 36 [4033] := by
+  refine split_row (b:=[64,0,0,32,0,0,8,0,0,4,0,0,1]) (U:=2) (V:=1) (n:=36) (ls:=[4033]) (a:=[64,0,0,-32,0,0,8,0,0,-4,0,0,1])
+    (L:=[12,18]) (R:=[6]) (by decide) (by decide) (by decide) ?_ ?_ ?_ ?_
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+
+private theorem reject_3_2_36 : Rejects 3 2 36 [37,73] := by
+  refine split_row (b:=[729,0,0,972,0,0,648,0,0,288,0,0,64]) (U:=3) (V:=2) (n:=36) (ls:=[37,73]) (a:=[729,0,0,-972,0,0,648,0,0,-288,0,0,64])
+    (L:=[12,18]) (R:=[6]) (by decide) (by decide) (by decide) ?_ ?_ ?_ ?_
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+
+private theorem reject_3_1_42 : Rejects 3 1 42 [43,15883] := by
+  refine split_row (b:=[729,729,486,243,81,0,-27,0,9,9,6,3,1]) (U:=3) (V:=1) (n:=42) (ls:=[43,15883]) (a:=[729,-729,486,-243,81,0,-27,0,9,-9,6,-3,1])
+    (L:=[1,6,14,21]) (R:=[2,3,7]) (by decide) (by decide) (by decide) ?_ ?_ ?_ ?_
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+
+private theorem reject_4_3_42 : Rejects 4 3 42 [43,673] := by
+  refine split_row (b:=[4096,6144,6144,4608,2304,0,-1728,0,1296,1944,1944,1458,729]) (U:=4) (V:=3) (n:=42) (ls:=[43,673]) (a:=[4096,-6144,6144,-4608,2304,0,-1728,0,1296,-1944,1944,-1458,729])
+    (L:=[1,6,14,21]) (R:=[2,3,7]) (by decide) (by decide) (by decide) ?_ ?_ ?_ ?_
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+
+private theorem reject_2_1_45 : Rejects 2 1 45 [23311] := by
+  refine nonsplit_row (U:=2) (V:=1) (n:=45) (ls:=[23311]) (a:=[16777216,0,0,0,0,0,-2097152,0,0,0,0,0,0,0,0,0,0,0,32768,0,0,0,0,0,-4096,0,0,0,0,0,512,0,0,0,0,0,0,0,0,0,0,0,-8,0,0,0,0,0,1])
+    (L:=[9,15]) (R:=[3]) (by unfold Listed;decide) (by decide) (by decide) (by decide) (by decide) ?_ ?_ ?_
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+
+private theorem reject_2_1_48 : Rejects 2 1 48 [673] := by
+  refine nonsplit_row (U:=2) (V:=1) (n:=48) (ls:=[673]) (a:=[65536,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,-256,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1])
+    (L:=[16,24]) (R:=[8]) (by unfold Listed;decide) (by decide) (by decide) (by decide) (by decide) ?_ ?_ ?_
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+
+private theorem reject_2_1_50 : Rejects 2 1 50 [4051] := by
+  refine nonsplit_row (U:=2) (V:=1) (n:=50) (ls:=[4051]) (a:=[1048576,0,0,0,0,0,0,0,0,0,-32768,0,0,0,0,0,0,0,0,0,1024,0,0,0,0,0,0,0,0,0,-32,0,0,0,0,0,0,0,0,0,1])
+    (L:=[10,25]) (R:=[5]) (by unfold Listed;decide) (by decide) (by decide) (by decide) (by decide) ?_ ?_ ?_
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+
+private theorem reject_2_1_52 : Rejects 2 1 52 [53,157] := by
+  refine split_row (b:=[4096,4096,2048,0,-1024,-1024,-512,0,256,256,128,0,-64,0,32,32,16,0,-8,-8,-4,0,2,2,1]) (U:=2) (V:=1) (n:=52) (ls:=[53,157]) (a:=[4096,-4096,2048,0,-1024,1024,-512,0,256,-256,128,0,-64,0,32,-32,16,0,-8,8,-4,0,2,-2,1])
+    (L:=[4,26]) (R:=[2]) (by decide) (by decide) (by decide) ?_ ?_ ?_ ?_
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+
+private theorem reject_4_3_54 : Rejects 4 3 54 [109,3727] := by
+  refine split_row (b:=[262144,0,0,0,0,0,0,0,0,124416,0,0,0,0,0,0,0,0,19683]) (U:=4) (V:=3) (n:=54) (ls:=[109,3727]) (a:=[262144,0,0,0,0,0,0,0,0,-124416,0,0,0,0,0,0,0,0,19683])
+    (L:=[18,27]) (R:=[9]) (by decide) (by decide) (by decide) ?_ ?_ ?_ ?_
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+
+private theorem reject_2_1_66 : Rejects 2 1 66 [20857] := by
+  refine nonsplit_row (U:=2) (V:=1) (n:=66) (ls:=[20857]) (a:=[1048576,0,524288,0,0,0,-131072,0,-65536,0,0,0,16384,0,8192,0,0,0,-2048,0,-1024,0,-512,0,0,0,128,0,64,0,0,0,-16,0,-8,0,0,0,2,0,1])
+    (L:=[1,6,22,33]) (R:=[2,3,11]) (by unfold Listed;decide) (by decide) (by decide) (by decide) (by decide) ?_ ?_ ?_
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+
+private theorem reject_4_3_66 : Rejects 4 3 66 [67,1321,2179] := by
+  refine split_row (b:=[1048576,-1572864,1572864,-1179648,589824,0,-442368,663552,-663552,497664,-248832,373248,-373248,279936,-139968,0,104976,-157464,157464,-118098,59049]) (U:=4) (V:=3) (n:=66) (ls:=[67,1321,2179]) (a:=[1048576,1572864,1572864,1179648,589824,0,-442368,-663552,-663552,-497664,-248832,-373248,-373248,-279936,-139968,0,104976,157464,157464,118098,59049])
+    (L:=[1,6,22,33]) (R:=[2,3,11]) (by decide) (by decide) (by decide) ?_ ?_ ?_ ?_
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+
+private theorem reject_2_1_68 : Rejects 2 1 68 [137,953] := by
+  refine split_row (b:=[65536,-65536,32768,0,-16384,16384,-8192,0,4096,-4096,2048,0,-1024,1024,-512,0,256,0,-128,128,-64,0,32,-32,16,0,-8,8,-4,0,2,-2,1]) (U:=2) (V:=1) (n:=68) (ls:=[137,953]) (a:=[65536,65536,32768,0,-16384,-16384,-8192,0,4096,4096,2048,0,-1024,-1024,-512,0,256,0,-128,-128,-64,0,32,32,16,0,-8,-8,-4,0,2,2,1])
+    (L:=[4,34]) (R:=[2]) (by decide) (by decide) (by decide) ?_ ?_ ?_ ?_
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+
+private theorem reject_2_1_72 : Rejects 2 1 72 [38737] := by
+  refine nonsplit_row (U:=2) (V:=1) (n:=72) (ls:=[38737]) (a:=[16777216,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,-4096,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1])
+    (L:=[24,36]) (R:=[12]) (by unfold Listed;decide) (by decide) (by decide) (by decide) (by decide) ?_ ?_ ?_
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+
+private theorem reject_2_1_76 : Rejects 2 1 76 [229,457] := by
+  refine split_row (b:=[262144,262144,131072,0,-65536,-65536,-32768,0,16384,16384,8192,0,-4096,-4096,-2048,0,1024,1024,512,512,256,0,-128,-128,-64,0,32,32,16,0,-8,-8,-4,0,2,2,1]) (U:=2) (V:=1) (n:=76) (ls:=[229,457]) (a:=[262144,-262144,131072,0,-65536,65536,-32768,0,16384,-16384,8192,0,-4096,4096,-2048,0,1024,-1024,512,-512,256,0,-128,128,-64,0,32,-32,16,0,-8,8,-4,0,2,-2,1])
+    (L:=[4,38]) (R:=[2]) (by decide) (by decide) (by decide) ?_ ?_ ?_ ?_
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+
+private theorem reject_3_1_78 : Rejects 3 1 78 [79,157,2887] := by
+  refine split_row (b:=[531441,-531441,354294,-177147,59049,0,-19683,19683,-13122,6561,-2187,0,729,0,-243,243,-162,81,-27,0,9,-9,6,-3,1]) (U:=3) (V:=1) (n:=78) (ls:=[79,157,2887]) (a:=[531441,531441,354294,177147,59049,0,-19683,-19683,-13122,-6561,-2187,0,729,0,-243,-243,-162,-81,-27,0,9,9,6,3,1])
+    (L:=[1,6,26,39]) (R:=[2,3,13]) (by decide) (by decide) (by decide) ?_ ?_ ?_ ?_
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+
+private theorem reject_4_3_78 : Rejects 4 3 78 [79,1027,547,7111,937,12181] := by
+  refine split_row (b:=[16777216,-25165824,25165824,-18874368,9437184,0,-7077888,10616832,-10616832,7962624,-3981312,0,2985984,0,-2239488,3359232,-3359232,2519424,-1259712,0,944784,-1417176,1417176,-1062882,531441]) (U:=4) (V:=3) (n:=78) (ls:=[79,1027,547,7111,937,12181]) (a:=[16777216,25165824,25165824,18874368,9437184,0,-7077888,-10616832,-10616832,-7962624,-3981312,0,2985984,0,-2239488,-3359232,-3359232,-2519424,-1259712,0,944784,1417176,1417176,1062882,531441])
+    (L:=[1,6,26,39]) (R:=[2,3,13]) (by decide) (by decide) (by decide) ?_ ?_ ?_ ?_
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+
+private theorem reject_4_3_90 : Rejects 4 3 90 [541] := by
+  refine split_row (b:=[16777216,0,0,18874368,0,0,14155776,0,0,7962624,0,0,2985984,0,0,3359232,0,0,2519424,0,0,1417176,0,0,531441]) (U:=4) (V:=3) (n:=90) (ls:=[541]) (a:=[16777216,0,0,-18874368,0,0,14155776,0,0,-7962624,0,0,2985984,0,0,-3359232,0,0,2519424,0,0,-1417176,0,0,531441])
+    (L:=[3,18,30,45]) (R:=[6,9,15]) (by decide) (by decide) (by decide) ?_ ?_ ?_ ?_
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+
+private theorem reject_2_1_92 : Rejects 2 1 92 [277,1013,1657,30269] := by
+  refine split_row (b:=[4194304,-4194304,2097152,0,-1048576,1048576,-524288,0,262144,-262144,131072,0,-65536,65536,-32768,0,16384,-16384,8192,0,-4096,4096,-2048,2048,-1024,0,512,-512,256,0,-128,128,-64,0,32,-32,16,0,-8,8,-4,0,2,-2,1]) (U:=2) (V:=1) (n:=92) (ls:=[277,1013,1657,30269]) (a:=[4194304,4194304,2097152,0,-1048576,-1048576,-524288,0,262144,262144,131072,0,-65536,-65536,-32768,0,16384,16384,8192,0,-4096,-4096,-2048,-2048,-1024,0,512,512,256,0,-128,-128,-64,0,32,32,16,0,-8,-8,-4,0,2,2,1])
+    (L:=[4,46]) (R:=[2]) (by decide) (by decide) (by decide) ?_ ?_ ?_ ?_
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+
+private theorem reject_2_1_100 : Rejects 2 1 100 [505,8101,40505] := by
+  refine split_row (b:=[1048576,0,0,0,0,262144,0,0,0,0,32768,0,0,0,0,0,0,0,0,0,-1024,0,0,0,0,0,0,0,0,0,32,0,0,0,0,8,0,0,0,0,1]) (U:=2) (V:=1) (n:=100) (ls:=[505,8101,40505]) (a:=[1048576,0,0,0,0,-262144,0,0,0,0,32768,0,0,0,0,0,0,0,0,0,-1024,0,0,0,0,0,0,0,0,0,32,0,0,0,0,-8,0,0,0,0,1])
+    (L:=[20,50]) (R:=[10]) (by decide) (by decide) (by decide) ?_ ?_ ?_ ?_
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+
+private theorem reject_3_1_102 : Rejects 3 1 102 [613] := by
+  refine split_row (b:=[43046721,43046721,28697814,14348907,4782969,0,-1594323,-1594323,-1062882,-531441,-177147,0,59049,59049,39366,19683,6561,6561,4374,2187,729,0,-243,-243,-162,-81,-27,0,9,9,6,3,1]) (U:=3) (V:=1) (n:=102) (ls:=[613]) (a:=[43046721,-43046721,28697814,-14348907,4782969,0,-1594323,1594323,-1062882,531441,-177147,0,59049,-59049,39366,-19683,6561,-6561,4374,-2187,729,0,-243,243,-162,81,-27,0,9,-9,6,-3,1])
+    (L:=[1,6,34,51]) (R:=[2,3,17]) (by decide) (by decide) (by decide) ?_ ?_ ?_ ?_
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+
+private theorem reject_4_3_102 : Rejects 4 3 102 [103,307] := by
+  refine split_row (b:=[4294967296,6442450944,6442450944,4831838208,2415919104,0,-1811939328,-2717908992,-2717908992,-2038431744,-1019215872,0,764411904,1146617856,1146617856,859963392,429981696,644972544,644972544,483729408,241864704,0,-181398528,-272097792,-272097792,-204073344,-102036672,0,76527504,114791256,114791256,86093442,43046721]) (U:=4) (V:=3) (n:=102) (ls:=[103,307]) (a:=[4294967296,-6442450944,6442450944,-4831838208,2415919104,0,-1811939328,2717908992,-2717908992,2038431744,-1019215872,0,764411904,-1146617856,1146617856,-859963392,429981696,-644972544,644972544,-483729408,241864704,0,-181398528,272097792,-272097792,204073344,-102036672,0,76527504,-114791256,114791256,-86093442,43046721])
+    (L:=[1,6,34,51]) (R:=[2,3,17]) (by decide) (by decide) (by decide) ?_ ?_ ?_ ?_
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+
+private theorem reject_3_2_108 : Rejects 3 2 108 [109,13177] := by
+  refine split_row (b:=[387420489,0,0,0,0,0,0,0,0,153055008,0,0,0,0,0,0,0,0,30233088,0,0,0,0,0,0,0,0,3981312,0,0,0,0,0,0,0,0,262144]) (U:=3) (V:=2) (n:=108) (ls:=[109,13177]) (a:=[387420489,0,0,0,0,0,0,0,0,-153055008,0,0,0,0,0,0,0,0,30233088,0,0,0,0,0,0,0,0,-3981312,0,0,0,0,0,0,0,0,262144])
+    (L:=[36,54]) (R:=[18]) (by decide) (by decide) (by decide) ?_ ?_ ?_ ?_
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+
+private theorem reject_3_1_114 : Rejects 3 1 114 [3079] := by
+  refine split_row (b:=[387420489,387420489,258280326,129140163,43046721,0,-14348907,-14348907,-9565938,-4782969,-1594323,0,531441,531441,354294,177147,59049,0,-19683,0,6561,6561,4374,2187,729,0,-243,-243,-162,-81,-27,0,9,9,6,3,1]) (U:=3) (V:=1) (n:=114) (ls:=[3079]) (a:=[387420489,-387420489,258280326,-129140163,43046721,0,-14348907,14348907,-9565938,4782969,-1594323,0,531441,-531441,354294,-177147,59049,0,-19683,0,6561,-6561,4374,-2187,729,0,-243,243,-162,81,-27,0,9,-9,6,-3,1])
+    (L:=[1,6,38,57]) (R:=[2,3,19]) (by decide) (by decide) (by decide) ?_ ?_ ?_ ?_
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+
+private theorem reject_4_3_114 : Rejects 4 3 114 [229] := by
+  refine split_row (b:=[68719476736,103079215104,103079215104,77309411328,38654705664,0,-28991029248,-43486543872,-43486543872,-32614907904,-16307453952,0,12230590464,18345885696,18345885696,13759414272,6879707136,0,-5159780352,0,3869835264,5804752896,5804752896,4353564672,2176782336,0,-1632586752,-2448880128,-2448880128,-1836660096,-918330048,0,688747536,1033121304,1033121304,774840978,387420489]) (U:=4) (V:=3) (n:=114) (ls:=[229]) (a:=[68719476736,-103079215104,103079215104,-77309411328,38654705664,0,-28991029248,43486543872,-43486543872,32614907904,-16307453952,0,12230590464,-18345885696,18345885696,-13759414272,6879707136,0,-5159780352,0,3869835264,-5804752896,5804752896,-4353564672,2176782336,0,-1632586752,2448880128,-2448880128,1836660096,-918330048,0,688747536,-1033121304,1033121304,-774840978,387420489])
+    (L:=[1,6,38,57]) (R:=[2,3,19]) (by decide) (by decide) (by decide) ?_ ?_ ?_ ?_
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+
+private theorem reject_2_1_124 : Rejects 2 1 124 [5581,8681,49477] := by
+  refine split_row (b:=[1073741824,-1073741824,536870912,0,-268435456,268435456,-134217728,0,67108864,-67108864,33554432,0,-16777216,16777216,-8388608,0,4194304,-4194304,2097152,0,-1048576,1048576,-524288,0,262144,-262144,131072,0,-65536,65536,-32768,32768,-16384,0,8192,-8192,4096,0,-2048,2048,-1024,0,512,-512,256,0,-128,128,-64,0,32,-32,16,0,-8,8,-4,0,2,-2,1]) (U:=2) (V:=1) (n:=124) (ls:=[5581,8681,49477]) (a:=[1073741824,1073741824,536870912,0,-268435456,-268435456,-134217728,0,67108864,67108864,33554432,0,-16777216,-16777216,-8388608,0,4194304,4194304,2097152,0,-1048576,-1048576,-524288,0,262144,262144,131072,0,-65536,-65536,-32768,-32768,-16384,0,8192,8192,4096,0,-2048,-2048,-1024,0,512,512,256,0,-128,-128,-64,0,32,32,16,0,-8,-8,-4,0,2,2,1])
+    (L:=[4,62]) (R:=[2]) (by decide) (by decide) (by decide) ?_ ?_ ?_ ?_
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+
+private theorem reject_3_1_126 : Rejects 3 1 126 [127,883,2521] := by
+  refine split_row (b:=[387420489,0,0,129140163,0,0,28697814,0,0,4782969,0,0,531441,0,0,0,0,0,-19683,0,0,0,0,0,729,0,0,243,0,0,54,0,0,9,0,0,1]) (U:=3) (V:=1) (n:=126) (ls:=[127,883,2521]) (a:=[387420489,0,0,-129140163,0,0,28697814,0,0,-4782969,0,0,531441,0,0,0,0,0,-19683,0,0,0,0,0,729,0,0,-243,0,0,54,0,0,-9,0,0,1])
+    (L:=[3,18,42,63]) (R:=[6,9,21]) (by decide) (by decide) (by decide) ?_ ?_ ?_ ?_
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+
+private theorem reject_4_3_126 : Rejects 4 3 126 [127] := by
+  refine split_row (b:=[68719476736,0,0,77309411328,0,0,57982058496,0,0,32614907904,0,0,12230590464,0,0,0,0,0,-5159780352,0,0,0,0,0,2176782336,0,0,2448880128,0,0,1836660096,0,0,1033121304,0,0,387420489]) (U:=4) (V:=3) (n:=126) (ls:=[127]) (a:=[68719476736,0,0,-77309411328,0,0,57982058496,0,0,-32614907904,0,0,12230590464,0,0,0,0,0,-5159780352,0,0,0,0,0,2176782336,0,0,-2448880128,0,0,1836660096,0,0,-1033121304,0,0,387420489])
+    (L:=[3,18,42,63]) (R:=[6,9,21]) (by decide) (by decide) (by decide) ?_ ?_ ?_ ?_
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+
+private theorem reject_3_1_138 : Rejects 3 1 138 [5107,9109] := by
+  refine split_row (b:=[31381059609,-31381059609,20920706406,-10460353203,3486784401,0,-1162261467,1162261467,-774840978,387420489,-129140163,0,43046721,-43046721,28697814,-14348907,4782969,0,-1594323,1594323,-1062882,531441,-177147,177147,-118098,59049,-19683,0,6561,-6561,4374,-2187,729,0,-243,243,-162,81,-27,0,9,-9,6,-3,1]) (U:=3) (V:=1) (n:=138) (ls:=[5107,9109]) (a:=[31381059609,31381059609,20920706406,10460353203,3486784401,0,-1162261467,-1162261467,-774840978,-387420489,-129140163,0,43046721,43046721,28697814,14348907,4782969,0,-1594323,-1594323,-1062882,-531441,-177147,-177147,-118098,-59049,-19683,0,6561,6561,4374,2187,729,0,-243,-243,-162,-81,-27,0,9,9,6,3,1])
+    (L:=[1,6,46,69]) (R:=[2,3,23]) (by decide) (by decide) (by decide) ?_ ?_ ?_ ?_
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+
+private theorem reject_4_3_138 : Rejects 4 3 138 [277,967,1381] := by
+  refine split_row (b:=[17592186044416,-26388279066624,26388279066624,-19791209299968,9895604649984,0,-7421703487488,11132555231232,-11132555231232,8349416423424,-4174708211712,0,3131031158784,-4696546738176,4696546738176,-3522410053632,1761205026816,0,-1320903770112,1981355655168,-1981355655168,1486016741376,-743008370688,1114512556032,-1114512556032,835884417024,-417942208512,0,313456656384,-470184984576,470184984576,-352638738432,176319369216,0,-132239526912,198359290368,-198359290368,148769467776,-74384733888,0,55788550416,-83682825624,83682825624,-62762119218,31381059609]) (U:=4) (V:=3) (n:=138) (ls:=[277,967,1381]) (a:=[17592186044416,26388279066624,26388279066624,19791209299968,9895604649984,0,-7421703487488,-11132555231232,-11132555231232,-8349416423424,-4174708211712,0,3131031158784,4696546738176,4696546738176,3522410053632,1761205026816,0,-1320903770112,-1981355655168,-1981355655168,-1486016741376,-743008370688,-1114512556032,-1114512556032,-835884417024,-417942208512,0,313456656384,470184984576,470184984576,352638738432,176319369216,0,-132239526912,-198359290368,-198359290368,-148769467776,-74384733888,0,55788550416,83682825624,83682825624,62762119218,31381059609])
+    (L:=[1,6,46,69]) (R:=[2,3,23]) (by decide) (by decide) (by decide) ?_ ?_ ?_ ?_
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+
+private theorem reject_2_1_148 : Rejects 2 1 148 [88357] := by
+  refine split_row (b:=[68719476736,68719476736,34359738368,0,-17179869184,-17179869184,-8589934592,0,4294967296,4294967296,2147483648,0,-1073741824,-1073741824,-536870912,0,268435456,268435456,134217728,0,-67108864,-67108864,-33554432,0,16777216,16777216,8388608,0,-4194304,-4194304,-2097152,0,1048576,1048576,524288,0,-262144,0,131072,131072,65536,0,-32768,-32768,-16384,0,8192,8192,4096,0,-2048,-2048,-1024,0,512,512,256,0,-128,-128,-64,0,32,32,16,0,-8,-8,-4,0,2,2,1]) (U:=2) (V:=1) (n:=148) (ls:=[88357]) (a:=[68719476736,-68719476736,34359738368,0,-17179869184,17179869184,-8589934592,0,4294967296,-4294967296,2147483648,0,-1073741824,1073741824,-536870912,0,268435456,-268435456,134217728,0,-67108864,67108864,-33554432,0,16777216,-16777216,8388608,0,-4194304,4194304,-2097152,0,1048576,-1048576,524288,0,-262144,0,131072,-131072,65536,0,-32768,32768,-16384,0,8192,-8192,4096,0,-2048,2048,-1024,0,512,-512,256,0,-128,128,-64,0,32,-32,16,0,-8,8,-4,0,2,-2,1])
+    (L:=[4,74]) (R:=[2]) (by decide) (by decide) (by decide) ?_ ?_ ?_ ?_
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+
+private theorem reject_3_1_150 : Rejects 3 1 150 [2551] := by
+  refine split_row (b:=[3486784401,0,0,0,0,387420489,0,0,0,0,28697814,0,0,0,0,1594323,0,0,0,0,59049,0,0,0,0,6561,0,0,0,0,486,0,0,0,0,27,0,0,0,0,1]) (U:=3) (V:=1) (n:=150) (ls:=[2551]) (a:=[3486784401,0,0,0,0,-387420489,0,0,0,0,28697814,0,0,0,0,-1594323,0,0,0,0,59049,0,0,0,0,-6561,0,0,0,0,486,0,0,0,0,-27,0,0,0,0,1])
+    (L:=[5,30,50,75]) (R:=[10,15,25]) (by decide) (by decide) (by decide) ?_ ?_ ?_ ?_
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+
+private theorem reject_4_3_150 : Rejects 4 3 150 [151] := by
+  refine split_row (b:=[1099511627776,0,0,0,0,927712935936,0,0,0,0,521838526464,0,0,0,0,220150628352,0,0,0,0,61917364224,0,0,0,0,52242776064,0,0,0,0,29386561536,0,0,0,0,12397455648,0,0,0,0,3486784401]) (U:=4) (V:=3) (n:=150) (ls:=[151]) (a:=[1099511627776,0,0,0,0,-927712935936,0,0,0,0,521838526464,0,0,0,0,-220150628352,0,0,0,0,61917364224,0,0,0,0,-52242776064,0,0,0,0,29386561536,0,0,0,0,-12397455648,0,0,0,0,3486784401])
+    (L:=[5,30,50,75]) (R:=[10,15,25]) (by decide) (by decide) (by decide) ?_ ?_ ?_ ?_
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+
+private theorem reject_2_1_156 : Rejects 2 1 156 [313,4069,1249,16237,3121,40573,21841,283933] := by
+  refine split_row (b:=[16777216,16777216,8388608,8388608,8388608,4194304,2097152,2097152,1048576,0,0,0,-262144,0,131072,0,0,65536,32768,0,16384,16384,0,0,4096,0,0,2048,1024,0,512,512,0,0,128,0,-64,0,0,0,16,16,8,8,8,4,2,2,1]) (U:=2) (V:=1) (n:=156) (ls:=[313,4069,1249,16237,3121,40573,21841,283933]) (a:=[16777216,-16777216,8388608,-8388608,8388608,-4194304,2097152,-2097152,1048576,0,0,0,-262144,0,131072,0,0,-65536,32768,0,16384,-16384,0,0,4096,0,0,-2048,1024,0,512,-512,0,0,128,0,-64,0,0,0,16,-16,8,-8,8,-4,2,-2,1])
+    (L:=[2,12,52,78]) (R:=[4,6,26]) (by decide) (by decide) (by decide) ?_ ?_ ?_ ?_
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+
+private theorem reject_3_2_156 : Rejects 3 2 156 [313,1873] := by
+  refine split_row (b:=[282429536481,564859072962,564859072962,376572715308,251048476872,251048476872,251048476872,167365651248,55788550416,0,0,0,-24794911296,0,49589822592,66119763456,44079842304,22039921152,22039921152,29386561536,24488801280,9795520512,0,0,2176782336,0,0,2902376448,4837294080,3869835264,1934917632,1289945088,1719926784,1719926784,859963392,0,-191102976,0,0,0,84934656,169869312,169869312,113246208,75497472,75497472,75497472,50331648,16777216]) (U:=3) (V:=2) (n:=156) (ls:=[313,1873]) (a:=[282429536481,-564859072962,564859072962,-376572715308,251048476872,-251048476872,251048476872,-167365651248,55788550416,0,0,0,-24794911296,0,49589822592,-66119763456,44079842304,-22039921152,22039921152,-29386561536,24488801280,-9795520512,0,0,2176782336,0,0,-2902376448,4837294080,-3869835264,1934917632,-1289945088,1719926784,-1719926784,859963392,0,-191102976,0,0,0,84934656,-169869312,169869312,-113246208,75497472,-75497472,75497472,-50331648,16777216])
+    (L:=[2,12,52,78]) (R:=[4,6,26]) (by decide) (by decide) (by decide) ?_ ?_ ?_ ?_
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+
+private theorem reject_3_1_162 : Rejects 3 1 162 [1297] := by
+  refine split_row (b:=[7625597484987,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4782969,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1]) (U:=3) (V:=1) (n:=162) (ls:=[1297]) (a:=[7625597484987,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,-4782969,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1])
+    (L:=[54,81]) (R:=[27]) (by decide) (by decide) (by decide) ?_ ?_ ?_ ?_
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+
+private theorem reject_2_1_172 : Rejects 2 1 172 [101653] := by
+  refine split_row (b:=[4398046511104,4398046511104,2199023255552,0,-1099511627776,-1099511627776,-549755813888,0,274877906944,274877906944,137438953472,0,-68719476736,-68719476736,-34359738368,0,17179869184,17179869184,8589934592,0,-4294967296,-4294967296,-2147483648,0,1073741824,1073741824,536870912,0,-268435456,-268435456,-134217728,0,67108864,67108864,33554432,0,-16777216,-16777216,-8388608,0,4194304,4194304,2097152,2097152,1048576,0,-524288,-524288,-262144,0,131072,131072,65536,0,-32768,-32768,-16384,0,8192,8192,4096,0,-2048,-2048,-1024,0,512,512,256,0,-128,-128,-64,0,32,32,16,0,-8,-8,-4,0,2,2,1]) (U:=2) (V:=1) (n:=172) (ls:=[101653]) (a:=[4398046511104,-4398046511104,2199023255552,0,-1099511627776,1099511627776,-549755813888,0,274877906944,-274877906944,137438953472,0,-68719476736,68719476736,-34359738368,0,17179869184,-17179869184,8589934592,0,-4294967296,4294967296,-2147483648,0,1073741824,-1073741824,536870912,0,-268435456,268435456,-134217728,0,67108864,-67108864,33554432,0,-16777216,16777216,-8388608,0,4194304,-4194304,2097152,-2097152,1048576,0,-524288,524288,-262144,0,131072,-131072,65536,0,-32768,32768,-16384,0,8192,-8192,4096,0,-2048,2048,-1024,0,512,-512,256,0,-128,128,-64,0,32,-32,16,0,-8,8,-4,0,2,-2,1])
+    (L:=[4,86]) (R:=[2]) (by decide) (by decide) (by decide) ?_ ?_ ?_ ?_
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+
+private theorem reject_2_1_180 : Rejects 2 1 180 [54001] := by
+  refine split_row (b:=[16777216,0,0,8388608,0,0,2097152,0,0,1048576,0,0,524288,0,0,262144,0,0,98304,0,0,32768,0,0,12288,0,0,4096,0,0,1536,0,0,512,0,0,128,0,0,32,0,0,8,0,0,4,0,0,1]) (U:=2) (V:=1) (n:=180) (ls:=[54001]) (a:=[16777216,0,0,-8388608,0,0,2097152,0,0,-1048576,0,0,524288,0,0,-262144,0,0,98304,0,0,-32768,0,0,12288,0,0,-4096,0,0,1536,0,0,-512,0,0,128,0,0,-32,0,0,8,0,0,-4,0,0,1])
+    (L:=[6,36,60,90]) (R:=[12,18,30]) (by decide) (by decide) (by decide) ?_ ?_ ?_ ?_
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+
+private theorem reject_4_3_186 : Rejects 4 3 186 [1303,5023] := by
+  refine split_row (b:=[1152921504606846976,1729382256910270464,1729382256910270464,1297036692682702848,648518346341351424,0,-486388759756013568,-729583139634020352,-729583139634020352,-547187354725515264,-273593677362757632,0,205195258022068224,307792887033102336,307792887033102336,230844665274826752,115422332637413376,0,-86566749478060032,-129850124217090048,-129850124217090048,-97387593162817536,-48693796581408768,0,36520347436056576,54780521154084864,54780521154084864,41085390865563648,20542695432781824,0,-15407021574586368,0,11555266180939776,17332899271409664,17332899271409664,12999674453557248,6499837226778624,0,-4874877920083968,-7312316880125952,-7312316880125952,-5484237660094464,-2742118830047232,0,2056589122535424,3084883683803136,3084883683803136,2313662762852352,1156831381426176,0,-867623536069632,-1301435304104448,-1301435304104448,-976076478078336,-488038239039168,0,366028679279376,549043018919064,549043018919064,411782264189298,205891132094649]) (U:=4) (V:=3) (n:=186) (ls:=[1303,5023]) (a:=[1152921504606846976,-1729382256910270464,1729382256910270464,-1297036692682702848,648518346341351424,0,-486388759756013568,729583139634020352,-729583139634020352,547187354725515264,-273593677362757632,0,205195258022068224,-307792887033102336,307792887033102336,-230844665274826752,115422332637413376,0,-86566749478060032,129850124217090048,-129850124217090048,97387593162817536,-48693796581408768,0,36520347436056576,-54780521154084864,54780521154084864,-41085390865563648,20542695432781824,0,-15407021574586368,0,11555266180939776,-17332899271409664,17332899271409664,-12999674453557248,6499837226778624,0,-4874877920083968,7312316880125952,-7312316880125952,5484237660094464,-2742118830047232,0,2056589122535424,-3084883683803136,3084883683803136,-2313662762852352,1156831381426176,0,-867623536069632,1301435304104448,-1301435304104448,976076478078336,-488038239039168,0,366028679279376,-549043018919064,549043018919064,-411782264189298,205891132094649])
+    (L:=[1,6,62,93]) (R:=[2,3,31]) (by decide) (by decide) (by decide) ?_ ?_ ?_ ?_
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+
+private theorem reject_3_1_198 : Rejects 3 1 198 [4357] := by
+  refine split_row (b:=[205891132094649,0,0,-68630377364883,0,0,15251194969974,0,0,-2541865828329,0,0,282429536481,0,0,0,0,0,-10460353203,0,0,3486784401,0,0,-774840978,0,0,129140163,0,0,-14348907,0,0,4782969,0,0,-1062882,0,0,177147,0,0,-19683,0,0,0,0,0,729,0,0,-243,0,0,54,0,0,-9,0,0,1]) (U:=3) (V:=1) (n:=198) (ls:=[4357]) (a:=[205891132094649,0,0,68630377364883,0,0,15251194969974,0,0,2541865828329,0,0,282429536481,0,0,0,0,0,-10460353203,0,0,-3486784401,0,0,-774840978,0,0,-129140163,0,0,-14348907,0,0,-4782969,0,0,-1062882,0,0,-177147,0,0,-19683,0,0,0,0,0,729,0,0,243,0,0,54,0,0,9,0,0,1])
+    (L:=[3,18,66,99]) (R:=[6,9,33]) (by decide) (by decide) (by decide) ?_ ?_ ?_ ?_
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+
+private theorem reject_2_1_204 : Rejects 2 1 204 [3061,13669] := by
+  refine split_row (b:=[4294967296,-4294967296,2147483648,-2147483648,2147483648,-1073741824,536870912,-536870912,268435456,0,0,0,-67108864,67108864,-33554432,33554432,-33554432,33554432,-25165824,16777216,-12582912,8388608,-4194304,2097152,-1048576,0,524288,-524288,524288,-524288,393216,-262144,196608,-131072,98304,-65536,32768,-16384,8192,0,-4096,4096,-4096,4096,-3072,2048,-1536,1024,-512,256,-128,128,-64,0,0,0,16,-16,8,-8,8,-4,2,-2,1]) (U:=2) (V:=1) (n:=204) (ls:=[3061,13669]) (a:=[4294967296,4294967296,2147483648,2147483648,2147483648,1073741824,536870912,536870912,268435456,0,0,0,-67108864,-67108864,-33554432,-33554432,-33554432,-33554432,-25165824,-16777216,-12582912,-8388608,-4194304,-2097152,-1048576,0,524288,524288,524288,524288,393216,262144,196608,131072,98304,65536,32768,16384,8192,0,-4096,-4096,-4096,-4096,-3072,-2048,-1536,-1024,-512,-256,-128,-128,-64,0,0,0,16,16,8,8,8,4,2,2,1])
+    (L:=[2,12,68,102]) (R:=[4,6,34]) (by decide) (by decide) (by decide) ?_ ?_ ?_ ?_
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+
+private theorem reject_3_1_210 : Rejects 3 1 210 [1051,24151] := by
+  refine split_row (b:=[282429536481,282429536481,94143178827,0,0,31381059609,31381059609,20920706406,10460353203,3486784401,2324522934,2324522934,1937102445,1162261467,645700815,387420489,215233605,129140163,86093442,57395628,33480783,19131876,11160261,6377292,3720087,2125764,1240029,708588,413343,236196,118098,59049,32805,19683,10935,6561,3645,1458,486,243,243,162,81,27,0,0,3,3,1]) (U:=3) (V:=1) (n:=210) (ls:=[1051,24151]) (a:=[282429536481,-282429536481,94143178827,0,0,-31381059609,31381059609,-20920706406,10460353203,-3486784401,2324522934,-2324522934,1937102445,-1162261467,645700815,-387420489,215233605,-129140163,86093442,-57395628,33480783,-19131876,11160261,-6377292,3720087,-2125764,1240029,-708588,413343,-236196,118098,-59049,32805,-19683,10935,-6561,3645,-1458,486,-243,243,-162,81,-27,0,0,3,-3,1])
+    (L:=[2,3,5,7,30,42,70,105]) (R:=[1,6,10,14,15,21,35]) (by decide) (by decide) (by decide) ?_ ?_ ?_ ?_
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+
+private theorem reject_2_1_228 : Rejects 2 1 228 [131101] := by
+  refine split_row (b:=[68719476736,68719476736,34359738368,34359738368,34359738368,17179869184,8589934592,8589934592,4294967296,0,0,0,-1073741824,-1073741824,-536870912,-536870912,-536870912,-268435456,-134217728,0,67108864,67108864,67108864,67108864,50331648,33554432,25165824,16777216,8388608,4194304,2097152,0,-1048576,-1048576,-1048576,-1048576,-786432,-524288,-262144,-131072,-65536,0,32768,32768,32768,32768,24576,16384,12288,8192,4096,2048,1024,0,-512,-512,-512,-256,-128,-128,-64,0,0,0,16,16,8,8,8,4,2,2,1]) (U:=2) (V:=1) (n:=228) (ls:=[131101]) (a:=[68719476736,-68719476736,34359738368,-34359738368,34359738368,-17179869184,8589934592,-8589934592,4294967296,0,0,0,-1073741824,1073741824,-536870912,536870912,-536870912,268435456,-134217728,0,67108864,-67108864,67108864,-67108864,50331648,-33554432,25165824,-16777216,8388608,-4194304,2097152,0,-1048576,1048576,-1048576,1048576,-786432,524288,-262144,131072,-65536,0,32768,-32768,32768,-32768,24576,-16384,12288,-8192,4096,-2048,1024,0,-512,512,-512,256,-128,128,-64,0,0,0,16,-16,8,-8,8,-4,2,-2,1])
+    (L:=[2,12,76,114]) (R:=[4,6,38]) (by decide) (by decide) (by decide) ?_ ?_ ?_ ?_
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+
+private theorem reject_3_2_228 : Rejects 3 2 228 [15277] := by
+  refine split_row (b:=[150094635296999121,-300189270593998242,300189270593998242,-200126180395998828,133417453597332552,-133417453597332552,133417453597332552,-88944969064888368,29648323021629456,0,0,0,-13177032454057536,26354064908115072,-26354064908115072,17569376605410048,-11712917736940032,11712917736940032,-11712917736940032,15617223649253376,-18220094257462272,15617223649253376,-10411482432835584,6940988288557056,-5784156907130880,4627325525704704,-2313662762852352,0,1028294561267712,-1028294561267712,1028294561267712,-1371059415023616,1599569317527552,-1371059415023616,914039610015744,-609359740010496,507799783342080,-406239826673664,406239826673664,-406239826673664,315964309635072,-180551034077184,90275517038592,-60183678025728,40122452017152,0,-40122452017152,53496602689536,-44580502241280,35664401793024,-35664401793024,35664401793024,-27738979172352,15850845241344,-7925422620672,5283615080448,-3522410053632,3522410053632,-3522410053632,2348273369088,-782757789696,0,0,0,347892350976,-695784701952,695784701952,-463856467968,309237645312,-309237645312,309237645312,-206158430208,68719476736]) (U:=3) (V:=2) (n:=228) (ls:=[15277]) (a:=[150094635296999121,300189270593998242,300189270593998242,200126180395998828,133417453597332552,133417453597332552,133417453597332552,88944969064888368,29648323021629456,0,0,0,-13177032454057536,-26354064908115072,-26354064908115072,-17569376605410048,-11712917736940032,-11712917736940032,-11712917736940032,-15617223649253376,-18220094257462272,-15617223649253376,-10411482432835584,-6940988288557056,-5784156907130880,-4627325525704704,-2313662762852352,0,1028294561267712,1028294561267712,1028294561267712,1371059415023616,1599569317527552,1371059415023616,914039610015744,609359740010496,507799783342080,406239826673664,406239826673664,406239826673664,315964309635072,180551034077184,90275517038592,60183678025728,40122452017152,0,-40122452017152,-53496602689536,-44580502241280,-35664401793024,-35664401793024,-35664401793024,-27738979172352,-15850845241344,-7925422620672,-5283615080448,-3522410053632,-3522410053632,-3522410053632,-2348273369088,-782757789696,0,0,0,347892350976,695784701952,695784701952,463856467968,309237645312,309237645312,309237645312,206158430208,68719476736])
+    (L:=[2,12,76,114]) (R:=[4,6,38]) (by decide) (by decide) (by decide) ?_ ?_ ?_ ?_
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+
+private theorem reject_3_1_258 : Rejects 3 1 258 [27091] := by
+  refine split_row (b:=[109418989131512359209,109418989131512359209,72945992754341572806,36472996377170786403,12157665459056928801,0,-4052555153018976267,-4052555153018976267,-2701703435345984178,-1350851717672992089,-450283905890997363,0,150094635296999121,150094635296999121,100063090197999414,50031545098999707,16677181699666569,0,-5559060566555523,-5559060566555523,-3706040377703682,-1853020188851841,-617673396283947,0,205891132094649,205891132094649,137260754729766,68630377364883,22876792454961,0,-7625597484987,-7625597484987,-5083731656658,-2541865828329,-847288609443,0,282429536481,282429536481,188286357654,94143178827,31381059609,0,-10460353203,0,3486784401,3486784401,2324522934,1162261467,387420489,0,-129140163,-129140163,-86093442,-43046721,-14348907,0,4782969,4782969,3188646,1594323,531441,0,-177147,-177147,-118098,-59049,-19683,0,6561,6561,4374,2187,729,0,-243,-243,-162,-81,-27,0,9,9,6,3,1]) (U:=3) (V:=1) (n:=258) (ls:=[27091]) (a:=[109418989131512359209,-109418989131512359209,72945992754341572806,-36472996377170786403,12157665459056928801,0,-4052555153018976267,4052555153018976267,-2701703435345984178,1350851717672992089,-450283905890997363,0,150094635296999121,-150094635296999121,100063090197999414,-50031545098999707,16677181699666569,0,-5559060566555523,5559060566555523,-3706040377703682,1853020188851841,-617673396283947,0,205891132094649,-205891132094649,137260754729766,-68630377364883,22876792454961,0,-7625597484987,7625597484987,-5083731656658,2541865828329,-847288609443,0,282429536481,-282429536481,188286357654,-94143178827,31381059609,0,-10460353203,0,3486784401,-3486784401,2324522934,-1162261467,387420489,0,-129140163,129140163,-86093442,43046721,-14348907,0,4782969,-4782969,3188646,-1594323,531441,0,-177147,177147,-118098,59049,-19683,0,6561,-6561,4374,-2187,729,0,-243,243,-162,81,-27,0,9,-9,6,-3,1])
+    (L:=[1,6,86,129]) (R:=[2,3,43]) (by decide) (by decide) (by decide) ?_ ?_ ?_ ?_
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+
+private theorem reject_3_1_270 : Rejects 3 1 270 [4591] := by
+  refine split_row (b:=[150094635296999121,0,0,0,0,0,0,0,0,1853020188851841,0,0,0,0,0,0,0,0,15251194969974,0,0,0,0,0,0,0,0,94143178827,0,0,0,0,0,0,0,0,387420489,0,0,0,0,0,0,0,0,4782969,0,0,0,0,0,0,0,0,39366,0,0,0,0,0,0,0,0,243,0,0,0,0,0,0,0,0,1]) (U:=3) (V:=1) (n:=270) (ls:=[4591]) (a:=[150094635296999121,0,0,0,0,0,0,0,0,-1853020188851841,0,0,0,0,0,0,0,0,15251194969974,0,0,0,0,0,0,0,0,-94143178827,0,0,0,0,0,0,0,0,387420489,0,0,0,0,0,0,0,0,-4782969,0,0,0,0,0,0,0,0,39366,0,0,0,0,0,0,0,0,-243,0,0,0,0,0,0,0,0,1])
+    (L:=[9,54,90,135]) (R:=[18,27,45]) (by decide) (by decide) (by decide) ?_ ?_ ?_ ?_
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+
+private theorem reject_3_1_294 : Rejects 3 1 294 [24703,109081] := by
+  refine split_row (b:=[109418989131512359209,0,0,0,0,0,0,4052555153018976267,0,0,0,0,0,0,100063090197999414,0,0,0,0,0,0,1853020188851841,0,0,0,0,0,0,22876792454961,0,0,0,0,0,0,0,0,0,0,0,0,0,-10460353203,0,0,0,0,0,0,0,0,0,0,0,0,0,4782969,0,0,0,0,0,0,177147,0,0,0,0,0,0,4374,0,0,0,0,0,0,81,0,0,0,0,0,0,1]) (U:=3) (V:=1) (n:=294) (ls:=[24703,109081]) (a:=[109418989131512359209,0,0,0,0,0,0,-4052555153018976267,0,0,0,0,0,0,100063090197999414,0,0,0,0,0,0,-1853020188851841,0,0,0,0,0,0,22876792454961,0,0,0,0,0,0,0,0,0,0,0,0,0,-10460353203,0,0,0,0,0,0,0,0,0,0,0,0,0,4782969,0,0,0,0,0,0,-177147,0,0,0,0,0,0,4374,0,0,0,0,0,0,-81,0,0,0,0,0,0,1])
+    (L:=[7,42,98,147]) (R:=[14,21,49]) (by decide) (by decide) (by decide) ?_ ?_ ?_ ?_
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+
+private theorem reject_2_1_300 : Rejects 2 1 300 [63901] := by
+  refine split_row (b:=[1099511627776,0,0,0,0,274877906944,0,0,0,0,34359738368,0,0,0,0,8589934592,0,0,0,0,2147483648,0,0,0,0,536870912,0,0,0,0,100663296,0,0,0,0,16777216,0,0,0,0,3145728,0,0,0,0,524288,0,0,0,0,98304,0,0,0,0,16384,0,0,0,0,2048,0,0,0,0,256,0,0,0,0,32,0,0,0,0,8,0,0,0,0,1]) (U:=2) (V:=1) (n:=300) (ls:=[63901]) (a:=[1099511627776,0,0,0,0,-274877906944,0,0,0,0,34359738368,0,0,0,0,-8589934592,0,0,0,0,2147483648,0,0,0,0,-536870912,0,0,0,0,100663296,0,0,0,0,-16777216,0,0,0,0,3145728,0,0,0,0,-524288,0,0,0,0,98304,0,0,0,0,-16384,0,0,0,0,2048,0,0,0,0,-256,0,0,0,0,32,0,0,0,0,-8,0,0,0,0,1])
+    (L:=[10,60,100,150]) (R:=[20,30,50]) (by decide) (by decide) (by decide) ?_ ?_ ?_ ?_
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+
+private theorem reject_3_1_342 : Rejects 3 1 342 [480871] := by
+  refine split_row (b:=[58149737003040059690390169,0,0,19383245667680019896796723,0,0,4307387926151115532621494,0,0,717897987691852588770249,0,0,79766443076872509863361,0,0,0,0,0,-2954312706550833698643,0,0,-984770902183611232881,0,0,-218837978263024718418,0,0,-36472996377170786403,0,0,-4052555153018976267,0,0,0,0,0,150094635296999121,0,0,50031545098999707,0,0,11118121133111046,0,0,1853020188851841,0,0,205891132094649,0,0,0,0,0,-7625597484987,0,0,0,0,0,282429536481,0,0,94143178827,0,0,20920706406,0,0,3486784401,0,0,387420489,0,0,0,0,0,-14348907,0,0,-4782969,0,0,-1062882,0,0,-177147,0,0,-19683,0,0,0,0,0,729,0,0,243,0,0,54,0,0,9,0,0,1]) (U:=3) (V:=1) (n:=342) (ls:=[480871]) (a:=[58149737003040059690390169,0,0,-19383245667680019896796723,0,0,4307387926151115532621494,0,0,-717897987691852588770249,0,0,79766443076872509863361,0,0,0,0,0,-2954312706550833698643,0,0,984770902183611232881,0,0,-218837978263024718418,0,0,36472996377170786403,0,0,-4052555153018976267,0,0,0,0,0,150094635296999121,0,0,-50031545098999707,0,0,11118121133111046,0,0,-1853020188851841,0,0,205891132094649,0,0,0,0,0,-7625597484987,0,0,0,0,0,282429536481,0,0,-94143178827,0,0,20920706406,0,0,-3486784401,0,0,387420489,0,0,0,0,0,-14348907,0,0,4782969,0,0,-1062882,0,0,177147,0,0,-19683,0,0,0,0,0,729,0,0,-243,0,0,54,0,0,-9,0,0,1])
+    (L:=[3,18,114,171]) (R:=[6,9,57]) (by decide) (by decide) (by decide) ?_ ?_ ?_ ?_
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+
+private theorem reject_4_3_342 : Rejects 4 3 342 [344413] := by
+  refine split_row (b:=[324518553658426726783156020576256,0,0,365083372865730067631050523148288,0,0,273812529649297550723287892361216,0,0,154019547927729872281849439453184,0,0,57757330472898702105693539794944,0,0,0,0,0,-24366373793254139950839462100992,0,0,-27412170517410907444694394863616,0,0,-20559127888058180583520796147712,0,0,-11564509437032726578230447833088,0,0,-4336691038887272466836417937408,0,0,0,0,0,1829541532030568071946613817344,0,0,2058234223534389080939940544512,0,0,1543675667650791810704955408384,0,0,868317563053570393521537417216,0,0,325619086145088897570576531456,0,0,0,0,0,-137370551967459378662586974208,0,0,0,0,0,57953201611271925373278879744,0,0,65197351812680916044938739712,0,0,48898013859510687033704054784,0,0,27505132795974761456458530816,0,0,10314424798490535546171949056,0,0,0,0,0,-4351397961863194683541291008,0,0,-4895322707096094018983952384,0,0,-3671492030322070514237964288,0,0,-2065214267056164664258854912,0,0,-774455350146061749097070592,0,0,0,0,0,326723350842869800400326656,0,0,367563769698228525450367488,0,0,275672827273671394087775616,0,0,155065965341440159174373784,0,0,58149737003040059690390169]) (U:=4) (V:=3) (n:=342) (ls:=[344413]) (a:=[324518553658426726783156020576256,0,0,-365083372865730067631050523148288,0,0,273812529649297550723287892361216,0,0,-154019547927729872281849439453184,0,0,57757330472898702105693539794944,0,0,0,0,0,-24366373793254139950839462100992,0,0,27412170517410907444694394863616,0,0,-20559127888058180583520796147712,0,0,11564509437032726578230447833088,0,0,-4336691038887272466836417937408,0,0,0,0,0,1829541532030568071946613817344,0,0,-2058234223534389080939940544512,0,0,1543675667650791810704955408384,0,0,-868317563053570393521537417216,0,0,325619086145088897570576531456,0,0,0,0,0,-137370551967459378662586974208,0,0,0,0,0,57953201611271925373278879744,0,0,-65197351812680916044938739712,0,0,48898013859510687033704054784,0,0,-27505132795974761456458530816,0,0,10314424798490535546171949056,0,0,0,0,0,-4351397961863194683541291008,0,0,4895322707096094018983952384,0,0,-3671492030322070514237964288,0,0,2065214267056164664258854912,0,0,-774455350146061749097070592,0,0,0,0,0,326723350842869800400326656,0,0,-367563769698228525450367488,0,0,275672827273671394087775616,0,0,-155065965341440159174373784,0,0,58149737003040059690390169])
+    (L:=[3,18,114,171]) (R:=[6,9,57]) (by decide) (by decide) (by decide) ?_ ?_ ?_ ?_
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+
+def rejected : List Param :=
+  [(3, 1, 5, 11),(3, 1, 8, 41),(2, 1, 11, 89),(3, 1, 16, 193),(3, 1, 16, 386),(2, 1, 18, 19),(3, 1, 18, 703),(3, 1, 20, 1181),(2, 1, 21, 337),(3, 1, 22, 661),(2, 1, 25, 1801),(2, 1, 28, 3277),(2, 1, 36, 4033),(3, 2, 36, 37),(3, 2, 36, 73),(3, 1, 42, 43),(3, 1, 42, 15883),(4, 3, 42, 43),(4, 3, 42, 673),(2, 1, 45, 23311),(2, 1, 48, 673),(2, 1, 50, 4051),(2, 1, 52, 53),(2, 1, 52, 157),(4, 3, 54, 109),(4, 3, 54, 3727),(2, 1, 66, 20857),(4, 3, 66, 67),(4, 3, 66, 1321),(4, 3, 66, 2179),(2, 1, 68, 137),(2, 1, 68, 953),(2, 1, 72, 38737),(2, 1, 76, 229),(2, 1, 76, 457),(3, 1, 78, 79),(3, 1, 78, 157),(3, 1, 78, 2887),(4, 3, 78, 79),(4, 3, 78, 1027),(4, 3, 78, 547),(4, 3, 78, 7111),(4, 3, 78, 937),(4, 3, 78, 12181),(4, 3, 90, 541),(2, 1, 92, 277),(2, 1, 92, 1013),(2, 1, 92, 1657),(2, 1, 92, 30269),(2, 1, 100, 505),(2, 1, 100, 8101),(2, 1, 100, 40505),(3, 1, 102, 613),(4, 3, 102, 103),(4, 3, 102, 307),(3, 2, 108, 109),(3, 2, 108, 13177),(3, 1, 114, 3079),(4, 3, 114, 229),(2, 1, 124, 5581),(2, 1, 124, 8681),(2, 1, 124, 49477),(3, 1, 126, 127),(3, 1, 126, 883),(3, 1, 126, 2521),(4, 3, 126, 127),(3, 1, 138, 5107),(3, 1, 138, 9109),(4, 3, 138, 277),(4, 3, 138, 967),(4, 3, 138, 1381),(2, 1, 148, 88357),(3, 1, 150, 2551),(4, 3, 150, 151),(2, 1, 156, 313),(2, 1, 156, 4069),(2, 1, 156, 1249),(2, 1, 156, 16237),(2, 1, 156, 3121),(2, 1, 156, 40573),(2, 1, 156, 21841),(2, 1, 156, 283933),(3, 2, 156, 313),(3, 2, 156, 1873),(3, 1, 162, 1297),(2, 1, 172, 101653),(2, 1, 180, 54001),(4, 3, 186, 1303),(4, 3, 186, 5023),(3, 1, 198, 4357),(2, 1, 204, 3061),(2, 1, 204, 13669),(3, 1, 210, 1051),(3, 1, 210, 24151),(2, 1, 228, 131101),(3, 2, 228, 15277),(3, 1, 258, 27091),(3, 1, 270, 4591),(3, 1, 294, 24703),(3, 1, 294, 109081),(2, 1, 300, 63901),(3, 1, 342, 480871),(4, 3, 342, 344413)]
+
+theorem rejects_sound : ∀ q ∈ rejected, Excluded q := by
+  unfold rejected
+  refine exclude_cons (exclude_one reject_3_1_5 (k:=11) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_3_1_8 (k:=41) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_2_1_11 (k:=89) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_3_1_16 (k:=193) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_3_1_16 (k:=386) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_2_1_18 (k:=19) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_3_1_18 (k:=703) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_3_1_20 (k:=1181) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_2_1_21 (k:=337) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_3_1_22 (k:=661) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_2_1_25 (k:=1801) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_2_1_28 (k:=3277) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_2_1_36 (k:=4033) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_3_2_36 (k:=37) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_3_2_36 (k:=73) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_3_1_42 (k:=43) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_3_1_42 (k:=15883) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_4_3_42 (k:=43) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_4_3_42 (k:=673) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_2_1_45 (k:=23311) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_2_1_48 (k:=673) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_2_1_50 (k:=4051) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_2_1_52 (k:=53) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_2_1_52 (k:=157) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_4_3_54 (k:=109) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_4_3_54 (k:=3727) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_2_1_66 (k:=20857) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_4_3_66 (k:=67) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_4_3_66 (k:=1321) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_4_3_66 (k:=2179) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_2_1_68 (k:=137) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_2_1_68 (k:=953) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_2_1_72 (k:=38737) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_2_1_76 (k:=229) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_2_1_76 (k:=457) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_3_1_78 (k:=79) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_3_1_78 (k:=157) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_3_1_78 (k:=2887) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_4_3_78 (k:=79) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_4_3_78 (k:=1027) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_4_3_78 (k:=547) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_4_3_78 (k:=7111) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_4_3_78 (k:=937) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_4_3_78 (k:=12181) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_4_3_90 (k:=541) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_2_1_92 (k:=277) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_2_1_92 (k:=1013) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_2_1_92 (k:=1657) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_2_1_92 (k:=30269) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_2_1_100 (k:=505) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_2_1_100 (k:=8101) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_2_1_100 (k:=40505) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_3_1_102 (k:=613) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_4_3_102 (k:=103) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_4_3_102 (k:=307) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_3_2_108 (k:=109) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_3_2_108 (k:=13177) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_3_1_114 (k:=3079) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_4_3_114 (k:=229) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_2_1_124 (k:=5581) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_2_1_124 (k:=8681) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_2_1_124 (k:=49477) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_3_1_126 (k:=127) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_3_1_126 (k:=883) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_3_1_126 (k:=2521) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_4_3_126 (k:=127) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_3_1_138 (k:=5107) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_3_1_138 (k:=9109) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_4_3_138 (k:=277) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_4_3_138 (k:=967) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_4_3_138 (k:=1381) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_2_1_148 (k:=88357) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_3_1_150 (k:=2551) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_4_3_150 (k:=151) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_2_1_156 (k:=313) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_2_1_156 (k:=4069) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_2_1_156 (k:=1249) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_2_1_156 (k:=16237) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_2_1_156 (k:=3121) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_2_1_156 (k:=40573) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_2_1_156 (k:=21841) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_2_1_156 (k:=283933) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_3_2_156 (k:=313) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_3_2_156 (k:=1873) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_3_1_162 (k:=1297) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_2_1_172 (k:=101653) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_2_1_180 (k:=54001) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_4_3_186 (k:=1303) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_4_3_186 (k:=5023) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_3_1_198 (k:=4357) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_2_1_204 (k:=3061) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_2_1_204 (k:=13669) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_3_1_210 (k:=1051) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_3_1_210 (k:=24151) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_2_1_228 (k:=131101) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_3_2_228 (k:=15277) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_3_1_258 (k:=27091) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_3_1_270 (k:=4591) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_3_1_294 (k:=24703) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_3_1_294 (k:=109081) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_2_1_300 (k:=63901) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_3_1_342 (k:=480871) (by decide)) ?_
+  refine exclude_cons (exclude_one reject_4_3_342 (k:=344413) (by decide)) ?_
+  simp
+
+def labels : List Param :=
+  [(2, 1, 7, 127),(2, 1, 8, 17),(2, 1, 9, 73),(2, 1, 11, 2047),(2, 1, 14, 43),(2, 1, 16, 257),(2, 1, 18, 57),(2, 1, 21, 2359),(2, 1, 22, 683),(2, 1, 24, 241),(2, 1, 26, 2731),(2, 1, 28, 29),(2, 1, 28, 113),(2, 1, 36, 37),(2, 1, 36, 109),(2, 1, 42, 5419),(2, 1, 44, 397),(2, 1, 44, 2113),(2, 1, 52, 1613),(2, 1, 52, 8321),(2, 1, 68, 26317),(2, 1, 84, 1429),(2, 1, 84, 14449),(3, 1, 5, 121),(3, 1, 8, 82),(3, 1, 9, 757),(3, 1, 10, 61),(3, 1, 14, 547),(3, 1, 18, 19),(3, 1, 18, 37),(3, 1, 20, 5905),(3, 1, 30, 31),(3, 1, 30, 271),(3, 1, 42, 301),(3, 1, 42, 2269),(3, 2, 5, 211),(3, 2, 8, 97),(3, 2, 9, 1009),(3, 2, 10, 55),(3, 2, 14, 463),(3, 2, 18, 577),(3, 2, 36, 181),(3, 2, 36, 2701),(3, 2, 60, 2341),(4, 3, 4, 25),(4, 3, 8, 337),(4, 3, 10, 181),(4, 3, 12, 193),(4, 3, 14, 2653),(4, 3, 18, 19),(4, 3, 18, 163),(4, 3, 30, 31),(4, 3, 30, 2131),(4, 3, 42, 631)]
+
+def entries : List Param := labels ++ rejected
+
+theorem labels_count : labels.length = 54 ∧ labels.Nodup := by decide +kernel
+
+theorem keep_label {U V n : ℕ} {β : ℂ}
+    (hz : IsPrimitiveRoot (β^2/((U:ℂ)/V)) n) (F : OrbitFactor β)
+    (h : (U,V,n,F.T) ∈ entries) : (U,V,n,F.T) ∈ labels := by
+  rcases List.mem_append.mp h with hk|hr
+  · exact hk
+  exact (rejects_sound _ hr hz F (List.mem_singleton.mpr rfl)).elim
+
+#print axioms labels_count
+#print axioms rejects_sound
+#print axioms keep_label
+end BBP.Prime13.Small
+
+-- SieveScan.lean
+/-!
+# Soundness of the finite scan of maximal orders
+
+For n > 2 we have P = 1 + n k. The integer k has an explicit
+radix-dependent bound. Multiplying by a divisor of n recovers T.
+-/ 
+namespace BBP.Prime13.Small
+open BBP.Plane ActiveFibre GenLocal Arith
+set_option maxHeartbeats 5500000
+set_option maxRecDepth 65536
+variable {U V n T d k : ℕ} {β : ℂ}
+
+def limit (u v : ℕ) := 2*FourierTail.C u v * period u
+
+def factors (n : ℕ) : List ℕ :=
+  ((List.range n).map (·+1)).filter (fun i => decide (i ∣ n))
+
+theorem member (hn : 0 < n) (hd : d ∣ n) : d ∈ factors n := by
+  have hp := Nat.pos_of_dvd_of_pos hd hn
+  have hle := Nat.le_of_dvd hn hd
+  exact List.mem_filter.mpr ⟨List.mem_map.mpr ⟨d-1,List.mem_range.mpr (by omega),by omega⟩,
+    decide_eq_true hd⟩
+
+private theorem quotient_dvd (hu : V < U) (hQ : OrderQuotients U V n T)
+    (hp : 0 < d) (hd : d ∣ n) (hlt : d < n) :
+    T*(U^d-V^d) ∣ U^n-V^n := by
+  obtain ⟨r,hr⟩ := hd
+  have h2 : 1 < r := by
+    by_contra! he
+    have := Nat.mul_le_mul_left d he
+    omega
+  have h := mul_dvd_mul (hQ d r hp h2 hr)
+    (dvd_refl ((U:ℤ)^d-(V:ℤ)^d))
+  rw [geom_sum₂_mul,← pow_mul,← pow_mul,← hr] at h
+  rw [← Int.natCast_dvd_natCast,Nat.cast_mul,
+    Nat.cast_sub (Nat.pow_le_pow_left hu.le d),Nat.cast_sub (Nat.pow_le_pow_left hu.le n)]
+  push_cast
+  exact h
+
+private theorem prime_index (hu : V < U) (hc : U.Coprime V) (hn : 2 ≤ n)
+    (hQ : OrderQuotients U V n T) (q : ℕ) (hq : q.Prime) (hd : q ∣ primPart n T) :
+    n ∣ q-1 := by
+  have hdT := hd.trans (part_dvd n T)
+  have hs := (show (q:ℤ) ∣ T by exact_mod_cast hdT).trans (order_dvd hn hQ)
+  obtain ⟨hU,hV,ho,_⟩ := prim_data hq hn hc hs (no_small hu hc hn hQ hq hd)
+  have : Fact q.Prime := ⟨hq⟩
+  apply ho
+  rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
+  push_cast
+  rw [ZMod.pow_card_sub_one_eq_one (mt (ZMod.natCast_eq_zero_iff U q).mp hU),
+    ZMod.pow_card_sub_one_eq_one (mt (ZMod.natCast_eq_zero_iff V q).mp hV),sub_self]
+
+def large (u v n t : ℕ) : Prop :=
+  2^n.totient ≤ t^6 ∧ (allowSplit u v n ∨ (u*v)^n.totient ≤ t^2)
+
+instance (u v n t : ℕ) : Decidable (large u v n t) := by
+  unfold large
+  infer_instance
+
+def runNorm (u v n t : ℕ) : Bool :=
+  if large u v n t ∧
+    (factors n).all (fun j => decide (j = n ∨ t*(u^j-v^j) ∣ u^n-v^n)) = true
+  then decide ((u,v,n,t) ∈ entries) else true
+
+def runPart (u v n p : ℕ) : Bool :=
+  if p ∣ u^n-v^n then (factors n).all (fun j => runNorm u v n (j*p))
+  else true
+
+def runOrder (u v n : ℕ) : Bool :=
+  if ¬ n ∣ period u ∧ large u v n (limit u v*n*n)
+  then (List.range (limit u v)).all (fun k =>
+    if k = 0 then true else runPart u v n (1+n*k))
+  else true
+
+def allFour (n : ℕ) : Bool :=
+  runOrder 2 1 n && runOrder 3 1 n && runOrder 3 2 n && runOrder 4 3 n
+
+private theorem read_norm (hu : V < U) (hn : 3 ≤ n)
+    (hQ : OrderQuotients U V n T)
+    (hw : large U V n T) (h : runNorm U V n T = true) :
+    (U,V,n,T) ∈ entries := by
+  have ha : (factors n).all (fun j => decide (j = n ∨ T*(U^j-V^j) ∣ U^n-V^n)) = true := by
+    apply List.all_eq_true.mpr
+    intro j hj
+    have hd : j ∣ n := of_decide_eq_true (List.mem_filter.mp hj).2
+    have hp := Nat.pos_of_dvd_of_pos hd (by omega : 0 < n)
+    have hl := Nat.le_of_dvd (by omega : 0 < n) hd
+    apply decide_eq_true
+    by_cases e : j = n
+    · exact Or.inl e
+    exact Or.inr (quotient_dvd hu hQ hp hd (by omega))
+  rw [runNorm,ite_eq_left (And.intro hw ha)] at h
+  exact of_decide_eq_true h
+
+private theorem read_part (hu : V < U) (hn : 3 ≤ n)
+    (hQ : OrderQuotients U V n T)
+    (hw : large U V n T) (h : runPart U V n (primPart n T) = true) :
+    (U,V,n,T) ∈ entries := by
+  have hd := quotient_dvd hu hQ (by decide : 0 < 1) (one_dvd n) (by omega)
+  have hp := (part_dvd n T).trans ((dvd_mul_right T (U^1-V^1)).trans hd)
+  rw [runPart,ite_eq_left hp] at h
+  have hs := List.all_eq_true.mp h _ (member (by omega : 0 < n) (Nat.gcd_dvd_right T n))
+  have he : Nat.gcd T n * primPart n T = T := by
+    rw [primPart,excess,ite_eq_right (by omega : n ≠ 2)]
+    exact Nat.mul_div_cancel' (Nat.gcd_dvd_left T n)
+  rw [he] at hs
+  exact read_norm hu hn hQ hw hs
+
+theorem read_order (hl : Listed U V) (hv : 0 < V) (hu : V < U) (hc : U.Coprime V)
+    (hn : 3 ≤ n) (hnf : ¬ n ∣ period U)
+    (hz : IsPrimitiveRoot (β^2/((U:ℂ)/V)) n) (F : OrbitFactor β)
+    (hcst : primPart n F.T < limit U V*n)
+    (htab : allFour n = true) : (U,V,n,F.T) ∈ labels := by
+  have hn0 : 0 < n := by omega
+  have hn2 : 2 ≤ n := by omega
+  obtain ⟨he,hb⟩ := orbit_param hv hu hn0 hz
+  have hQ := F.orderQuotients (hv.trans hu) he hz
+  obtain ⟨hp,hw⟩ := nonfree hl hv hu hc hn hnf hz F
+  have hg : large U V n F.T := by
+    refine ⟨hw,?_⟩
+    rcases F.norm_alternatives hb he hz hn2 hc (hv.trans hu) hv with h|⟨_,H,hH,hH'⟩
+    · exact Or.inr h
+    exact Or.inl (split_test hl hn0 H hH hH')
+  have hupp : F.T ≤ limit U V*n*n := by
+    have hd : Nat.gcd F.T n * primPart n F.T = F.T := by
+      rw [primPart,excess,ite_eq_right (by omega : n ≠ 2)]
+      exact Nat.mul_div_cancel' (Nat.gcd_dvd_left F.T n)
+    have h := Nat.mul_le_mul (Nat.le_of_dvd hn0 (Nat.gcd_dvd_right F.T n)) hcst.le
+    rwa [hd,Nat.mul_comm n] at h
+  have hgy : large U V n (limit U V*n*n) :=
+    ⟨hg.1.trans (Nat.pow_le_pow_left hupp 6), hg.2.imp_right
+      (fun h => h.trans (Nat.pow_le_pow_left hupp 2))⟩
+  obtain ⟨k,hk⟩ := product_index (by omega : 0 < primPart n F.T) (prime_index hu hc hn2 hQ)
+  have hk0 : k ≠ 0 := by
+    intro h
+    rw [h,Nat.mul_zero] at hk
+    omega
+  have hkl : k < limit U V := by
+    by_contra! h
+    have hh := Nat.mul_le_mul_left n h
+    rw [Nat.mul_comm n] at hh
+    omega
+  have ht : runOrder U V n = true := by
+    simp only [allFour,Bool.and_eq_true] at htab
+    rcases hl with ⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩ <;> tauto
+  rw [runOrder,ite_eq_left (And.intro hnf hgy)] at ht
+  have hrun := List.all_eq_true.mp ht k (List.mem_range.mpr hkl)
+  rw [ite_eq_right hk0,show 1+n*k = primPart n F.T by omega] at hrun
+  exact keep_label hz F (read_part hu hn hQ hg hrun)
+
+#print axioms read_order
+end BBP.Prime13.Small
+
+-- SieveTable.lean
+/-!
+# Exhaustion of the nonfree order labels
+
+The 1111 consecutive tests concern angular orders. The subsequent
+choice of subsets and compatible radical orders is a separate step.
+-/
+noncomputable section
+namespace BBP.Prime13.Small
+open BBP.Plane ActiveFibre GenLocal Arith
+set_option maxHeartbeats 88000000
+set_option maxRecDepth 65536
+
+def admissible (n : ℕ) : Bool := if n.totient < 177 then allFour n else true
+
+def chunk3 : List ℕ := (List.range 26).map (·+3)
+theorem ok3 : chunk3.all admissible = true := by decide +kernel
+
+def chunk29 : List ℕ := (List.range 26).map (·+29)
+theorem ok29 : chunk29.all admissible = true := by decide +kernel
+
+def chunk55 : List ℕ := (List.range 26).map (·+55)
+theorem ok55 : chunk55.all admissible = true := by decide +kernel
+
+def chunk81 : List ℕ := (List.range 26).map (·+81)
+theorem ok81 : chunk81.all admissible = true := by decide +kernel
+
+def chunk107 : List ℕ := (List.range 26).map (·+107)
+theorem ok107 : chunk107.all admissible = true := by decide +kernel
+
+def chunk133 : List ℕ := (List.range 26).map (·+133)
+theorem ok133 : chunk133.all admissible = true := by decide +kernel
+
+def chunk159 : List ℕ := (List.range 26).map (·+159)
+theorem ok159 : chunk159.all admissible = true := by decide +kernel
+
+def chunk185 : List ℕ := (List.range 26).map (·+185)
+theorem ok185 : chunk185.all admissible = true := by decide +kernel
+
+def chunk211 : List ℕ := (List.range 26).map (·+211)
+theorem ok211 : chunk211.all admissible = true := by decide +kernel
+
+def chunk237 : List ℕ := (List.range 26).map (·+237)
+theorem ok237 : chunk237.all admissible = true := by decide +kernel
+
+def chunk263 : List ℕ := (List.range 26).map (·+263)
+theorem ok263 : chunk263.all admissible = true := by decide +kernel
+
+def chunk289 : List ℕ := (List.range 26).map (·+289)
+theorem ok289 : chunk289.all admissible = true := by decide +kernel
+
+def chunk315 : List ℕ := (List.range 26).map (·+315)
+theorem ok315 : chunk315.all admissible = true := by decide +kernel
+
+def chunk341 : List ℕ := (List.range 26).map (·+341)
+theorem ok341 : chunk341.all admissible = true := by decide +kernel
+
+def chunk367 : List ℕ := (List.range 26).map (·+367)
+theorem ok367 : chunk367.all admissible = true := by decide +kernel
+
+def chunk393 : List ℕ := (List.range 26).map (·+393)
+theorem ok393 : chunk393.all admissible = true := by decide +kernel
+
+def chunk419 : List ℕ := (List.range 26).map (·+419)
+theorem ok419 : chunk419.all admissible = true := by decide +kernel
+
+def chunk445 : List ℕ := (List.range 26).map (·+445)
+theorem ok445 : chunk445.all admissible = true := by decide +kernel
+
+def chunk471 : List ℕ := (List.range 26).map (·+471)
+theorem ok471 : chunk471.all admissible = true := by decide +kernel
+
+def chunk497 : List ℕ := (List.range 26).map (·+497)
+theorem ok497 : chunk497.all admissible = true := by decide +kernel
+
+def chunk523 : List ℕ := (List.range 26).map (·+523)
+theorem ok523 : chunk523.all admissible = true := by decide +kernel
+
+def chunk549 : List ℕ := (List.range 26).map (·+549)
+theorem ok549 : chunk549.all admissible = true := by decide +kernel
+
+def chunk575 : List ℕ := (List.range 26).map (·+575)
+theorem ok575 : chunk575.all admissible = true := by decide +kernel
+
+def chunk601 : List ℕ := (List.range 26).map (·+601)
+theorem ok601 : chunk601.all admissible = true := by decide +kernel
+
+def chunk627 : List ℕ := (List.range 26).map (·+627)
+theorem ok627 : chunk627.all admissible = true := by decide +kernel
+
+def chunk653 : List ℕ := (List.range 26).map (·+653)
+theorem ok653 : chunk653.all admissible = true := by decide +kernel
+
+def chunk679 : List ℕ := (List.range 26).map (·+679)
+theorem ok679 : chunk679.all admissible = true := by decide +kernel
+
+def chunk705 : List ℕ := (List.range 26).map (·+705)
+theorem ok705 : chunk705.all admissible = true := by decide +kernel
+
+def chunk731 : List ℕ := (List.range 26).map (·+731)
+theorem ok731 : chunk731.all admissible = true := by decide +kernel
+
+def chunk757 : List ℕ := (List.range 26).map (·+757)
+theorem ok757 : chunk757.all admissible = true := by decide +kernel
+
+def chunk783 : List ℕ := (List.range 26).map (·+783)
+theorem ok783 : chunk783.all admissible = true := by decide +kernel
+
+def chunk809 : List ℕ := (List.range 26).map (·+809)
+theorem ok809 : chunk809.all admissible = true := by decide +kernel
+
+def chunk835 : List ℕ := (List.range 26).map (·+835)
+theorem ok835 : chunk835.all admissible = true := by decide +kernel
+
+def chunk861 : List ℕ := (List.range 26).map (·+861)
+theorem ok861 : chunk861.all admissible = true := by decide +kernel
+
+def chunk887 : List ℕ := (List.range 26).map (·+887)
+theorem ok887 : chunk887.all admissible = true := by decide +kernel
+
+def chunk913 : List ℕ := (List.range 26).map (·+913)
+theorem ok913 : chunk913.all admissible = true := by decide +kernel
+
+def chunk939 : List ℕ := (List.range 26).map (·+939)
+theorem ok939 : chunk939.all admissible = true := by decide +kernel
+
+def chunk965 : List ℕ := (List.range 26).map (·+965)
+theorem ok965 : chunk965.all admissible = true := by decide +kernel
+
+def chunk991 : List ℕ := (List.range 26).map (·+991)
+theorem ok991 : chunk991.all admissible = true := by decide +kernel
+
+def chunk1017 : List ℕ := (List.range 26).map (·+1017)
+theorem ok1017 : chunk1017.all admissible = true := by decide +kernel
+
+def chunk1043 : List ℕ := (List.range 26).map (·+1043)
+theorem ok1043 : chunk1043.all admissible = true := by decide +kernel
+
+def chunk1069 : List ℕ := (List.range 26).map (·+1069)
+theorem ok1069 : chunk1069.all admissible = true := by decide +kernel
+
+def chunk1095 : List ℕ := (List.range 19).map (·+1095)
+theorem ok1095 : chunk1095.all admissible = true := by decide +kernel
+
+def orders : List ℕ := chunk3 ++ chunk29 ++ chunk55 ++ chunk81 ++ chunk107 ++ chunk133 ++ chunk159 ++ chunk185 ++ chunk211 ++ chunk237 ++ chunk263 ++ chunk289 ++ chunk315 ++ chunk341 ++ chunk367 ++ chunk393 ++ chunk419 ++ chunk445 ++ chunk471 ++ chunk497 ++ chunk523 ++ chunk549 ++ chunk575 ++ chunk601 ++ chunk627 ++ chunk653 ++ chunk679 ++ chunk705 ++ chunk731 ++ chunk757 ++ chunk783 ++ chunk809 ++ chunk835 ++ chunk861 ++ chunk887 ++ chunk913 ++ chunk939 ++ chunk965 ++ chunk991 ++ chunk1017 ++ chunk1043 ++ chunk1069 ++ chunk1095
+
+theorem complete : orders.all admissible = true := by
+  simp only [orders,List.all_append,ok3,ok29,ok55,ok81,ok107,ok133,ok159,ok185,ok211,ok237,ok263,ok289,ok315,ok341,ok367,ok393,ok419,ok445,ok471,ok497,ok523,ok549,ok575,ok601,ok627,ok653,ok679,ok705,ok731,ok757,ok783,ok809,ok835,ok861,ok887,ok913,ok939,ok965,ok991,ok1017,ok1043,ok1069,ok1095,Bool.and_self]
+
+theorem consecutive : orders = (List.range 1111).map (·+3) := by decide +kernel
+
+#print axioms complete
+#print axioms consecutive
+
+variable {U V n : ℕ}
+
+theorem scanned (hn : 3 ≤ n) (hmax : n ≤ 1113) (hφ : n.totient < 177) :
+    allFour n = true := by
+  have h : n ∈ orders := by
+    rw [consecutive]
+    exact List.mem_map.mpr ⟨n-3,List.mem_range.mpr (by omega),by omega⟩
+  have hm := List.all_eq_true.mp complete _ h
+  rwa [admissible,ite_eq_left hφ] at hm
+
+theorem height_strong (s : Slice U V) {E : ℕ} (hc : s.Covers E) :
+    ∃ g : ℕ, 0 < g ∧ g ∣ 2*E ∧ g.Coprime s.h ∧ s.h < FourierTail.C U V*g := by
+  obtain ⟨L,hL,_,hcL,hm⟩ := least_period s.hv s.hu
+    (Nat.mul_pos (by decide : 0 < 2) s.hm) s.square s.A s.h
+  have dvd (k : ℕ) (hk : s.Covers k) : L ∣ k := by
+    apply hm
+    rintro i ⟨_,x,hx,hz⟩
+    exact hz.dvd_of_pow_eq_one _ (hk x hx)
+  obtain ⟨g,hg,hd,hcop,hlt⟩ := s.fourier hL (dvd _ s.covers_base) hcL
+  exact ⟨g,hg,hd.trans (Nat.mul_dvd_mul_left _ (dvd E hc)),hcop,hlt⟩
+
+theorem sieve (hl : Listed U V) (s : Slice U V) :
+    ∃ (S : Finset ℕ) (T : ℕ → ℕ), (∀ i, i ∈ S ↔ Retained s i) ∧
+      (∀ i ∈ S, (U,V,i,T i) ∈ labels) ∧
+      (∏ i ∈ S, primPart i (T i)) ∣ s.h ∧
+      0 < common U S ∧ s.Covers (common U S) ∧
+      ∃ g : ℕ, 0 < g ∧ g ∣ 2*common U S ∧ g.Coprime s.h ∧ s.h < FourierTail.C U V*g := by
+  obtain ⟨S,hS,hc⟩ := maximal_set hl s
+  obtain ⟨f,hf⟩ := peak_choices s.hv s.hu S (fun i hi => ((hS i).mp hi).1)
+  obtain ⟨hpos,hprod,ht⟩ := test hl s S (fun i hi => (hS i).mp hi) hc f hf
+  refine ⟨S,fun i => (f i).2.T,hS,?_,hprod,hpos,hc,height_strong s hc⟩
+  intro i hi
+  obtain ⟨hp,hd⟩ := (hS i).mp hi
+  obtain ⟨_,hcost,_,hφ,hmax⟩ := ht i hi
+  exact read_order hl s.hv s.hu s.hc hp.1 hd (hf i hi).2 (f i).2
+    hcost (scanned hp.1 hmax hφ)
+
+theorem last84 (hl : Listed U V) (s : Slice U V) : s.Last 84 := by
+  obtain ⟨a,k,ha,hk,hz,hlast⟩ := s.max_exists
+  have hk' : k ≤ 84 := by
+    by_cases hd : k ∣ period U
+    · have hp := period_data hl
+      exact (Nat.le_of_dvd hp.1 hd).trans (hp.2.2.1.trans (by decide))
+    have hk3 : 3 ≤ k := by
+      by_contra! hc
+      exact hd (by rw [show k = 2 by omega];exact (period_data hl).2.1)
+    obtain ⟨S,T,hS,hT,_⟩ := sieve hl s
+    have hmem : k ∈ S := by
+      refine (hS k).mpr ⟨⟨hk3,⟨by omega,a,ha,hz⟩,?_⟩,hd⟩
+      rintro m ⟨hm,ε,hx,hz'⟩ hkm
+      exact s.max_div hlast ε m hx hm hz' hkm
+    have hb : labels.all (fun p => decide (p.2.2.1 ≤ 84)) = true := by decide +kernel
+    exact of_decide_eq_true (List.all_eq_true.mp hb _ (hT k hmem))
+  intro x m hx hm hz'
+  exact (hlast x m hx hm hz').trans hk'
+
+#print axioms scanned
+#print axioms height_strong
+#print axioms sieve
+#print axioms last84
+end BBP.Prime13.Small
+end
+
+-- SievePairs.lean
+/-!
+# Product pruning and compatible radical orders
+
+Write d for the product of the primitive parts and e for the enlarged
+period. Inserting n replaces d by dP and e by lcm(e,n). Since P > n,
+we can discard a partial selection as soon as d ≥ 2Ce. This test also
+keeps the empty selection.
+-/
+noncomputable section
+namespace BBP.Prime13.Small
+open BBP.Plane ActiveFibre GenLocal
+set_option maxHeartbeats 6500000
+set_option maxRecDepth 65536
+variable {U V h E g d : ℕ}
+
+def localLabels (u v : ℕ) : List (ℕ × ℕ) :=
+  (labels.filter (fun a => decide (a.1 = u ∧ a.2.1 = v))).map (fun a => a.2.2)
+
+def choices (u v : ℕ) : List (ℕ × ℕ) → List (ℕ × ℕ)
+  | [] => [(period u,1)]
+  | (n,t) :: l =>
+    let xs := choices u v l
+    xs ++ (xs.map (fun a => (Nat.lcm n a.1,primPart n t * a.2))).filter
+      (fun a => decide (a.2 < 2*FourierTail.C u v*a.1))
+
+theorem common_pos (hp : 0 < period U) (S : Finset ℕ) (hn : ∀ i ∈ S, 0 < i) :
+    0 < common U S := by
+  have hd : common U S ∣ period U * (∏ i ∈ S, i) := by
+    apply Finset.lcm_dvd
+    intro i hi
+    rcases Finset.mem_insert.mp hi with rfl|hi
+    · exact dvd_mul_right _ _
+    exact dvd_mul_of_dvd_right (Finset.dvd_prod_of_mem (fun j => j) hi) _
+  exact Nat.pos_of_dvd_of_pos hd (Nat.mul_pos hp (Finset.prod_pos hn))
+
+theorem common_insert {S : Finset ℕ} {n e : ℕ}
+    (hd : common U (S.erase n) ∣ e) : common U S ∣ Nat.lcm n e := by
+  apply Finset.lcm_dvd
+  intro m hm
+  by_cases heq : m = n
+  · subst m
+    exact Nat.dvd_lcm_left _ _
+  have hmi : m ∈ insert (period U) (S.erase n) := by
+    rcases Finset.mem_insert.mp hm with h2|hS
+    · exact Finset.mem_insert.mpr (Or.inl h2)
+    exact Finset.mem_insert.mpr (Or.inr (Finset.mem_erase.mpr ⟨heq,hS⟩))
+  exact (Finset.dvd_lcm (f:=id) hmi).trans (hd.trans (Nat.dvd_lcm_right _ _))
+
+theorem choices_cover (hl : Listed U V) (l : List (ℕ × ℕ)) (S : Finset ℕ) (T : ℕ → ℕ)
+    (hn : ∀ n ∈ S, 0 < n ∧ n ≤ primPart n (T n)) (ha : ∀ n ∈ S, (n,T n) ∈ l)
+    (hc : (∏ n ∈ S, primPart n (T n)) < 2*FourierTail.C U V*common U S) :
+    ∃ e : ℕ, 0 < e ∧ common U S ∣ e ∧
+      (e,∏ n ∈ S, primPart n (T n)) ∈ choices U V l := by
+  induction l generalizing S with
+  | nil =>
+    have he : S = ∅ := by
+      ext n
+      simp only [Finset.notMem_empty,iff_false]
+      intro h
+      exact List.not_mem_nil (ha n h)
+    subst S
+    exact ⟨_,(period_data hl).1,by simp [common],by simp [choices]⟩
+  | cons a l ih =>
+    obtain ⟨n,t⟩ := a
+    rw [choices]
+    by_cases he : n ∈ S ∧ T n = t
+    · have ha' (m) (hm : m ∈ S.erase n) : (m,T m) ∈ l := by
+        obtain ⟨hne,hm⟩ := Finset.mem_erase.mp hm
+        exact (List.mem_cons.mp (ha m hm)).resolve_left (fun e => hne (congrArg Prod.fst e))
+      have hn' := hn n he.1
+      have hp := common_pos (period_data hl).1 (S.erase n)
+        (fun i hi => (hn i (Finset.mem_of_mem_erase hi)).1)
+      have hle : common U S ≤ n * common U (S.erase n) := by
+        apply Nat.le_of_dvd (Nat.mul_pos hn'.1 hp)
+        exact (common_insert (S:=S) (n:=n) (U:=U) (dvd_refl _)).trans
+          (Nat.lcm_dvd (dvd_mul_right _ _) (dvd_mul_left _ _))
+      have hcost : (∏ j ∈ S.erase n, primPart j (T j)) <
+          2 * FourierTail.C U V * common U (S.erase n) := by
+        apply Nat.lt_of_mul_lt_mul_left (show n * (∏ j ∈ S.erase n, primPart j (T j)) <
+          n * (2 * FourierTail.C U V * common U (S.erase n)) from ?_)
+        have h := hc.trans_le (Nat.mul_le_mul_left _ hle)
+        rw [← Finset.mul_prod_erase S (fun m => primPart m (T m)) he.1] at h
+        refine (Nat.mul_le_mul_right _ hn'.2).trans_lt ?_
+        convert h using 1
+        ring
+      obtain ⟨e,hpos,hd,hmem⟩ := ih (S.erase n)
+        (fun i hi => hn i (Finset.mem_of_mem_erase hi)) ha' hcost
+      have hne := Nat.lcm_pos hn'.1 hpos
+      have hnd := common_insert (S:=S) (n:=n) hd
+      have hcl := hc.trans_le (Nat.mul_le_mul_left _ (Nat.le_of_dvd hne hnd))
+      refine ⟨Nat.lcm n e,hne,hnd,?_⟩
+      apply List.mem_append.mpr
+      right
+      apply List.mem_filter.mpr
+      refine ⟨?_,decide_eq_true hcl⟩
+      rw [← Finset.mul_prod_erase S (fun m => primPart m (T m)) he.1,he.2]
+      exact List.mem_map.mpr ⟨_,hmem,rfl⟩
+    have ha' (m) (hm : m ∈ S) : (m,T m) ∈ l := by
+      apply (List.mem_cons.mp (ha m hm)).resolve_left
+      intro eq
+      obtain ⟨rfl,ht⟩ := Prod.mk.inj eq
+      exact he ⟨hm,ht⟩
+    obtain ⟨e,hpos,hd,hmem⟩ := ih S hn ha' hc
+    exact ⟨e,hpos,hd,List.mem_append.mpr (Or.inl hmem)⟩
+
+def reduced (h e : ℕ) := (2*e) / Nat.gcd (2*e) (h^16)
+
+theorem coprime_dvd (hd : g ∣ 2*E) (hc : g.Coprime h) :
+    g ∣ reduced h E := by
+  have he := (hc.pow_right 16).of_dvd_right (Nat.gcd_dvd_right (2*E) (h^16))
+  apply he.dvd_of_dvd_mul_left
+  rw [reduced,Nat.mul_div_cancel' (Nat.gcd_dvd_left _ _)]
+  exact hd
+
+theorem pairs (hl : Listed U V) (s : Slice U V) :
+    ∃ e d : ℕ, (e,d) ∈ choices U V (localLabels U V) ∧
+      0 < e ∧ s.Covers e ∧ d ∣ s.h ∧ s.h < 2*FourierTail.C U V*e ∧
+      s.h < FourierTail.C U V*reduced s.h e := by
+  obtain ⟨S,T,hS,hT,hprod,hp,hcov,g,hg,hd,hcop,hlt⟩ := sieve hl s
+  have hn (i) (hi : i ∈ S) : 0 < i ∧ i ≤ primPart i (T i) := by
+    have hb : labels.all (fun p => decide (p.2.2.1 ≤ primPart p.2.2.1 p.2.2.2)) = true :=
+      by decide +kernel
+    exact ⟨lt_of_lt_of_le (by decide : 0 < 3) ((hS i).mp hi).1.1,
+      of_decide_eq_true (List.all_eq_true.mp hb _ (hT i hi))⟩
+  have ha (i) (hi : i ∈ S) : (i,T i) ∈ localLabels U V :=
+    List.mem_map.mpr ⟨(U,V,i,T i),List.mem_filter.mpr ⟨hT i hi,decide_eq_true ⟨rfl,rfl⟩⟩,rfl⟩
+  obtain ⟨e,hpos,he,hm⟩ := choices_cover hl (localLabels U V) S T hn ha
+    ((Nat.le_of_dvd s.hh hprod).trans_lt (height s hp hcov))
+  have hdiv := coprime_dvd (hd.trans (Nat.mul_dvd_mul_left _ he)) hcop
+  have hred : 0 < reduced s.h e := by
+    have hn := Nat.mul_div_cancel' (Nat.gcd_dvd_left (2*e) (s.h^16))
+    by_contra! hzero
+    have hzero' : (2*e) / Nat.gcd (2*e) (s.h^16) = 0 := Nat.eq_zero_of_le_zero hzero
+    rw [hzero',mul_zero] at hn
+    omega
+  refine ⟨e,_,hm,hpos,?_,hprod,(height s hp hcov).trans_le
+    (Nat.mul_le_mul_left _ (Nat.le_of_dvd hpos he)),
+      hlt.trans_le (Nat.mul_le_mul_left _ (Nat.le_of_dvd hred hdiv))⟩
+  intro x hx
+  obtain ⟨k,hk⟩ := he
+  rw [hk,pow_mul,hcov x hx,one_pow]
+
+#print axioms choices_cover
+#print axioms coprime_dvd
+#print axioms pairs
+end BBP.Prime13.Small
+end
+
+-- SieveHeights.lean
+/-! # First grid sieve for the four radices
+
+At each height this table uses one common multiple of all selected
+periods. Every possible selection is tested below by the kernel.
+-/
+noncomputable section
+namespace BBP.Prime13.Small
+open BBP.Plane ActiveFibre GenLocal
+set_option maxHeartbeats 98000000
+set_option maxRecDepth 65536
+
+def data21 : List (ℕ × ℕ) :=
+  [(1, 60),(2, 60),(3, 60),(4, 60),(5, 60),(6, 60),(7, 60),(8, 60),(9, 60),(10, 60),(11, 60),(12, 60),(13, 60),(14, 60),(15, 60),(16, 60),(17, 120),(18, 60),(19, 180),(21, 60),(22, 60),(23, 60),(24, 60),(25, 60),(26, 60),(27, 60),(28, 60),(29, 420),(31, 60),(32, 60),(33, 60),(34, 120),(35, 60),(37, 180),(38, 180),(39, 60),(41, 60),(43, 420),(44, 60),(46, 60),(47, 60),(49, 60),(51, 120),(52, 60),(53, 60),(55, 60),(56, 60),(57, 180),(58, 420),(59, 60),(61, 60),(62, 60),(63, 60),(64, 60),(65, 60),(67, 60),(68, 120),(69, 60),(71, 60),(73, 180),(74, 180),(76, 180),(77, 60),(79, 60),(81, 60),(83, 60),(85, 120),(86, 420),(87, 420),(89, 60),(91, 60),(93, 60),(95, 180),(97, 60),(99, 60),(101, 60),(103, 60),(107, 60),(109, 180),(111, 180),(113, 420),(115, 60),(116, 420),(117, 60),(119, 120),(121, 60),(123, 60),(127, 420),(129, 420),(131, 60),(133, 180),(137, 60),(139, 60),(141, 60),(143, 60),(145, 420),(146, 180),(147, 60),(148, 180),(149, 60),(151, 60),(152, 180),(153, 120),(157, 60),(159, 60),(161, 60),(163, 60),(167, 60),(169, 60),(171, 180),(172, 420),(173, 60),(174, 420),(177, 60),(179, 60),(181, 60),(183, 60),(185, 180),(187, 120),(189, 60),(191, 60),(193, 60),(197, 60),(199, 60),(203, 420),(209, 180),(211, 60),(215, 420),(217, 60),(218, 180),(221, 120),(223, 60),(226, 420),(227, 60),(229, 60),(232, 420),(233, 60),(239, 60),(241, 120),(247, 180),(251, 60),(253, 60),(254, 420),(257, 240),(259, 180),(261, 420),(263, 60),(269, 60),(271, 60),(277, 60),(281, 60),(283, 60),(287, 60),(289, 120),(293, 60),(299, 60),(301, 420),(307, 60),(311, 60),(313, 60),(317, 60),(319, 420),(323, 360),(329, 60),(331, 60),(337, 420),(339, 420),(341, 60),(343, 60),(344, 420),(347, 60),(349, 60),(353, 60),(357, 120),(359, 60),(361, 180),(367, 60),(371, 60),(373, 60),(377, 420),(379, 60),(381, 420),(383, 60),(387, 420),(389, 60),(391, 120),(397, 660),(401, 60),(403, 60),(407, 180),(409, 60),(413, 60),(419, 60),(421, 60),(427, 60),(431, 60),(433, 60),(437, 180),(439, 60),(443, 60),(449, 60),(451, 60),(452, 420),(457, 60),(461, 60),(463, 60),(464, 420),(467, 60),(469, 60),(473, 420),(479, 60),(481, 180),(487, 60),(491, 60),(493, 840),(497, 60),(499, 60),(503, 60),(508, 420),(509, 60),(511, 180),(517, 60),(521, 60),(523, 60),(527, 120),(529, 60),(533, 60),(539, 60),(541, 60),(547, 60),(551, 1260),(553, 60),(557, 60),(559, 420),(563, 60),(565, 420),(569, 60),(571, 60),(577, 60),(581, 60),(583, 60),(587, 60),(589, 180),(593, 60),(599, 60),(629, 360),(635, 420),(667, 420),(683, 660),(697, 120),(703, 180),(725, 420),(731, 840),(763, 180),(771, 240),(779, 180),(783, 420),(794, 660),(799, 120),(803, 180),(817, 1260),(833, 120),(841, 420),(851, 180),(893, 180),(899, 420),(901, 120),(931, 180),(949, 180),(957, 420),(989, 420),(1003, 120),(1007, 180),(1011, 420),(1017, 420),(1037, 120),(1073, 1260),(1102, 1260),(1121, 180),(1131, 420),(1139, 120),(1143, 420),(1147, 180),(1159, 180),(1161, 420),(1189, 420),(1191, 660),(1199, 180),(1241, 360),(1243, 420),(1247, 420),(1273, 180),(1333, 420),(1349, 180),(1363, 420),(1369, 180),(1387, 180),(1397, 420),(1417, 180),(1429, 420),(1463, 180),(1469, 420),(1479, 840),(1501, 180),(1517, 180),(1537, 420),(1577, 180),(1591, 1260),(1613, 780),(1651, 420),(1679, 180),(1691, 180),(1711, 420),(1729, 180),(1739, 180),(1763, 420),(1769, 420),(1799, 240),(1849, 420),(1853, 360),(1921, 840),(1943, 420),(2021, 420),(2047, 660),(2049, 660),(2059, 420),(2113, 660),(2117, 1260),(2147, 1260),(2159, 840),(2193, 840),(2261, 360),(2279, 420),(2291, 420),(2407, 420),(2413, 1260),(2537, 420),(2581, 420),(2599, 420),(2623, 420),(2731, 780),(2779, 660),(2813, 420),(2881, 420),(2921, 420),(2929, 420),(2987, 420),(3053, 420),(3103, 420),(3139, 1260),(3161, 1260),(3277, 420),(3397, 420),(3503, 420),(3509, 420),(3553, 360),(3569, 420),(3683, 420),(3707, 420),(3799, 420),(3827, 420),(3937, 420),(3973, 420),(4031, 420),(4147, 420),(4171, 420),(4181, 1260),(4687, 1260),(4699, 1260),(4781, 660),(4883, 720),(5161, 660),(5423, 840),(5729, 840),(6061, 1260),(6403, 1260),(6409, 840),(6749, 1320),(6989, 840),(7163, 1260),(7453, 1680),(7543, 1980),(8041, 840),(8249, 1260),(8381, 840),(8987, 1260),(9271, 1260),(9367, 2520),(10469, 1260),(10621, 1260),(11051, 1680),(11513, 4620),(11611, 1320),(11803, 1260),(12317, 1260),(12469, 1260),(12977, 1980),(13889, 2520),(14689, 1980),(17071, 4620),(18241, 2520),(19807, 4620),(29369, 4620),(44861, 4620),(46777, 5460)]
+
+def data31 : List (ℕ × ℕ) :=
+  [(1, 12),(2, 12),(3, 12),(4, 12),(5, 12),(7, 12),(8, 12),(9, 12),(10, 12),(11, 12),(13, 12),(14, 12),(15, 12),(17, 12),(19, 36),(21, 12),(23, 12),(25, 12),(27, 12),(29, 12),(31, 60),(33, 12),(35, 12),(37, 36),(38, 36),(39, 12),(41, 24),(43, 84),(47, 12),(49, 12),(53, 12),(55, 12),(59, 12),(61, 60),(62, 60),(65, 12),(67, 12),(71, 12),(73, 12),(77, 12),(79, 12),(83, 12),(85, 12),(86, 84),(89, 12),(91, 12),(93, 60),(95, 36),(97, 12),(101, 12),(103, 12),(107, 12),(109, 12),(113, 12),(115, 12),(119, 12),(121, 60),(129, 84),(133, 36),(183, 60),(185, 36),(205, 24),(209, 36),(215, 84),(217, 60),(247, 36),(259, 36),(271, 60),(323, 36),(341, 60),(403, 60),(427, 60),(473, 84),(527, 60),(547, 84),(559, 84),(589, 180),(731, 84),(817, 252),(1147, 180),(1159, 180),(1333, 420),(1591, 252),(2623, 420)]
+
+def data32 : List (ℕ × ℕ) :=
+  [(1, 12),(2, 12),(3, 12),(4, 12),(5, 12),(7, 12),(8, 12),(9, 12),(10, 12),(11, 60),(13, 12),(14, 12),(15, 12),(16, 12),(17, 12),(19, 12),(21, 12),(22, 60),(23, 12),(25, 12),(27, 12),(29, 12),(31, 12),(33, 60),(35, 12),(37, 12),(39, 12),(41, 12),(43, 12),(44, 60),(45, 12),(47, 12),(49, 12),(53, 12),(55, 60),(59, 12),(61, 12),(65, 12),(67, 12),(71, 12),(73, 12),(77, 60),(79, 12),(83, 12),(85, 12),(88, 60),(89, 12),(91, 12),(95, 12),(97, 24),(99, 60),(101, 12),(103, 12),(107, 12),(109, 12),(113, 12),(115, 12),(119, 12),(121, 60),(125, 12),(127, 12),(131, 12),(133, 12),(137, 12),(139, 12),(143, 60),(181, 36),(187, 60),(209, 60),(211, 60),(231, 60),(253, 60),(319, 60),(341, 60),(407, 60),(451, 60),(463, 84),(473, 60),(517, 60),(539, 60),(583, 60),(649, 60),(671, 60),(1067, 120),(1991, 180)]
+
+def data43 : List (ℕ × ℕ) :=
+  [(1, 6),(2, 6),(3, 6),(4, 6),(5, 6),(7, 6),(8, 6),(9, 6),(10, 6),(11, 6),(13, 6),(14, 6),(15, 6),(16, 6),(17, 6),(19, 18),(21, 6),(23, 6),(25, 12),(29, 6),(31, 30),(35, 6),(37, 6),(38, 18),(41, 6),(43, 6),(47, 6),(49, 6),(53, 6),(55, 6),(59, 6),(61, 6),(62, 30),(65, 6),(67, 6),(71, 6),(93, 30),(95, 18),(125, 12),(133, 18),(163, 18),(181, 30),(209, 18),(217, 30),(341, 30),(379, 42),(589, 90)]
+
+def grids (u v : ℕ) :=
+  if u = 2 then data21 else if u = 3 then (if v = 1 then data31 else data32) else data43
+
+def witness (u v h e : ℕ) : Bool :=
+  (grids u v).any (fun p => decide (p.1 = h ∧ e ∣ p.2))
+
+def accept (u v h e : ℕ) : Bool :=
+  if h < FourierTail.C u v*reduced h e then witness u v h e else true
+
+def checkPair (u v e d : ℕ) : Bool :=
+  (List.range (2*FourierTail.C u v*e/d)).all (fun i => accept u v (d*(i+1)) e)
+
+def checkSets (u v : ℕ) : Bool :=
+  (choices u v (localLabels u v)).all (fun a => checkPair u v a.1 a.2)
+
+theorem checked21 : checkSets 2 1 = true := by decide +kernel
+theorem checked31 : checkSets 3 1 = true := by decide +kernel
+theorem checked32 : checkSets 3 2 = true := by decide +kernel
+theorem checked43 : checkSets 4 3 = true := by decide +kernel
+
+theorem counts :
+    data21.length = 405 ∧ data31.length = 84 ∧ data32.length = 85 ∧ data43.length = 47 :=
+  by decide +kernel
+
+variable {U V h E d : ℕ}
+
+theorem pair_sound (hh : 0 < h) (hd : d ∣ h) (hlt : h < 2*FourierTail.C U V*E)
+    (hg : h < FourierTail.C U V*reduced h E)
+    (hc : checkPair U V E d = true) : witness U V h E = true := by
+  have hdp := Nat.pos_of_dvd_of_pos hd hh
+  obtain ⟨i,hi⟩ := hd
+  cases i with
+  | zero => simp at hi;omega
+  | succ i =>
+    have hdiv : i < 2*FourierTail.C U V*E/d := by
+      apply (Nat.le_div_iff_mul_le hdp).mpr
+      rw [Nat.mul_comm,← hi]
+      exact hlt.le
+    have hgood := List.all_eq_true.mp hc i (List.mem_range.mpr hdiv)
+    change accept U V (d*(i+1)) E = true at hgood
+    rwa [← hi,accept,ite_eq_left hg] at hgood
+
+theorem covered (hl : Listed U V) (s : Slice U V) :
+    ∃ e : ℕ, (s.h,e) ∈ grids U V ∧ s.Covers e := by
+  obtain ⟨e,k,he,_,hcov,hd,hcost,hred⟩ := pairs hl s
+  have hs : checkSets U V = true := by
+    rcases hl with ⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩
+    · exact checked21
+    · exact checked31
+    · exact checked32
+    · exact checked43
+  have hp := pair_sound s.hh hd hcost hred (List.all_eq_true.mp hs _ he)
+  rw [witness,List.any_eq_true] at hp
+  obtain ⟨⟨h,E'⟩,hmem,hgood⟩ := hp
+  obtain ⟨hh,hd'⟩ := of_decide_eq_true hgood
+  change h = s.h at hh
+  change e ∣ E' at hd'
+  subst h
+  refine ⟨E',hmem,?_⟩
+  intro x hx
+  obtain ⟨i,hi⟩ := hd'
+  rw [hi,pow_mul,hcov x hx,one_pow]
+
+def maxHeight (u v : ℕ) : ℕ :=
+  if u = 2 then 46777 else if u = 3 then (if v = 1 then 2623 else 1991) else 589
+
+def maxPeriod (u v : ℕ) : ℕ :=
+  if u = 2 then 5460 else if u = 3 then (if v = 1 then 420 else 180) else 90
+
+def allPeriods (u _v : ℕ) : ℕ :=
+  if u = 2 then 720720 else if u = 3 then 2520 else 1260
+
+theorem grid_properties (hl : Listed U V) (hm : (h,E) ∈ grids U V) :
+    0 < h ∧ h ≤ maxHeight U V ∧ 0 < E ∧ E ≤ maxPeriod U V ∧ E ∣ allPeriods U V := by
+  have hc : (grids U V).all (fun p => decide (0 < p.1 ∧ p.1 ≤ maxHeight U V ∧
+      0 < p.2 ∧ p.2 ≤ maxPeriod U V ∧ p.2 ∣ allPeriods U V)) = true := by
+    rcases hl with ⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩ <;> decide +kernel
+  exact of_decide_eq_true (List.all_eq_true.mp hc _ hm)
+
+theorem family_bound (hl : Listed U V) (s : Slice U V) :
+    s.Covers (allPeriods U V) ∧ s.h ≤ maxHeight U V := by
+  obtain ⟨e,hm,hcov⟩ := covered hl s
+  obtain ⟨_,hh,_,_,hd⟩ := grid_properties hl hm
+  refine ⟨?_,hh⟩
+  intro x hx
+  obtain ⟨i,hi⟩ := hd
+  rw [hi,pow_mul,hcov x hx,one_pow]
+
+theorem uniform (hl : Listed U V) (s : Slice U V) :
+    s.Covers 720720 ∧ s.h ≤ 46777 := by
+  obtain ⟨hc,hh⟩ := family_bound hl s
+  have hd : allPeriods U V ∣ 720720 ∧ maxHeight U V ≤ 46777 := by
+    rcases hl with ⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩ <;> decide
+  refine ⟨?_,hh.trans hd.2⟩
+  intro x hx
+  obtain ⟨i,hi⟩ := hd.1
+  rw [hi,pow_mul,hc x hx,one_pow]
+
+#print axioms checked21
+#print axioms checked31
+#print axioms checked32
+#print axioms checked43
+#print axioms counts
+#print axioms pair_sound
+#print axioms covered
+#print axioms grid_properties
+#print axioms family_bound
+#print axioms uniform
+end BBP.Prime13.Small
+end
+
+-- SieveDimension.lean
+/-!
+# Dimension estimates after the first grid sieve
+
+Each permitted height has its own period. The full columns give a
+preliminary upper bound, before restriction to the surviving orbits,
+local linear equations and the kernel of evaluation.
+-/
+noncomputable section
+namespace BBP.Upper
+open BBP.Prime13 BBP.Dimension
+set_option maxHeartbeats 6500000
+set_option maxRecDepth 65536
+
+def gridSize (p : ℕ × ℕ) := 2*p.2*p.1
+
+def familyGrids (c : ℚ) : List (ℕ × ℕ) → Submodule ℚ ℝ
+  | [] => ⊥
+  | p::l => grid (c^p.2) (gridSize p) ⊔ familyGrids c l
+
+theorem familyGrids_estimate (c : ℚ) (l : List (ℕ × ℕ)) :
+    Estimate (familyGrids c l) (l.map gridSize).sum := by
+  induction l with
+  | nil => rw [familyGrids];exact ⟨inferInstance,by simp⟩
+  | cons p l ih =>
+    rw [familyGrids,List.map_cons,List.sum_cons]
+    exact (grid_estimate _ _).join ih
+
+theorem familyGrids_contains (c : ℚ) (p : ℕ × ℕ) (l : List (ℕ × ℕ)) (hp : p ∈ l) :
+    grid (c^p.2) (gridSize p) ≤ familyGrids c l := by
+  induction l with
+  | nil => exact (List.not_mem_nil hp).elim
+  | cons q l ih =>
+    rw [familyGrids]
+    rcases List.mem_cons.mp hp with h|h
+    · subst q
+      exact le_sup_left
+    exact (ih h).trans le_sup_right
+
+theorem grid_bound {U V : ℕ} (hl : Small.Listed U V) :
+    Estimate (family ((U:ℚ)/V)) ((Small.grids U V).map gridSize).sum := by
+  have hd : 0 < V ∧ V < U ∧ U.Coprime V ∧ PrimitiveRadix ((U:ℚ)/V) := by
+    rcases hl with ⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩ <;>
+      exact ⟨by decide,by decide,by decide,small_primitive (by norm_num) (by norm_num)⟩
+  refine Estimate.mono (familyGrids_estimate ((U:ℚ)/V) _) ?_
+  apply by_slices hd.1 hd.2.1 hd.2.2.1 hd.2.2.2
+  intro s
+  obtain ⟨e,hm,hcov⟩ := Small.covered hl s
+  have he := (Small.grid_properties hl hm).2.2.1
+  obtain ⟨A,_,ha⟩ := s.repack he hcov
+  exact (familyGrids_contains ((U:ℚ)/V) (s.h,e) _ hm)
+    (fixed_grid (one_lt_pow₀ hd.2.2.2.1 he.ne') ha)
+
+theorem first21 : Estimate (family 2) 2715980160 := by
+  have h := grid_bound (U:=2) (V:=1) (Or.inl ⟨rfl,rfl⟩)
+  rw [Nat.cast_one,div_one,show ((Small.grids 2 1).map gridSize).sum = 2715980160
+    by decide +kernel] at h
+  exact h
+
+theorem first31 : Estimate (family 3) 6552096 := by
+  have h := grid_bound (U:=3) (V:=1) (Or.inr (Or.inl ⟨rfl,rfl⟩))
+  rw [Nat.cast_one,div_one,show ((Small.grids 3 1).map gridSize).sum = 6552096
+    by decide +kernel] at h
+  exact h
+
+theorem first32 : Estimate (family (3/2)) 1952352 := by
+  have h := grid_bound (U:=3) (V:=2) (Or.inr (Or.inr (Or.inl ⟨rfl,rfl⟩)))
+  rw [show ((Small.grids 3 2).map gridSize).sum = 1952352 by decide +kernel] at h
+  exact h
+
+theorem first43 : Estimate (family (4/3)) 231300 := by
+  have h := grid_bound (U:=4) (V:=3) (Or.inr (Or.inr (Or.inr ⟨rfl,rfl⟩)))
+  rw [show ((Small.grids 4 3).map gridSize).sum = 231300 by decide +kernel] at h
+  exact h
+
+#print axioms familyGrids_estimate
+#print axioms familyGrids_contains
+#print axioms grid_bound
+#print axioms first21
+#print axioms first31
+#print axioms first32
+#print axioms first43
+end BBP.Upper
+end
+
+-- UpperInterval.lean
+/-! # An unconditional dimension interval after the first sieve -/
+noncomputable section
+namespace BBP.Dimension
+open BBP.Upper Module
+
+theorem discount {A B : Submodule ℚ ℝ} {x : ℝ}
+    [FiniteDimensional ℚ A] [FiniteDimensional ℚ B]
+    (hx : x ≠ 0) (ha : x ∈ A) (hb : x ∈ B) :
+    finrank ℚ ↥(A ⊔ B) + 1 ≤ finrank ℚ A + finrank ℚ B := by
+  let : Nontrivial ↥(A ⊓ B) :=
+    ⟨⟨⟨x,ha,hb⟩,0,fun he => hx (congrArg (fun y : ↥(A ⊓ B) => (y:ℝ)) he)⟩⟩
+  have h : 1 ≤ finrank ℚ ↥(A ⊓ B) := Module.finrank_pos
+  rw [← Submodule.finrank_sup_add_finrank_inf_eq]
+  exact Nat.add_le_add_left h _
+
+theorem three_overlaps {a b c d : ℕ}
+    (hA : Estimate (family 2) a) (hB : Estimate (family 3) b)
+    (hC : Estimate (family (3/2)) c) (hD : Estimate (family (4/3)) d) :
+    finrank ℚ ↥globalSpace + 3 ≤ a+b+c+d := by
+  obtain ⟨fA,ha⟩ := hA
+  obtain ⟨fB,hb⟩ := hB
+  obtain ⟨fC,hc⟩ := hC
+  obtain ⟨fD,hd⟩ := hD
+  have s : Real.sqrt 3 ≠ 0 := by positivity
+  have h₁ := discount s (in_family L2) (in_family R1)
+  have h₂ := discount one_ne_zero
+    ((show family 2 ≤ family 2 ⊔ family 3 from le_sup_left) (in_family R2)) (in_family L6)
+  have h₃ := discount s
+    ((show family 2 ≤ (family 2 ⊔ family 3) ⊔ family (3/2)
+       from le_sup_left.trans le_sup_left) (in_family L2)) (in_family L4)
+  rw [four_span]
+  omega
+
+theorem first_interval : 92 ≤ finrank ℚ ↥globalSpace ∧
+    finrank ℚ ↥globalSpace ≤ 2724715905 := by
+  have h := three_overlaps first21 first31 first32 first43
+  exact ⟨lower_natural,by omega⟩
+
+#print axioms discount
+#print axioms three_overlaps
+#print axioms first_interval
+end BBP.Dimension
+end
+
+-- SieveSharp.lean
+/-! # Fourier constants for the retained bases
+
+For V=1 and U≥2 the denominator 1-x exceeds 2/7. Hence the
+logarithmic majorant is below 4/3, giving the improved constant 4.
+The other two bases already have constant 6 in the uniform estimate.
+-/
+noncomputable section
+namespace BBP.Prime13.Small
+open BBP.Plane ActiveFibre GenLocal FourierTail
+set_option maxHeartbeats 4000000
+set_option maxRecDepth 8192
+variable {ρ A a : ℝ} {U V E g h : ℕ} {b d : ℕ → ℝ}
+
+def smallCost (v : ℕ) : ℕ := if v = 1 then 4 else 6
+
+private theorem log_seven : Real.log (7/2) < 4/3 := by
+  rw [Real.log_lt_iff_lt_exp (by norm_num)]
+  calc
+    (7/2:ℝ) < (1/30+1:ℝ)^40 := by norm_num
+    _ ≤ (Real.exp (1/30))^40 := pow_le_pow_left₀ (by norm_num)
+      (Real.add_one_le_exp _) _
+    _ = _ := by rw [← Real.exp_natCast_mul];norm_num
+
+theorem cost4 {x R : ℝ} (hx : 0 < x) (hx1 : x < 1)
+    (hr : 0 < R) (hr1 : R < 1) (hxR : x ≤ R^2) (hx2 : x^2 ≤ 1/2) :
+    32/15 * (-Real.log (1-x) / R) < (4:ℝ) := by
+  have hp : 0 < 1-x := by linarith
+  have hc : x ≤ 5/7 := by nlinarith [sq_nonneg (x-5/7)]
+  have hb : (1-x)⁻¹ ≤ 7/2 := by rw [← one_div,div_le_iff₀ hp];linarith
+  have hj := Real.log_le_log (inv_pos.mpr hp) hb
+  rw [Real.log_inv] at hj
+  linarith [loss hx hx1 hr hr1 hxR,log_seven]
+
+theorem row_four (hρ : 0 < ρ) (hρ1 : ρ < 1) (hg : 0 < g) (hq : 4*g ≤ h)
+    (hA : 0 < A) (hdy : (ρ^h)^2 ≤ 1/2)
+    {p m : ℕ → ℝ} (hp : ∀ i, |p i| ≤ A) (hm : ∀ i, |m i| ≤ A)
+    (hrow : HasSum (paired ρ g h p m) (-(a*ρ^g/g))) :
+    |a| < A * ((4:ℝ)*g/h) := by
+  have hh : 0 < h := by omega
+  have hx : 0 < ρ^h := by positivity
+  have hx1 : ρ^h < 1 := pow_lt_one₀ hρ.le hρ1 hh.ne'
+  have hr : 0 < ρ^(2*g) := by positivity
+  have hr1 : ρ^(2*g) < 1 := pow_lt_one₀ hρ.le hρ1 (by positivity)
+  have hrx : ρ^h ≤ (ρ^(2*g))^2 := by
+    have e : h = 2*g*2 + (h-4*g) := by omega
+    conv_lhs => rw [e,pow_add,pow_mul]
+    exact mul_le_of_le_one_right (by positivity) (pow_le_one₀ hρ.le hρ1.le)
+  have hc' := cost4 hx hx1 hr hr1 hrx hdy
+  let f (i : ℕ) := A/ρ^g * (32/15 / h) * ((ρ^h)^(i+1)/((i:ℝ)+1))
+  have hf : HasSum f (A/ρ^g * (32/15 / h) * -Real.log (1-ρ^h)) :=
+    (log_series hx hx1).mul_left _
+  have hle (i : ℕ) : ‖paired ρ g h p m i‖ ≤ f i := by
+    simpa only [paired,f,Nat.cast_add,Nat.cast_one] using
+      pair_bound hρ hρ1 hg hq (hp i) (hm i) (by omega : 0 < i + 1)
+  have hzero : |a| * (ρ^g/g) < A * ((4:ℝ)*g/h) * (ρ^g/g) := by
+    calc
+      _ = ‖∑' i, paired ρ g h p m i‖ := by
+        rw [hrow.tsum_eq,Real.norm_eq_abs,abs_neg,abs_div,abs_mul,abs_of_pos (by positivity : 0 < ρ^g),
+          abs_of_pos (by positivity : 0 < (g:ℝ)),mul_div_assoc]
+      _ ≤ ∑' i, ‖paired ρ g h p m i‖ := norm_tsum_le_tsum_norm hrow.summable.norm
+      _ ≤ ∑' i, f i := hrow.summable.norm.tsum_le_tsum hle hf.summable
+      _ = A/ρ^g * (32/15 / h) * -Real.log (1-ρ^h) := hf.tsum_eq
+      _ < _ := by
+        have ht := mul_lt_mul_of_pos_left hc' (by positivity : 0 < A * ρ^g / h)
+        rw [show ρ^(2*g) = (ρ^g)^2 by rw [Nat.mul_comm,pow_mul]] at ht
+        convert ht using 1 <;> field_simp
+  by_contra! he
+  exact hzero.not_ge (mul_le_mul_of_nonneg_right he (by positivity))
+
+theorem max_four (hρ : 0 < ρ) (hρ1 : ρ < 1) (hh : 0 < h) (hg : 0 < g)
+    (hA : 0 < A) (ha : |a| = A) (hdy : (ρ^h)^2 ≤ 1/2)
+    (hrow : 4*g ≤ h → ∃ p m : ℕ → ℝ, (∀ i, |p i| ≤ A) ∧ (∀ i, |m i| ≤ A) ∧
+      HasSum (paired ρ g h p m) (-(a*ρ^g/g))) :
+    h < 4*g := by
+  by_cases hq : 4*g ≤ h
+  · obtain ⟨p,m,hp,hm,hs⟩ := hrow hq
+    have hlt := row_four hρ hρ1 hg hq hA hdy hp hm hs
+    rw [ha] at hlt
+    have he : 1 < (4:ℝ)*g/h := by
+      by_contra! hle
+      exact hlt.not_ge (mul_le_of_le_one_right hA.le hle)
+    rw [lt_div_iff₀ (by positivity),one_mul] at he
+    exact_mod_cast he
+  omega
+
+theorem dominant4 (hρ : 0 < ρ) (hρ1 : ρ < 1) (hh : 0 < h) (hg : 0 < g)
+    (hA : 0 < A) (ha : |b g| = A) (hdy : (ρ^h)^2 ≤ 1/2)
+    (hb : ∀ i : ℕ, |b i| ≤ A) (hd : ∀ i : ℕ, |d i| ≤ A)
+    (hsup : ∀ i : ℕ, b i ≠ 0 → i%h = g%h) (hsun : ∀ i : ℕ, d i ≠ 0 → (i+g)%h = 0)
+    (hrow : HasSum (fun i : ℕ => (b i + d i)*ρ^i / (i:ℝ)) 0) : h < 4*g := by
+  refine max_four hρ hρ1 hh hg hA ha hdy ?_
+  intro hq
+  exact ⟨fun i => b (g+h*(i+1)),fun i => d (h*(i+1)-g),fun _ => hb _,fun _ => hd _,
+    pair_row hρ hρ1 hg hq hb hsup hsun hrow⟩
+
+theorem fourier4 (s : Slice U V) (h1v : V = 1) (hE : 0 < E) (he : E ∣ s.M) (support : s.Covers E) :
+    ∃ g : ℕ, 0 < g ∧ g ∣ 2*E ∧ g.Coprime s.h ∧ s.h < 4*g := by
+  have hv := s.hv
+  have hu := s.hu
+  have hu0 := hv.trans hu
+  have hh := s.hh
+  have hm := s.hm
+  let ρ := ((V:ℝ)/U)^(((2*s.h:ℕ):ℝ)⁻¹)
+  have hρ : 0 < ρ := by unfold ρ; positivity
+  have hρE : ρ^(2*s.h) = (V:ℝ)/U := by
+    unfold ρ
+    rw [← Real.rpow_mul_natCast (by positivity : 0 ≤ (V:ℝ)/U),
+      inv_mul_cancel₀ (by positivity),Real.rpow_one]
+  have hρ1 : ρ < 1 := by
+    apply (pow_lt_one_iff_of_nonneg hρ.le (by positivity : 2*s.h ≠ 0)).mp
+    rw [hρE,div_lt_iff₀ (by positivity),one_mul]
+    exact_mod_cast hu
+  have hρC : (ρ:ℂ)^(2*s.h) = (V:ℂ)/U := by
+    rw [← Complex.ofReal_pow,hρE,Complex.ofReal_div,Complex.ofReal_natCast,Complex.ofReal_natCast]
+  have ht : (ρ:ℂ)^(2*s.M*s.h) = (s.D:ℂ)⁻¹ := by
+    rw [show 2*s.M*s.h = 2*s.h*s.M by ring,pow_mul,hρC,s.hd,Rat.cast_pow,Rat.cast_div,
+      Rat.cast_natCast,Rat.cast_natCast,← inv_pow,inv_div]
+  have act (x : ℂ) (hx : s.Active x) : x^(2*E*s.h) = (ρ:ℂ)^(2*E*s.h) := by
+    rw [show 2*E*s.h = 2*s.h*E by ring,pow_mul x (2*s.h),pow_mul (ρ:ℂ) (2*s.h),hρC,
+      Nat.mul_comm 2 s.h,pow_mul x s.h]
+    exact s.phase_eq (support x hx)
+  have hrat : ((ρ:ℂ)^s.h)^2 = (((V:ℚ)/U:ℚ):ℂ) := by
+    rw [← pow_mul,Nat.mul_comm s.h 2,hρC,Rat.cast_div,Rat.cast_natCast,Rat.cast_natCast]
+  obtain ⟨g,L,b,d,hg,hd,hc,hL,hl,hb,hd',h1,h2,hrow⟩ :=
+    frequency_row hh (by positivity : 0 < 2*E) (even_two_mul E) s.hcop
+      (by positivity : 0 < 2*s.M*s.h) (mul_dvd_mul (Nat.mul_dvd_mul_left 2 he) (dvd_refl s.h))
+      s.base_gt ht hρ hρ1 ⟨_,hrat⟩ s.hA s.hy s.hy0 s.hs (fun x ha hb => act x ⟨ha,hb⟩)
+  refine ⟨g,hg,hd,hc,dominant4 hρ hρ1 hh hg hL hl ?_ hb hd' h1 h2 hrow⟩
+  rw [← pow_mul,Nat.mul_comm s.h 2,hρE,h1v,Nat.cast_one]
+  apply one_div_le_one_div_of_le (by norm_num)
+  exact_mod_cast (show 2 ≤ U by omega)
+
+theorem improved (hl : Listed U V) (s : Slice U V) (hc : s.Covers E) :
+    ∃ g : ℕ, 0 < g ∧ g ∣ 2*E ∧ g.Coprime s.h ∧ s.h < smallCost V*g := by
+  by_cases h1v : V = 1
+  · obtain ⟨L,hL,_,hcL,hm⟩ := least_period s.hv s.hu
+      (Nat.mul_pos (by decide : 0 < 2) s.hm) s.square s.A s.h
+    have dvd (k : ℕ) (hk : s.Covers k) : L ∣ k := by
+      apply hm
+      rintro i ⟨_,x,hx,hz⟩
+      exact hz.dvd_of_pow_eq_one _ (hk x hx)
+    obtain ⟨g,hg,hd,hcop,hlt⟩ := fourier4 s h1v hL (dvd _ s.covers_base) hcL
+    rw [smallCost,ite_eq_left h1v]
+    exact ⟨g,hg,hd.trans (Nat.mul_dvd_mul_left _ (dvd E hc)),hcop,hlt⟩
+  have he : smallCost V = FourierTail.C U V := by
+    rcases hl with ⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩ <;> first | contradiction | decide +kernel
+  rw [he]
+  exact height_strong s hc
+
+#print axioms cost4
+#print axioms row_four
+#print axioms max_four
+#print axioms dominant4
+#print axioms fourier4
+#print axioms improved
+end BBP.Prime13.Small
+end
+
+-- SieveRefined.lean
+/-!
+# Applying the integer-radix Fourier improvement to the first sieve
+
+Each surviving pair (h,e) still has the same period, so the new
+constant applies directly to the common period chosen at that height.
+-/
+noncomputable section
+namespace BBP.Prime13.Small
+set_option maxHeartbeats 9500000
+set_option maxRecDepth 65536
+variable {U V : ℕ}
+
+def refined (u v : ℕ) := (grids u v).filter
+  (fun p => decide (p.1 < smallCost v * reduced p.1 p.2))
+
+theorem refined_counts :
+    (refined 2 1).length = 322 ∧ (refined 3 1).length = 65 ∧
+    (refined 3 2).length = 85 ∧ (refined 4 3).length = 47 := by decide +kernel
+
+theorem refined_cover (hl : Listed U V) (s : Slice U V) :
+    ∃ e : ℕ, (s.h,e) ∈ refined U V ∧ 0 < e ∧ s.Covers e := by
+  obtain ⟨e,hm,hcov⟩ := covered hl s
+  have he := (grid_properties hl hm).2.2.1
+  obtain ⟨g,_,hd,hcop,hlt⟩ := improved hl s hcov
+  have hred : 0 < reduced s.h e := by
+    have hn := Nat.mul_div_cancel' (Nat.gcd_dvd_left (2*e) (s.h^16))
+    by_contra! hzero
+    have hzero' : (2*e) / Nat.gcd (2*e) (s.h^16) = 0 := Nat.eq_zero_of_le_zero hzero
+    rw [hzero',mul_zero] at hn
+    omega
+  have hh := hlt.trans_le (Nat.mul_le_mul_left _ (Nat.le_of_dvd hred (coprime_dvd hd hcop)))
+  exact ⟨e,List.mem_filter.mpr ⟨hm,decide_eq_true hh⟩,he,hcov⟩
+
+theorem refined_size (hl : Listed U V) (s : Slice U V) :
+    ∃ e : ℕ, (s.h,e) ∈ refined U V ∧ s.h ≤ 29369 ∧ 0 < e ∧ e ≤ 4620 ∧ s.Covers e := by
+  obtain ⟨e,hm,he,hcov⟩ := refined_cover hl s
+  have hb : (refined U V).all (fun p => decide (p.1 ≤ 29369 ∧ p.2 ≤ 4620)) = true := by
+    rcases hl with ⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩ <;> decide +kernel
+  obtain ⟨hh,he'⟩ := of_decide_eq_true (List.all_eq_true.mp hb _ hm)
+  exact ⟨e,hm,hh,he,he',hcov⟩
+
+#print axioms refined_counts
+#print axioms refined_cover
+#print axioms refined_size
+end BBP.Prime13.Small
+end
+
+noncomputable section
+namespace BBP.Upper
+open BBP.Prime13 BBP.Dimension
+set_option maxHeartbeats 9500000
+set_option maxRecDepth 65536
+
+theorem refined_bound {U V : ℕ} (hl : Small.Listed U V) :
+    Estimate (family ((U:ℚ)/V)) ((Small.refined U V).map gridSize).sum := by
+  have hd : 0 < V ∧ V < U ∧ U.Coprime V ∧ PrimitiveRadix ((U:ℚ)/V) := by
+    rcases hl with ⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩ <;>
+      exact ⟨by decide,by decide,by decide,small_primitive (by norm_num) (by norm_num)⟩
+  refine Estimate.mono (familyGrids_estimate ((U:ℚ)/V) _) ?_
+  apply by_slices hd.1 hd.2.1 hd.2.2.1 hd.2.2.2
+  intro s
+  obtain ⟨e,hm,he,hcov⟩ := Small.refined_cover hl s
+  obtain ⟨A,_,ha⟩ := s.repack he hcov
+  exact (familyGrids_contains ((U:ℚ)/V) (s.h,e) _ hm)
+    (fixed_grid (one_lt_pow₀ hd.2.2.2.1 he.ne') ha)
+
+theorem refined21 : Estimate (family 2) 1515061320 := by
+  have h := refined_bound (U:=2) (V:=1) (Or.inl ⟨rfl,rfl⟩)
+  rw [Nat.cast_one,div_one,show ((Small.refined 2 1).map gridSize).sum = 1515061320
+    by decide +kernel] at h
+  exact h
+
+theorem refined31 : Estimate (family 3) 6263568 := by
+  have h := refined_bound (U:=3) (V:=1) (Or.inr (Or.inl ⟨rfl,rfl⟩))
+  rw [Nat.cast_one,div_one,show ((Small.refined 3 1).map gridSize).sum = 6263568
+    by decide +kernel] at h
+  exact h
+
+#print axioms refined_bound
+#print axioms refined21
+#print axioms refined31
+end BBP.Upper
+end
+
+-- SieveCoverage.lean
+/-!
+# Periods of the second-sieve rows
+
+After the Fourier height bound, every row used in the dimension
+calculation covers the active endpoints of all slices at its height.
+The residual list isolates the heights requiring the second
+exclusion test. Membership in that list does not imply existence.
+-/
+noncomputable section
+namespace BBP.Upper
+open BBP.Prime13
+set_option maxHeartbeats 99000000
+set_option maxRecDepth 65536
+
+def periodsOK (U V : ℕ) (rows : List Row) : Bool :=
+  rows.all (fun a => (Small.refined U V).all (fun p => decide (p.1 = a.h → p.2 ∣ a.E)))
+
+def residual (U V : ℕ) (rows : List Row) : List (ℕ × ℕ) :=
+  (Small.refined U V).filter (fun p => !(rows.any (fun a => decide (p.1 = a.h))))
+
+theorem residual_counts :
+    (residual 2 1 rows21).length = 163 ∧ (residual 3 1 rows31).length = 30 ∧
+    (residual 3 2 rows32).length = 30 ∧ (residual 4 3 rows43).length = 10 := by
+  decide +kernel
+
+variable {U V : ℕ} {rows : List Row}
+
+theorem period_of_mem (hl : Small.Listed U V) (hp : periodsOK U V rows = true)
+    (a : Row) (ha : a ∈ rows) (s : Slice U V) (he : s.h = a.h) : s.Covers a.E := by
+  obtain ⟨e,hm,_,hc⟩ := Small.refined_cover hl s
+  have hs := List.all_eq_true.mp hp a ha
+  have hd : e ∣ a.E := of_decide_eq_true (List.all_eq_true.mp hs (s.h,e) hm) he
+  intro x hx
+  obtain ⟨k,hk⟩ := hd
+  rw [hk,pow_mul,hc x hx,one_pow]
+
+def ResidualExcluded (U V : ℕ) (rows : List Row) : Prop :=
+  ∀ p ∈ residual U V rows, ∀ s : Slice U V, s.h = p.1 → s.Covers p.2 → False
+
+theorem heights_of_excluded (hl : Small.Listed U V) (ht : ResidualExcluded U V rows)
+    (s : Slice U V) : ∃ a ∈ rows, s.h = a.h := by
+  obtain ⟨e,hm,_,hc⟩ := Small.refined_cover hl s
+  have ha : rows.any (fun a => decide (s.h = a.h)) = true := by
+    by_contra hn
+    refine ht (s.h,e) (List.mem_filter.mpr ⟨hm,?_⟩) s rfl hc
+    change (!(rows.any (fun a => decide (s.h = a.h)))) = true
+    cases hb : rows.any (fun a => decide (s.h = a.h))
+    · rfl
+    · exact (hn hb).elim
+  obtain ⟨a,hmem,he⟩ := List.any_eq_true.mp ha
+  exact ⟨a,hmem,of_decide_eq_true he⟩
+
+theorem period21 (a : Row) (ha : a ∈ rows21) (s : Slice 2 1) (he : s.h = a.h) :
+    s.Covers a.E :=
+  period_of_mem (Or.inl ⟨rfl,rfl⟩) (U := 2) (V := 1) (rows := rows21)
+    (by decide +kernel) a ha s he
+
+theorem period31 (a : Row) (ha : a ∈ rows31) (s : Slice 3 1) (he : s.h = a.h) :
+    s.Covers a.E :=
+  period_of_mem (Or.inr (Or.inl ⟨rfl,rfl⟩)) (U := 3) (V := 1) (rows := rows31)
+    (by decide +kernel) a ha s he
+
+theorem period32 (a : Row) (ha : a ∈ rows32) (s : Slice 3 2) (he : s.h = a.h) :
+    s.Covers a.E :=
+  period_of_mem (Or.inr (Or.inr (Or.inl ⟨rfl,rfl⟩))) (U := 3) (V := 2) (rows := rows32)
+    (by decide +kernel) a ha s he
+
+theorem period43 (a : Row) (ha : a ∈ rows43) (s : Slice 4 3) (he : s.h = a.h) :
+    s.Covers a.E :=
+  period_of_mem (Or.inr (Or.inr (Or.inr ⟨rfl,rfl⟩))) (U := 4) (V := 3) (rows := rows43)
+    (by decide +kernel) a ha s he
+
+#print axioms residual_counts
+#print axioms heights_of_excluded
+#print axioms period21
+#print axioms period31
+#print axioms period32
+#print axioms period43
+end BBP.Upper
+end
+

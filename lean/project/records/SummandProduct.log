@@ -1,0 +1,3 @@
+'BBP.Summand.Model.unit_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Summand.Model.section_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Summand.Model.smooth_pair_summand' depends on axioms: [propext, Classical.choice, Quot.sound]

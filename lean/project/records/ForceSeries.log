@@ -1,0 +1,3 @@
+'BBP.Forced.weight_numerator' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Forced.products_of_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Forced.forced_factors_of_sum' depends on axioms: [propext, Classical.choice, Quot.sound]

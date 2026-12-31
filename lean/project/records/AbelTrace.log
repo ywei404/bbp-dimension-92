@@ -1,0 +1,3 @@
+'BBP.Abel.distribute' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Abel.cubic_trace' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Abel.exact_values' depends on axioms: [propext, Classical.choice, Quot.sound]

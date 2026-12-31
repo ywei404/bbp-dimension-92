@@ -1,0 +1,3 @@
+'BBP.Pairs.complete_pairs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Pairs.all_paired_types' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Pairs.exactly_six' depends on axioms: [propext, Classical.choice, Quot.sound]

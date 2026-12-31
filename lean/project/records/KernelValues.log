@@ -1,0 +1,3 @@
+'BBP.SmallKernel.values_first' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.SmallKernel.vec_zero_split' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.SmallKernel.span_of_bound' depends on axioms: [propext, Classical.choice, Quot.sound]

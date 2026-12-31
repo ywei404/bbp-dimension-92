@@ -1,0 +1,4 @@
+'BBP.Period.tests_and_classification' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Period.smooth_and_split' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Period.Family.via_relative_models' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Period.Family.via_preprint' depends on axioms: [propext, Classical.choice, Quot.sound]

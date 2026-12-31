@@ -1,0 +1,5 @@
+'BBP.I180.machin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.I180.atanSum_cast' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.I180.atan_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.I180.pi_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.I180.pi_rat' depends on axioms: [propext, Classical.choice, Quot.sound]

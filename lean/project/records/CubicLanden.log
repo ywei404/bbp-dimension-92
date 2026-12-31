@@ -1,0 +1,2 @@
+'BBP.Bloch.landen' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Bloch.reflect' depends on axioms: [propext, Classical.choice, Quot.sound]

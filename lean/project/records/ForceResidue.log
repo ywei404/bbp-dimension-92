@@ -1,0 +1,4 @@
+'BBP.Forced.offset_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Forced.compressed_degree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Forced.residue_shape' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Forced.residue_of_rational_ratio' depends on axioms: [propext, Classical.choice, Quot.sound]

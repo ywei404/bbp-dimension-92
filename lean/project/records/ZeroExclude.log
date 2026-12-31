@@ -1,0 +1,7 @@
+ZeroExclude.lean:157:2: warning: Try this: intro r A w hcop hA hw hs hw0
+
+Note: This linter can be disabled with `set_option linter.tacticAnalysis.introMerge false`
+'BBP.Prime13.Rank.zero_rank_grid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Prime13.Rank.higher_period' depends on axioms: [propext, Quot.sound]
+'BBP.Prime13.Rank.zero_higher_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Prime13.ZeroSlice.small' depends on axioms: [propext, Classical.choice, Quot.sound]

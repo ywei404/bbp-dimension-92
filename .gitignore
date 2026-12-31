@@ -1,0 +1,38 @@
+# Generated copies and local proofs
+/lean/build/
+.lake/
+*.olean
+*.olean.*
+*.ilean
+*.ir
+*.trace
+# Local tools, credentials and caches
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.env.*
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*~
+# TeX working files
+/paper/*.aux
+/paper/*.bbl
+/paper/*.blg
+/paper/*.fdb_latexmk
+/paper/*.fls
+/paper/*.log
+/paper/*.out
+/paper/*.synctex.gz
+/paper/*.toc
+# Release inputs may otherwise be excluded by a user's global ignores.
+!/lean/project/records/*.log
+!/lean/project/audit/*.log
+!/lean/project/BBP_Public_v13.zip
+!/evidence/offline.log
+!/paper/BBP_Dimension_92.pdf

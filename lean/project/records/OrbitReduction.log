@@ -1,0 +1,4 @@
+'BBP.Period.BettiSystem.on_dyadic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Period.BettiSystem.on_betti' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Period.BettiSystem.polynomial' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Period.linear_of_orbit' depends on axioms: [propext, Classical.choice, Quot.sound]

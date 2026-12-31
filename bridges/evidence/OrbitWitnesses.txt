@@ -1,0 +1,6 @@
+'BBP.Prime13.orbit_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Prime13.orbit_four' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Prime13.orbit_six' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Prime13.orbit_twelve' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Prime13.orbit_twenty' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Prime13.realized_small_iff' depends on axioms: [propext, Classical.choice, Quot.sound]

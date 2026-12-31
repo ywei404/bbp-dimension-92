@@ -1,0 +1,8 @@
+LogGridSums.lean:40:20: warning: Unused tactic linter: `try` can be removed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+'BBP.LogGrid.d3_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.LogGrid.d4_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.LogGrid.d5_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.LogGrid.t3_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.LogGrid.t32_sum' depends on axioms: [propext, Classical.choice, Quot.sound]

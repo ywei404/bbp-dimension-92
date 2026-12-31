@@ -1,0 +1,16 @@
+{
+  "start": "2026-12-30T23:23:59.664170+13:00",
+  "system": "Linux-7.0.0-56-generic-x86_64-with-glibc2.43",
+  "python": "3.14.4",
+  "threads": 4,
+  "requested_commit": "90cfba2bba00a3b9c080a103e45328807777a972",
+  "result": "PASS",
+  "commit": "90cfba2bba00a3b9c080a103e45328807777a972",
+  "tree": "494870dcb35626249479ff90a44f404038502bfd",
+  "lean": "Lean (version 4.37.1, x86_64-unknown-linux-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)",
+  "end": "2026-12-31T01:57:45.864329+13:00",
+  "seconds": 9226,
+  "last_started": 282,
+  "confirmed": 282,
+  "exit_code": 0
+}

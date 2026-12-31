@@ -1,0 +1,6 @@
+'BBP.Upper.QReduction.Projections.verify21_181' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Upper.QReduction.Projections.verify21_182' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Upper.QReduction.Projections.verify21_183' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Upper.QReduction.Projections.verify21_184' depends on axioms: [propext, Classical.choice, Quot.sound]
+"4.37.1"
+True.intro : True

@@ -1,0 +1,1588 @@
+-- RankJoint.lean
+/-! # Joint validation of the recovery and rank data
+
+Each segment uses the same positional pairing as the moment table.
+The equality of lists is checked by definitional equality. The rank
+calculation on every segment is the one used in RankHit.
+-/
+namespace BBP.Prime13.Rank.Fast.Joint
+set_option maxHeartbeats 64000000
+set_option maxRecDepth 65536
+
+def Verified (L : List Cert) := ∀ c ∈ L, ∃ p : Params, (p,c) ∈ parameters.zip catalogue ∧ Realized c p
+
+theorem Verified.append {L R : List Cert} (h : Verified L) (g : Verified R) :
+    Verified (L ++ R) := by
+  intro c hc
+  exact (List.mem_append.mp hc).elim (h c) (g c)
+
+theorem of_test (ps : List Params) (cs : List Cert) (ht : test ps cs = true)
+    (hsub : ∀ q ∈ ps.zip cs, q ∈ parameters.zip catalogue) : Verified cs := by
+  induction cs generalizing ps with
+  | nil => simp [Verified]
+  | cons c cs ih =>
+    cases ps with
+    | nil => simp [test] at ht
+    | cons p ps =>
+      simp only [test,Bool.and_eq_true,and_assoc] at ht
+      obtain ⟨hp,hi,hf,ht⟩ := ht
+      intro y hy
+      rcases List.mem_cons.mp hy with rfl|h
+      · rw [indexed,Bool.and_eq_true] at hi
+        obtain ⟨hmax,hpos⟩ := of_decide_eq_true hi.1
+        refine ⟨p,hsub _ (by simp),Params.accepts_valid _ _ hp,hmax,hpos,?_,?_⟩
+        · exact fun i hi' j hj => of_decide_eq_true (allB_spec (allB_spec hi.2 i hi') j hj)
+        intro i hi' a ha
+        unfold fits at hf
+        have h := of_decide_eq_true (allB_spec (allB_spec hf i hi') a ha)
+        rw [sumI_spec] at h
+        exact h
+      exact ih ps ht (fun q hq => hsub q (List.mem_cons_of_mem _ hq)) _ h
+
+
+private theorem subrange {α : Type} (l : List α) (i k : ℕ) :
+    ∀ a ∈ (l.drop i).take k, a ∈ l :=
+  fun _ ha => List.mem_of_mem_drop (List.mem_of_mem_take ha)
+
+private theorem from_segment (i k : ℕ) (cs : List Cert)
+    (ht : test ((parameters.drop i).take k) cs = true)
+    (he : ((parameters.drop i).take k).zip cs = ((parameters.zip catalogue).drop i).take k) :
+    Verified cs :=
+  of_test _ _ ht (by rw [he]; exact subrange _ _ _)
+
+private theorem join {L : List Cert} (n : ℕ) (hl : Verified (L.take n))
+    (hr : Verified (L.drop n)) : Verified L := by
+  rw [← List.take_append_drop n L]
+  exact hl.append hr
+
+
+private theorem hit00 : Verified (Data.g00) :=
+  from_segment 0 1 _ (by decide +kernel) (by rfl)
+
+private theorem hit01 : Verified (Data.g01) :=
+  from_segment 1 1 _ (by decide +kernel) (by rfl)
+
+private theorem hit02 : Verified (Data.g02) :=
+  from_segment 2 1 _ (by decide +kernel) (by rfl)
+
+private theorem hit03 : Verified (Data.g03) :=
+  from_segment 3 2 _ (by decide +kernel) (by rfl)
+
+private theorem hit04 : Verified (Data.g04) :=
+  from_segment 5 1 _ (by decide +kernel) (by rfl)
+
+private theorem hit05 : Verified (Data.g05) :=
+  from_segment 6 2 _ (by decide +kernel) (by rfl)
+
+private theorem hit06l : Verified ((Data.g06).take 6) :=
+  from_segment 8 6 _ (by decide +kernel) (by rfl)
+
+private theorem hit06rl : Verified (((Data.g06).drop 6).take 1) :=
+  from_segment 14 1 _ (by decide +kernel) (by rfl)
+
+private theorem hit06rr : Verified (((Data.g06).drop 6).drop 1) :=
+  from_segment 15 2 _ (by decide +kernel) (by rfl)
+
+private theorem hit06r : Verified ((Data.g06).drop 6) := join 1 hit06rl hit06rr
+
+private theorem hit06 : Verified (Data.g06) := join 6 hit06l hit06r
+
+private theorem hit07ll : Verified (((Data.g07).take 3).take 2) :=
+  from_segment 17 2 _ (by decide +kernel) (by rfl)
+
+private theorem hit07lr : Verified (((Data.g07).take 3).drop 2) :=
+  from_segment 19 1 _ (by decide +kernel) (by rfl)
+
+private theorem hit07l : Verified ((Data.g07).take 3) := join 2 hit07ll hit07lr
+
+private theorem hit07r : Verified ((Data.g07).drop 3) :=
+  from_segment 20 5 _ (by decide +kernel) (by rfl)
+
+private theorem hit07 : Verified (Data.g07) := join 3 hit07l hit07r
+
+private theorem hit08ll : Verified (((Data.g08).take 2).take 1) :=
+  from_segment 25 1 _ (by decide +kernel) (by rfl)
+
+private theorem hit08lr : Verified (((Data.g08).take 2).drop 1) :=
+  from_segment 26 1 _ (by decide +kernel) (by rfl)
+
+private theorem hit08l : Verified ((Data.g08).take 2) := join 1 hit08ll hit08lr
+
+private theorem hit08rl : Verified (((Data.g08).drop 2).take 4) :=
+  from_segment 27 4 _ (by decide +kernel) (by rfl)
+
+private theorem hit08rr : Verified (((Data.g08).drop 2).drop 4) :=
+  from_segment 31 3 _ (by decide +kernel) (by rfl)
+
+private theorem hit08r : Verified ((Data.g08).drop 2) := join 4 hit08rl hit08rr
+
+private theorem hit08 : Verified (Data.g08) := join 2 hit08l hit08r
+
+private theorem hit09lll : Verified ((((Data.g09).take 5).take 4).take 3) :=
+  from_segment 34 3 _ (by decide +kernel) (by rfl)
+
+private theorem hit09llr : Verified ((((Data.g09).take 5).take 4).drop 3) :=
+  from_segment 37 1 _ (by decide +kernel) (by rfl)
+
+private theorem hit09ll : Verified (((Data.g09).take 5).take 4) := join 3 hit09lll hit09llr
+
+private theorem hit09lr : Verified (((Data.g09).take 5).drop 4) :=
+  from_segment 38 1 _ (by decide +kernel) (by rfl)
+
+private theorem hit09l : Verified ((Data.g09).take 5) := join 4 hit09ll hit09lr
+
+private theorem hit09rl : Verified (((Data.g09).drop 5).take 2) :=
+  from_segment 39 2 _ (by decide +kernel) (by rfl)
+
+private theorem hit09rr : Verified (((Data.g09).drop 5).drop 2) :=
+  from_segment 41 4 _ (by decide +kernel) (by rfl)
+
+private theorem hit09r : Verified ((Data.g09).drop 5) := join 2 hit09rl hit09rr
+
+private theorem hit09 : Verified (Data.g09) := join 5 hit09l hit09r
+
+private theorem hit10ll : Verified (((Data.g10).take 3).take 2) :=
+  from_segment 45 2 _ (by decide +kernel) (by rfl)
+
+private theorem hit10lr : Verified (((Data.g10).take 3).drop 2) :=
+  from_segment 47 1 _ (by decide +kernel) (by rfl)
+
+private theorem hit10l : Verified ((Data.g10).take 3) := join 2 hit10ll hit10lr
+
+private theorem hit10r : Verified ((Data.g10).drop 3) :=
+  from_segment 48 4 _ (by decide +kernel) (by rfl)
+
+private theorem hit10 : Verified (Data.g10) := join 3 hit10l hit10r
+
+private theorem hit11 : Verified (Data.g11) :=
+  from_segment 52 4 _ (by decide +kernel) (by rfl)
+
+private theorem hit12l : Verified ((Data.g12).take 6) :=
+  from_segment 56 6 _ (by decide +kernel) (by rfl)
+
+private theorem hit12rl : Verified (((Data.g12).drop 6).take 1) :=
+  from_segment 62 1 _ (by decide +kernel) (by rfl)
+
+private theorem hit12rr : Verified (((Data.g12).drop 6).drop 1) :=
+  from_segment 63 6 _ (by decide +kernel) (by rfl)
+
+private theorem hit12r : Verified ((Data.g12).drop 6) := join 1 hit12rl hit12rr
+
+private theorem hit12 : Verified (Data.g12) := join 6 hit12l hit12r
+
+private theorem hit13l : Verified ((Data.g13).take 4) :=
+  from_segment 69 4 _ (by decide +kernel) (by rfl)
+
+private theorem hit13rl : Verified (((Data.g13).drop 4).take 1) :=
+  from_segment 73 1 _ (by decide +kernel) (by rfl)
+
+private theorem hit13rr : Verified (((Data.g13).drop 4).drop 1) :=
+  from_segment 74 1 _ (by decide +kernel) (by rfl)
+
+private theorem hit13r : Verified ((Data.g13).drop 4) := join 1 hit13rl hit13rr
+
+private theorem hit13 : Verified (Data.g13) := join 4 hit13l hit13r
+
+private theorem hit14ll : Verified (((Data.g14).take 12).take 3) :=
+  from_segment 75 3 _ (by decide +kernel) (by rfl)
+
+private theorem hit14lr : Verified (((Data.g14).take 12).drop 3) :=
+  from_segment 78 9 _ (by decide +kernel) (by rfl)
+
+private theorem hit14l : Verified ((Data.g14).take 12) := join 3 hit14ll hit14lr
+
+private theorem hit14rl : Verified (((Data.g14).drop 12).take 5) :=
+  from_segment 87 5 _ (by decide +kernel) (by rfl)
+
+private theorem hit14rr : Verified (((Data.g14).drop 12).drop 5) :=
+  from_segment 92 8 _ (by decide +kernel) (by rfl)
+
+private theorem hit14r : Verified ((Data.g14).drop 12) := join 5 hit14rl hit14rr
+
+private theorem hit14 : Verified (Data.g14) := join 12 hit14l hit14r
+
+private theorem hit15llll : Verified (((((Data.g15).take 8).take 3).take 2).take 1) :=
+  from_segment 100 1 _ (by decide +kernel) (by rfl)
+
+private theorem hit15lllr : Verified (((((Data.g15).take 8).take 3).take 2).drop 1) :=
+  from_segment 101 1 _ (by decide +kernel) (by rfl)
+
+private theorem hit15lll : Verified ((((Data.g15).take 8).take 3).take 2) := join 1 hit15llll hit15lllr
+
+private theorem hit15llr : Verified ((((Data.g15).take 8).take 3).drop 2) :=
+  from_segment 102 1 _ (by decide +kernel) (by rfl)
+
+private theorem hit15ll : Verified (((Data.g15).take 8).take 3) := join 2 hit15lll hit15llr
+
+private theorem hit15lrl : Verified ((((Data.g15).take 8).drop 3).take 4) :=
+  from_segment 103 4 _ (by decide +kernel) (by rfl)
+
+private theorem hit15lrr : Verified ((((Data.g15).take 8).drop 3).drop 4) :=
+  from_segment 107 1 _ (by decide +kernel) (by rfl)
+
+private theorem hit15lr : Verified (((Data.g15).take 8).drop 3) := join 4 hit15lrl hit15lrr
+
+private theorem hit15l : Verified ((Data.g15).take 8) := join 3 hit15ll hit15lr
+
+private theorem hit15rll : Verified ((((Data.g15).drop 8).take 11).take 6) :=
+  from_segment 108 6 _ (by decide +kernel) (by rfl)
+
+private theorem hit15rlr : Verified ((((Data.g15).drop 8).take 11).drop 6) :=
+  from_segment 114 5 _ (by decide +kernel) (by rfl)
+
+private theorem hit15rl : Verified (((Data.g15).drop 8).take 11) := join 6 hit15rll hit15rlr
+
+private theorem hit15rrl : Verified ((((Data.g15).drop 8).drop 11).take 1) :=
+  from_segment 119 1 _ (by decide +kernel) (by rfl)
+
+private theorem hit15rrr : Verified ((((Data.g15).drop 8).drop 11).drop 1) :=
+  from_segment 120 2 _ (by decide +kernel) (by rfl)
+
+private theorem hit15rr : Verified (((Data.g15).drop 8).drop 11) := join 1 hit15rrl hit15rrr
+
+private theorem hit15r : Verified ((Data.g15).drop 8) := join 11 hit15rl hit15rr
+
+private theorem hit15 : Verified (Data.g15) := join 8 hit15l hit15r
+
+private theorem hit16llll : Verified (((((Data.g16).take 15).take 3).take 2).take 1) :=
+  from_segment 122 1 _ (by decide +kernel) (by rfl)
+
+private theorem hit16lllr : Verified (((((Data.g16).take 15).take 3).take 2).drop 1) :=
+  from_segment 123 1 _ (by decide +kernel) (by rfl)
+
+private theorem hit16lll : Verified ((((Data.g16).take 15).take 3).take 2) := join 1 hit16llll hit16lllr
+
+private theorem hit16llr : Verified ((((Data.g16).take 15).take 3).drop 2) :=
+  from_segment 124 1 _ (by decide +kernel) (by rfl)
+
+private theorem hit16ll : Verified (((Data.g16).take 15).take 3) := join 2 hit16lll hit16llr
+
+private theorem hit16lrll : Verified (((((Data.g16).take 15).drop 3).take 8).take 2) :=
+  from_segment 125 2 _ (by decide +kernel) (by rfl)
+
+private theorem hit16lrlr : Verified (((((Data.g16).take 15).drop 3).take 8).drop 2) :=
+  from_segment 127 6 _ (by decide +kernel) (by rfl)
+
+private theorem hit16lrl : Verified ((((Data.g16).take 15).drop 3).take 8) := join 2 hit16lrll hit16lrlr
+
+private theorem hit16lrrl : Verified (((((Data.g16).take 15).drop 3).drop 8).take 3) :=
+  from_segment 133 3 _ (by decide +kernel) (by rfl)
+
+private theorem hit16lrrr : Verified (((((Data.g16).take 15).drop 3).drop 8).drop 3) :=
+  from_segment 136 1 _ (by decide +kernel) (by rfl)
+
+private theorem hit16lrr : Verified ((((Data.g16).take 15).drop 3).drop 8) := join 3 hit16lrrl hit16lrrr
+
+private theorem hit16lr : Verified (((Data.g16).take 15).drop 3) := join 8 hit16lrl hit16lrr
+
+private theorem hit16l : Verified ((Data.g16).take 15) := join 3 hit16ll hit16lr
+
+private theorem hit16rlll : Verified (((((Data.g16).drop 15).take 16).take 10).take 7) :=
+  from_segment 137 7 _ (by decide +kernel) (by rfl)
+
+private theorem hit16rllr : Verified (((((Data.g16).drop 15).take 16).take 10).drop 7) :=
+  from_segment 144 3 _ (by decide +kernel) (by rfl)
+
+private theorem hit16rll : Verified ((((Data.g16).drop 15).take 16).take 10) := join 7 hit16rlll hit16rllr
+
+private theorem hit16rlrl : Verified (((((Data.g16).drop 15).take 16).drop 10).take 5) :=
+  from_segment 147 5 _ (by decide +kernel) (by rfl)
+
+private theorem hit16rlrr : Verified (((((Data.g16).drop 15).take 16).drop 10).drop 5) :=
+  from_segment 152 1 _ (by decide +kernel) (by rfl)
+
+private theorem hit16rlr : Verified ((((Data.g16).drop 15).take 16).drop 10) := join 5 hit16rlrl hit16rlrr
+
+private theorem hit16rl : Verified (((Data.g16).drop 15).take 16) := join 10 hit16rll hit16rlr
+
+private theorem hit16rrl : Verified ((((Data.g16).drop 15).drop 16).take 4) :=
+  from_segment 153 4 _ (by decide +kernel) (by rfl)
+
+private theorem hit16rrr : Verified ((((Data.g16).drop 15).drop 16).drop 4) :=
+  from_segment 157 6 _ (by decide +kernel) (by rfl)
+
+private theorem hit16rr : Verified (((Data.g16).drop 15).drop 16) := join 4 hit16rrl hit16rrr
+
+private theorem hit16r : Verified ((Data.g16).drop 15) := join 16 hit16rl hit16rr
+
+private theorem hit16 : Verified (Data.g16) := join 15 hit16l hit16r
+
+private theorem hit17lll : Verified ((((Data.g17).take 10).take 3).take 2) :=
+  from_segment 163 2 _ (by decide +kernel) (by rfl)
+
+private theorem hit17llr : Verified ((((Data.g17).take 10).take 3).drop 2) :=
+  from_segment 165 1 _ (by decide +kernel) (by rfl)
+
+private theorem hit17ll : Verified (((Data.g17).take 10).take 3) := join 2 hit17lll hit17llr
+
+private theorem hit17lrl : Verified ((((Data.g17).take 10).drop 3).take 2) :=
+  from_segment 166 2 _ (by decide +kernel) (by rfl)
+
+private theorem hit17lrr : Verified ((((Data.g17).take 10).drop 3).drop 2) :=
+  from_segment 168 5 _ (by decide +kernel) (by rfl)
+
+private theorem hit17lr : Verified (((Data.g17).take 10).drop 3) := join 2 hit17lrl hit17lrr
+
+private theorem hit17l : Verified ((Data.g17).take 10) := join 3 hit17ll hit17lr
+
+private theorem hit17rll : Verified ((((Data.g17).drop 10).take 7).take 2) :=
+  from_segment 173 2 _ (by decide +kernel) (by rfl)
+
+private theorem hit17rlr : Verified ((((Data.g17).drop 10).take 7).drop 2) :=
+  from_segment 175 5 _ (by decide +kernel) (by rfl)
+
+private theorem hit17rl : Verified (((Data.g17).drop 10).take 7) := join 2 hit17rll hit17rlr
+
+private theorem hit17rrl : Verified ((((Data.g17).drop 10).drop 7).take 5) :=
+  from_segment 180 5 _ (by decide +kernel) (by rfl)
+
+private theorem hit17rrr : Verified ((((Data.g17).drop 10).drop 7).drop 5) :=
+  from_segment 185 5 _ (by decide +kernel) (by rfl)
+
+private theorem hit17rr : Verified (((Data.g17).drop 10).drop 7) := join 5 hit17rrl hit17rrr
+
+private theorem hit17r : Verified ((Data.g17).drop 10) := join 7 hit17rl hit17rr
+
+private theorem hit17 : Verified (Data.g17) := join 10 hit17l hit17r
+
+private theorem hit18ll : Verified (((Data.g18).take 8).take 4) :=
+  from_segment 190 4 _ (by decide +kernel) (by rfl)
+
+private theorem hit18lr : Verified (((Data.g18).take 8).drop 4) :=
+  from_segment 194 4 _ (by decide +kernel) (by rfl)
+
+private theorem hit18l : Verified ((Data.g18).take 8) := join 4 hit18ll hit18lr
+
+private theorem hit18rl : Verified (((Data.g18).drop 8).take 1) :=
+  from_segment 198 1 _ (by decide +kernel) (by rfl)
+
+private theorem hit18rr : Verified (((Data.g18).drop 8).drop 1) :=
+  from_segment 199 7 _ (by decide +kernel) (by rfl)
+
+private theorem hit18r : Verified ((Data.g18).drop 8) := join 1 hit18rl hit18rr
+
+private theorem hit18 : Verified (Data.g18) := join 8 hit18l hit18r
+
+private theorem hit19lll : Verified ((((Data.g19).take 18).take 10).take 5) :=
+  from_segment 206 5 _ (by decide +kernel) (by rfl)
+
+private theorem hit19llr : Verified ((((Data.g19).take 18).take 10).drop 5) :=
+  from_segment 211 5 _ (by decide +kernel) (by rfl)
+
+private theorem hit19ll : Verified (((Data.g19).take 18).take 10) := join 5 hit19lll hit19llr
+
+private theorem hit19lrl : Verified ((((Data.g19).take 18).drop 10).take 1) :=
+  from_segment 216 1 _ (by decide +kernel) (by rfl)
+
+private theorem hit19lrrl : Verified (((((Data.g19).take 18).drop 10).drop 1).take 2) :=
+  from_segment 217 2 _ (by decide +kernel) (by rfl)
+
+private theorem hit19lrrr : Verified (((((Data.g19).take 18).drop 10).drop 1).drop 2) :=
+  from_segment 219 5 _ (by decide +kernel) (by rfl)
+
+private theorem hit19lrr : Verified ((((Data.g19).take 18).drop 10).drop 1) := join 2 hit19lrrl hit19lrrr
+
+private theorem hit19lr : Verified (((Data.g19).take 18).drop 10) := join 1 hit19lrl hit19lrr
+
+private theorem hit19l : Verified ((Data.g19).take 18) := join 10 hit19ll hit19lr
+
+private theorem hit19rlll : Verified (((((Data.g19).drop 18).take 20).take 8).take 5) :=
+  from_segment 224 5 _ (by decide +kernel) (by rfl)
+
+private theorem hit19rllr : Verified (((((Data.g19).drop 18).take 20).take 8).drop 5) :=
+  from_segment 229 3 _ (by decide +kernel) (by rfl)
+
+private theorem hit19rll : Verified ((((Data.g19).drop 18).take 20).take 8) := join 5 hit19rlll hit19rllr
+
+private theorem hit19rlr : Verified ((((Data.g19).drop 18).take 20).drop 8) :=
+  from_segment 232 12 _ (by decide +kernel) (by rfl)
+
+private theorem hit19rl : Verified (((Data.g19).drop 18).take 20) := join 8 hit19rll hit19rlr
+
+private theorem hit19rrl : Verified ((((Data.g19).drop 18).drop 20).take 8) :=
+  from_segment 244 8 _ (by decide +kernel) (by rfl)
+
+private theorem hit19rrrl : Verified (((((Data.g19).drop 18).drop 20).drop 8).take 4) :=
+  from_segment 252 4 _ (by decide +kernel) (by rfl)
+
+private theorem hit19rrrr : Verified (((((Data.g19).drop 18).drop 20).drop 8).drop 4) :=
+  from_segment 256 6 _ (by decide +kernel) (by rfl)
+
+private theorem hit19rrr : Verified ((((Data.g19).drop 18).drop 20).drop 8) := join 4 hit19rrrl hit19rrrr
+
+private theorem hit19rr : Verified (((Data.g19).drop 18).drop 20) := join 8 hit19rrl hit19rrr
+
+private theorem hit19r : Verified ((Data.g19).drop 18) := join 20 hit19rl hit19rr
+
+private theorem hit19 : Verified (Data.g19) := join 18 hit19l hit19r
+
+private theorem hit20lll : Verified ((((Data.g20).take 39).take 7).take 3) :=
+  from_segment 262 3 _ (by decide +kernel) (by rfl)
+
+private theorem hit20llr : Verified ((((Data.g20).take 39).take 7).drop 3) :=
+  from_segment 265 4 _ (by decide +kernel) (by rfl)
+
+private theorem hit20ll : Verified (((Data.g20).take 39).take 7) := join 3 hit20lll hit20llr
+
+private theorem hit20lrl : Verified ((((Data.g20).take 39).drop 7).take 18) :=
+  from_segment 269 18 _ (by decide +kernel) (by rfl)
+
+private theorem hit20lrr : Verified ((((Data.g20).take 39).drop 7).drop 18) :=
+  from_segment 287 14 _ (by decide +kernel) (by rfl)
+
+private theorem hit20lr : Verified (((Data.g20).take 39).drop 7) := join 18 hit20lrl hit20lrr
+
+private theorem hit20l : Verified ((Data.g20).take 39) := join 7 hit20ll hit20lr
+
+private theorem hit20rll : Verified ((((Data.g20).drop 39).take 8).take 5) :=
+  from_segment 301 5 _ (by decide +kernel) (by rfl)
+
+private theorem hit20rlr : Verified ((((Data.g20).drop 39).take 8).drop 5) :=
+  from_segment 306 3 _ (by decide +kernel) (by rfl)
+
+private theorem hit20rl : Verified (((Data.g20).drop 39).take 8) := join 5 hit20rll hit20rlr
+
+private theorem hit20rrl : Verified ((((Data.g20).drop 39).drop 8).take 17) :=
+  from_segment 309 17 _ (by decide +kernel) (by rfl)
+
+private theorem hit20rrr : Verified ((((Data.g20).drop 39).drop 8).drop 17) :=
+  from_segment 326 15 _ (by decide +kernel) (by rfl)
+
+private theorem hit20rr : Verified (((Data.g20).drop 39).drop 8) := join 17 hit20rrl hit20rrr
+
+private theorem hit20r : Verified ((Data.g20).drop 39) := join 8 hit20rl hit20rr
+
+private theorem hit20 : Verified (Data.g20) := join 39 hit20l hit20r
+
+private theorem hit21lll : Verified ((((Data.g21).take 34).take 18).take 9) :=
+  from_segment 341 9 _ (by decide +kernel) (by rfl)
+
+private theorem hit21llr : Verified ((((Data.g21).take 34).take 18).drop 9) :=
+  from_segment 350 9 _ (by decide +kernel) (by rfl)
+
+private theorem hit21ll : Verified (((Data.g21).take 34).take 18) := join 9 hit21lll hit21llr
+
+private theorem hit21lrl : Verified ((((Data.g21).take 34).drop 18).take 9) :=
+  from_segment 359 9 _ (by decide +kernel) (by rfl)
+
+private theorem hit21lrr : Verified ((((Data.g21).take 34).drop 18).drop 9) :=
+  from_segment 368 7 _ (by decide +kernel) (by rfl)
+
+private theorem hit21lr : Verified (((Data.g21).take 34).drop 18) := join 9 hit21lrl hit21lrr
+
+private theorem hit21l : Verified ((Data.g21).take 34) := join 18 hit21ll hit21lr
+
+private theorem hit21rll : Verified ((((Data.g21).drop 34).take 3).take 1) :=
+  from_segment 375 1 _ (by decide +kernel) (by rfl)
+
+private theorem hit21rlr : Verified ((((Data.g21).drop 34).take 3).drop 1) :=
+  from_segment 376 2 _ (by decide +kernel) (by rfl)
+
+private theorem hit21rl : Verified (((Data.g21).drop 34).take 3) := join 1 hit21rll hit21rlr
+
+private theorem hit21rrl : Verified ((((Data.g21).drop 34).drop 3).take 17) :=
+  from_segment 378 17 _ (by decide +kernel) (by rfl)
+
+private theorem hit21rrr : Verified ((((Data.g21).drop 34).drop 3).drop 17) :=
+  from_segment 395 11 _ (by decide +kernel) (by rfl)
+
+private theorem hit21rr : Verified (((Data.g21).drop 34).drop 3) := join 17 hit21rrl hit21rrr
+
+private theorem hit21r : Verified ((Data.g21).drop 34) := join 3 hit21rl hit21rr
+
+private theorem hit21 : Verified (Data.g21) := join 34 hit21l hit21r
+
+private theorem hit22ll : Verified (((Data.g22).take 30).take 16) :=
+  from_segment 406 16 _ (by decide +kernel) (by rfl)
+
+private theorem hit22lr : Verified (((Data.g22).take 30).drop 16) :=
+  from_segment 422 14 _ (by decide +kernel) (by rfl)
+
+private theorem hit22l : Verified ((Data.g22).take 30) := join 16 hit22ll hit22lr
+
+private theorem hit22rll : Verified ((((Data.g22).drop 30).take 14).take 12) :=
+  from_segment 436 12 _ (by decide +kernel) (by rfl)
+
+private theorem hit22rlr : Verified ((((Data.g22).drop 30).take 14).drop 12) :=
+  from_segment 448 2 _ (by decide +kernel) (by rfl)
+
+private theorem hit22rl : Verified (((Data.g22).drop 30).take 14) := join 12 hit22rll hit22rlr
+
+private theorem hit22rr : Verified (((Data.g22).drop 30).drop 14) :=
+  from_segment 450 15 _ (by decide +kernel) (by rfl)
+
+private theorem hit22r : Verified ((Data.g22).drop 30) := join 14 hit22rl hit22rr
+
+private theorem hit22 : Verified (Data.g22) := join 30 hit22l hit22r
+
+private theorem hit23l : Verified ((Data.g23).take 6) :=
+  from_segment 465 6 _ (by decide +kernel) (by rfl)
+
+private theorem hit23r : Verified ((Data.g23).drop 6) :=
+  from_segment 471 12 _ (by decide +kernel) (by rfl)
+
+private theorem hit23 : Verified (Data.g23) := join 6 hit23l hit23r
+
+theorem verified : Verified catalogue :=
+  (Verified.append (Verified.append (Verified.append (Verified.append hit00
+    (Verified.append hit01
+    hit02))
+    (Verified.append hit03
+    (Verified.append hit04
+    hit05)))
+    (Verified.append (Verified.append hit06
+    (Verified.append hit07
+    hit08))
+    (Verified.append hit09
+    (Verified.append hit10
+    hit11))))
+    (Verified.append (Verified.append (Verified.append hit12
+    (Verified.append hit13
+    hit14))
+    (Verified.append hit15
+    (Verified.append hit16
+    hit17)))
+    (Verified.append (Verified.append hit18
+    (Verified.append hit19
+    hit20))
+    (Verified.append hit21
+    (Verified.append hit22
+    hit23)))))
+
+#print axioms verified
+end BBP.Prime13.Rank.Fast.Joint
+
+-- RankAction.lean
+/-!
+# The common scalar in a transported frequency row
+
+The preliminary automorphism γ need not preserve a chosen radical.
+The quotient of the two conjugates of its image is an Nth root of
+unity. Its hth power is the sign e. This gives the common factor b
+and the alternating factor e^j, even for a residue other than one.
+-/
+noncomputable section
+namespace BBP.Prime13.Rank
+open BBP.Coordinates BBP.Transform BBP.Analytic BBP.Plane Finset
+open scoped Classical ComplexConjugate
+set_option maxHeartbeats 2700000
+set_option maxRecDepth 8192
+variable {h m r n : ℕ} {A : ℕ → ℚ} {z t e : ℂ}
+
+theorem amp_action (hn : 0 < m*h) (hm : Even m) (hz : IsPrimitiveRoot z (m*h))
+    (ht : t ≠ 0) (hr : ∃ q : ℚ, (t⁻¹^h)^2 = q) (γ σ : RadAut)
+    (he : e = 1 ∨ e = -1) (ha : σ (t⁻¹^h) = e*t⁻¹^h) :
+    ∃ b : ℂ, b ≠ 0 ∧ ∀ j : ℕ,
+      σ (amp n h A t z γ j) = b * e^j * amp n h A t z γ j := by
+  have : NeZero (m*h) := ⟨hn.ne'⟩
+  obtain ⟨q,hq⟩ := hr
+  have hsq : (γ (t⁻¹^h))^2 = (t⁻¹^h)^2 := by
+    rw [← _root_.map_pow,hq,map_ratCast]
+  let R := γ (t⁻¹)
+  have hR0 : R ≠ 0 := by simp [R,ht]
+  have hR : σ (R^h) = e * R^h := by
+    unfold R
+    rw [← _root_.map_pow]
+    rcases sq_eq_sq_iff_eq_or_eq_neg.mp hsq with hs|hs
+    · rw [hs,ha]
+    · rw [hs,_root_.map_neg,ha,mul_neg]
+  let b := σ R / R
+  have hb : b ≠ 0 := div_ne_zero (by simpa using hR0) hR0
+  have hbh : b^h = e := by
+    rw [show b = σ R/R from rfl,div_pow,← _root_.map_pow,hR,mul_div_cancel_right₀ _ (pow_ne_zero _ hR0)]
+  have hbN : b^(m*h) = 1 := by
+    rw [Nat.mul_comm,pow_mul,hbh]
+    rcases he with rfl|rfl
+    · rw [one_pow]
+    · exact hm.neg_one_pow
+  obtain ⟨l,_,hl⟩ := hz.eq_pow_of_pow_eq_one
+    (show (γ.symm b)^(m*h) = 1 by rw [← _root_.map_pow,hbN,_root_.map_one])
+  have hk (k j : ℕ) (hkj : γ (z^k) = z^(apart h j)) : b^k = γ.symm b*e^j := by
+    calc
+      _ = (γ.symm b)^(apart h j) := by
+        have heq : γ (z^l) = b := by rw [hl,γ.apply_symm_apply]
+        rw [← hl]
+        conv_lhs => rw [← heq,← _root_.map_pow,← pow_mul z l k,Nat.mul_comm l k,
+          pow_mul z k l,_root_.map_pow,hkj]
+        rw [← pow_mul,← pow_mul,Nat.mul_comm l]
+      _ = _ := by
+        rw [apart,pow_add,pow_one,pow_mul,← _root_.map_pow,hbh]
+        have hg : γ.symm e = e := by rcases he with rfl|rfl <;> simp
+        rw [hg]
+  refine ⟨γ.symm b,by simpa using hb,fun j => ?_⟩
+  unfold amp
+  rw [_root_.map_sum,mul_sum]
+  refine sum_congr rfl fun k _ => ?_
+  split
+  next h =>
+    have hσ : σ R = b*R := by rw [show b = σ R/R from rfl,div_mul_cancel₀ _ hR0]
+    rw [_root_.map_mul,map_ratCast,_root_.map_pow]
+    change σ (_ * R^k) = _ * (_ * R^k)
+    rw [_root_.map_mul,map_ratCast,_root_.map_pow,hσ,mul_pow,hk k j h]
+    ring
+  next => simp
+
+#print axioms amp_action
+end BBP.Prime13.Rank
+end
+
+-- LogEnclosure.lean
+/-!
+# Integer enclosures for logarithmic residue sums
+
+The precision parameters are explicit. The same proof applies to any
+selection of positive offsets, including a pair of opposite residues.
+-/
+noncomputable section
+namespace BBP.Prime13.Enclose
+set_option maxHeartbeats 2300000
+set_option maxRecDepth 8192
+open Finset
+variable {ρ : ℝ} {b W L Q N : ℕ}
+
+def power (W b : ℕ) : ℕ → ℕ
+  | 0 => W
+  | i+1 => b * power W b i / W
+
+theorem floor_bounds (u : ℕ) (hw : 0 < W) :
+    ((u/W:ℕ):ℝ) * W ≤ (u:ℝ) ∧ (u:ℝ) ≤ (((u/W:ℕ):ℝ)+1) * W := by
+  constructor
+  · exact_mod_cast Nat.div_mul_le_self u W
+  · have h := Nat.mod_lt u hw
+    have ht := Nat.mod_add_div u W
+    have h0 : u ≤ (u/W+1)*W := by rw [Nat.add_mul,Nat.one_mul,Nat.mul_comm (u/W)];omega
+    exact_mod_cast h0
+
+theorem power_bounds (hw : 0 < W) (hρ : 0 < ρ) (h1 : ρ < 1)
+    (hb : (b:ℝ) ≤ W*ρ) (hb' : (W:ℝ)*ρ ≤ b+2) (i : ℕ) :
+    (power W b i : ℝ) ≤ W*ρ^i ∧ (W:ℝ)*ρ^i ≤ power W b i + 3*(i:ℝ) := by
+  induction i with
+  | zero => simp [power]
+  | succ i ih =>
+    have hw' : (0:ℝ) < W := by positivity
+    have hu : (power W b i : ℝ) ≤ W :=
+      ih.1.trans (mul_le_of_le_one_right hw'.le (pow_le_one₀ hρ.le h1.le))
+    have he := floor_bounds (b*power W b i) hw
+    rw [Nat.cast_mul] at he
+    rw [power,pow_succ,Nat.cast_succ]
+    constructor
+    · apply le_of_mul_le_mul_right _ hw'
+      refine he.1.trans ?_
+      calc
+        _ ≤ ((W:ℝ)*ρ)*(W*ρ^i) := mul_le_mul hb ih.1 (by positivity) (by positivity)
+        _ = _ := by ring
+    · have hle : (W:ℝ)*ρ*(power W b i) ≤
+          ((((b*power W b i/W:ℕ):ℝ)+1)*W) + 2*W := by
+        have h := mul_le_mul_of_nonneg_right hb' (Nat.cast_nonneg (α:=ℝ) (power W b i))
+        linarith
+      have hinc := mul_le_mul_of_nonneg_right ih.2 hρ.le
+      have hstep : (power W b i:ℝ)*ρ ≤ ((b*power W b i/W:ℕ):ℝ)+3 := by
+        apply le_of_mul_le_mul_right _ hw'
+        linarith
+      have hg := mul_le_mul_of_nonneg_left h1.le (show (0:ℝ) ≤ 3*i by positivity)
+      linarith
+
+def atom (ρ : ℝ) (i : ℕ) := ρ^(i+1) / ((i:ℝ)+1)
+def digit (W b i : ℕ) := power W b (i+1) / (i+1)
+
+theorem digit_bounds (hw : 0 < W) (hρ : 0 < ρ) (h1 : ρ < 1)
+    (hb : (b:ℝ) ≤ W*ρ) (hb' : (W:ℝ)*ρ ≤ b+2) (i : ℕ) :
+    (digit W b i : ℝ) ≤ W*atom ρ i ∧ (W:ℝ)*atom ρ i ≤ digit W b i + 4 := by
+  have H := power_bounds hw hρ h1 hb hb' (i+1)
+  have F := floor_bounds (power W b (i+1)) (Nat.succ_pos i)
+  change (digit W b i:ℝ) * ((i+1:ℕ):ℝ) ≤ _ ∧
+    _ ≤ ((digit W b i:ℝ)+1) * ((i+1:ℕ):ℝ) at F
+  rw [Nat.cast_succ] at H F
+  rw [atom,← mul_div_assoc]
+  constructor
+  · exact (le_div_iff₀ (by positivity)).mpr (F.1.trans H.1)
+  · rw [div_le_iff₀ (by positivity)]
+    linarith
+
+def partialSum (a : ℕ → Bool) (W b L : ℕ) :=
+  ∑ i ∈ range L, if a (i+1) then digit W b i else 0
+
+def selected (a : ℕ → Bool) (ρ : ℝ) (i : ℕ) :=
+  if a (i+1) then atom ρ i else 0
+
+def value (a : ℕ → Bool) (ρ : ℝ) := ∑' i, selected a ρ i
+
+theorem partial_bounds (a : ℕ → Bool) (hw : 0 < W) (hρ : 0 < ρ) (h1 : ρ < 1)
+    (hb : (b:ℝ) ≤ W*ρ) (hb' : (W:ℝ)*ρ ≤ b+2) (L : ℕ) :
+    (partialSum a W b L : ℝ) ≤ W * ∑ i ∈ range L, selected a ρ i ∧
+    (W:ℝ) * ∑ i ∈ range L, selected a ρ i ≤ partialSum a W b L + 4*(L:ℝ) := by
+  have eq : (4:ℝ) * L = ∑ _i ∈ range L, (4:ℝ) := by simp [mul_comm]
+  unfold partialSum
+  rw [eq,Nat.cast_sum,mul_sum,← sum_add_distrib]
+  constructor
+  · apply sum_le_sum
+    intro i _
+    unfold selected
+    split
+    · exact (digit_bounds hw hρ h1 hb hb' i).1
+    · simp
+  · apply sum_le_sum
+    intro i _
+    unfold selected
+    split
+    · exact (digit_bounds hw hρ h1 hb hb' i).2
+    · simp
+
+#print axioms power_bounds
+#print axioms digit_bounds
+#print axioms partial_bounds
+end BBP.Prime13.Enclose
+end
+
+-- LogTail.lean
+/-! # Errors after truncation and fixed-point rounding -/
+noncomputable section
+namespace BBP.Prime13.Enclose
+set_option maxHeartbeats 2700000
+set_option maxRecDepth 8192
+open Finset
+variable {ρ : ℝ} {b W L Q : ℕ}
+
+theorem selected_nonneg (a : ℕ → Bool) (hρ : 0 < ρ) (i : ℕ) :
+    0 ≤ selected a ρ i := by unfold selected atom; split <;> positivity
+
+theorem selected_le (a : ℕ → Bool) (hρ : 0 < ρ) (h1 : ρ < 1) (i : ℕ) :
+    selected a ρ i ≤ ρ^i := by
+  unfold selected atom
+  split
+  · rw [div_le_iff₀ (by positivity),pow_succ]
+    exact mul_le_mul_of_nonneg_left (by linarith [Nat.cast_nonneg (α:=ℝ) i]) (by positivity)
+  · positivity
+
+theorem series (a : ℕ → Bool) (hρ : 0 < ρ) (h1 : ρ < 1) :
+    Summable (selected a ρ) :=
+  Summable.of_nonneg_of_le (selected_nonneg a hρ) (selected_le a hρ h1)
+    (summable_geometric_of_lt_one hρ.le h1)
+
+theorem geom_loss (hρ : 0 < ρ) (h1 : ρ < 1) (L : ℕ) :
+    1 - ρ^L ≤ (L:ℝ) * (1-ρ) := by
+  induction L with
+  | zero => simp
+  | succ L ih =>
+    rw [pow_succ,Nat.cast_succ]
+    nlinarith [mul_nonneg (sub_nonneg.mpr (pow_le_one₀ hρ.le h1.le (n:=L)))
+      (sub_nonneg.mpr h1.le)]
+
+/-- The geometric tail is uniform in the chosen positive residues. -/
+theorem tail (a : ℕ → Bool) (hρ : 0 < ρ) (h1 : ρ < 1)
+    (hL : 0 < L) (hq : 0 < Q) (hc : 2*(Q:ℝ)*ρ^L ≤ 1) :
+    (Q:ℝ) * (value a ρ - ∑ i ∈ range L, selected a ρ i) ≤ 1 := by
+  have hl : 0 < (L:ℝ) := by positivity
+  have hp : 0 < 1-ρ := by linarith
+  have hsum := series a hρ h1
+  have hs := (summable_nat_add_iff L).mpr hsum
+  rw [value,← hsum.sum_add_tsum_nat_add L,add_sub_cancel_left]
+  have hm := (hasSum_geometric_of_lt_one hρ.le h1).mul_left (ρ^L/(L:ℝ))
+  have hle (i : ℕ) : selected a ρ (i+L) ≤ ρ^L / (L:ℝ) * ρ^i := by
+    unfold selected atom
+    split
+    · rw [div_mul_eq_mul_div,← pow_add,pow_succ,add_comm i L,Nat.cast_add]
+      rw [div_le_div_iff₀ (by positivity) hl]
+      rw [mul_assoc]
+      exact mul_le_mul_of_nonneg_left
+        (by nlinarith [Nat.cast_nonneg (α:=ℝ) i]) (by positivity)
+    · positivity
+  refine (mul_le_mul_of_nonneg_left ((hs.tsum_le_tsum hle hm.summable).trans_eq hm.tsum_eq)
+    (Nat.cast_nonneg Q)).trans ?_
+  have hq1 : (1:ℝ) ≤ Q := by exact_mod_cast hq
+  have he := mul_le_mul_of_nonneg_right hq1 (show 0 ≤ ρ^L by positivity)
+  have ht := geom_loss hρ h1 L
+  field_simp
+  nlinarith
+
+theorem root_error {U V h : ℕ} (_hw : 0 < W) (hu : 0 < U) (hh : 0 < h)
+    (hρ : 0 < ρ) (he : ρ^(2*h) = (V:ℝ)/U)
+    (hlo : U*b^(2*h) ≤ V*W^(2*h)) (hhi : V*W^(2*h) ≤ U*(b+2)^(2*h)) :
+    (b:ℝ) ≤ W*ρ ∧ (W:ℝ)*ρ ≤ b+2 := by
+  have heq : (U:ℝ)*(W*ρ)^(2*h) = V* (W:ℝ)^(2*h) := by
+    rw [mul_pow,he]; field_simp
+  have h1 : (U:ℝ)*b^(2*h) ≤ V*(W:ℝ)^(2*h) := by exact_mod_cast hlo
+  have h2 : (V:ℝ)*W^(2*h) ≤ U*((b:ℝ)+2)^(2*h) := by exact_mod_cast hhi
+  rw [← heq] at h1 h2
+  constructor
+  · by_contra! h
+    exact h1.not_gt (mul_lt_mul_of_pos_left (pow_lt_pow_left₀ h (by positivity)
+      (by positivity)) (by positivity))
+  · by_contra! h
+    exact h2.not_gt (mul_lt_mul_of_pos_left (pow_lt_pow_left₀ h (by positivity)
+      (by positivity)) (by positivity))
+
+theorem truncation {U V h k : ℕ} (hu : 0 < U)
+    (he : ρ^(2*h) = (V:ℝ)/U) (hk : 2*V^k ≤ U^k) :
+    2*((2^128:ℕ):ℝ)*ρ^(2*h*k*136) ≤ 1 := by
+  have h0 : 0 < (U:ℝ)^k := by positivity
+  have ht : ((V:ℝ)/U)^k ≤ 1/2 := by
+    rw [div_pow,div_le_div_iff₀ h0 (by norm_num),one_mul,mul_comm]
+    exact_mod_cast hk
+  rw [pow_mul,pow_mul,he]
+  have hpos : (0:ℝ) ≤ (V/U:ℝ)^k := by positivity
+  refine (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hpos ht 136)
+    (by positivity : (0:ℝ) ≤ 2*((2^128:ℕ):ℝ))).trans ?_
+  norm_num
+
+#print axioms tail
+#print axioms root_error
+#print axioms truncation
+end BBP.Prime13.Enclose
+end
+
+-- LogJump.lean
+/-! # Fast fixed-point powers and sums in a residue class -/
+noncomputable section
+namespace BBP.Prime13.Enclose
+open Rank Fast Finset
+set_option maxHeartbeats 2600000
+set_option maxRecDepth 8192
+variable {ρ : ℝ} {b W n m u v h E N r d w : ℕ}
+
+def Near (ρ : ℝ) (W n a : ℕ) : Prop :=
+  (a:ℝ) ≤ W*ρ^n ∧ (W:ℝ)*ρ^n+1 ≤ a + 3*(n:ℝ)
+
+theorem Near.mul {a c : ℕ} (hw : 0 < W) (hρ : 0 < ρ) (h1 : ρ < 1)
+    (ha : Near ρ W n a) (hc : Near ρ W m c) :
+    Near ρ W (n+m) (a*c/W) := by
+  have hw' : (0:ℝ) < W := by positivity
+  have he := floor_bounds (a*c) hw
+  rw [Nat.cast_mul] at he
+  have hle := pow_le_one₀ hρ.le h1.le (n:=n)
+  have hle' := pow_le_one₀ hρ.le h1.le (n:=m)
+  have hca := hc.1.trans (mul_le_of_le_one_right hw'.le hle')
+  constructor
+  · rw [pow_add]
+    apply le_of_mul_le_mul_right _ hw'
+    refine he.1.trans ?_
+    exact (mul_le_mul ha.1 hc.1 (by positivity) (by positivity)).trans_eq (by ring)
+  · rw [pow_add,Nat.cast_add]
+    have h2 := mul_le_mul_of_nonneg_right ha.2 (by positivity : 0 ≤ (c:ℝ))
+    have h3 := mul_le_mul_of_nonneg_right hc.2 (by positivity : 0 ≤ (W:ℝ)*ρ^n)
+    have e1 := mul_le_mul_of_nonneg_left hca
+      (show (0:ℝ) ≤ 3*n-1 by linarith [ha.1,ha.2])
+    have e2 := mul_le_mul_of_nonneg_left
+      (mul_le_of_le_one_right hw'.le hle) (show (0:ℝ) ≤ 3*m-1 by linarith [hc.1,hc.2])
+    apply le_of_mul_le_mul_right _ hw'
+    linarith only [h2,h3,e1,e2,he.2]
+
+theorem power_near (hw : 0 < W) (hρ : 0 < ρ) (h1 : ρ < 1)
+    (hb : (b:ℝ) ≤ W*ρ) (hb' : (W:ℝ)*ρ ≤ b+2)
+    (fuel : ℕ) (hn : 0 < n) (hs : n < 2^fuel) :
+    Near ρ W n (Fast.power W b fuel n) := by
+  have hbase : Near ρ W 1 b := by
+    simp only [Near,pow_one,Nat.cast_one]
+    exact ⟨hb,by linarith⟩
+  induction fuel generalizing n with
+  | zero => simp at hs;omega
+  | succ f ih =>
+    rw [Fast.power,ite_eq_right hn.ne']
+    split
+    · rename_i he
+      subst n
+      exact hbase
+    · rw [pow_succ] at hs
+      have h := ih (n:=n/2) (by omega) (by omega)
+      have hd := Near.mul hw hρ h1 h h
+      dsimp only
+      split
+      · convert hd using 1
+        omega
+      · convert Near.mul hw hρ h1 hd hbase using 1
+        omega
+
+theorem step_near (hu : 0 < u) (hN : 0 < N) (hE : N = 2*h*E)
+    (he : ρ^(2*h) = (v:ℝ)/u) :
+    Near ρ W N (step W u v E) := by
+  have eq : (W:ℝ)*ρ^N = (W*v^E:ℕ)/(u:ℝ)^E := by
+    rw [hE,pow_mul,he,div_pow,Nat.cast_mul,Nat.cast_pow,mul_div_assoc]
+  have H := floor_bounds (W*v^E) (by positivity : 0 < u^E)
+  rw [Nat.cast_pow] at H
+  have hp : (0:ℝ) < (u:ℝ)^E := by positivity
+  unfold Near step
+  rw [eq]
+  have h0 : (1:ℝ) ≤ N := by exact_mod_cast hN
+  exact ⟨(le_div_iff₀ hp).mpr H.1,by linarith [(div_le_iff₀ hp).mpr H.2]⟩
+
+def prog (ρ : ℝ) (N r i : ℕ) := ρ^(r+i*N)/((r+i*N:ℕ):ℝ)
+
+theorem walk_near (hw : 0 < W) (hρ : 0 < ρ) (h1 : ρ < 1)
+    (hr : 0 < r) (hi : Near ρ W r w) (hd : Near ρ W N d) (k : ℕ) :
+    Near ρ W (r+k*N) (walk W N d r w k).1 ∧
+    ((walk W N d r w k).2:ℝ) ≤ W*(∑ i ∈ range k, prog ρ N r i) ∧
+    (W:ℝ)*(∑ i ∈ range k, prog ρ N r i) ≤ (walk W N d r w k).2 + 4*(k:ℝ) := by
+  induction k with
+  | zero => simpa [walk] using hi
+  | succ k ih =>
+    let p := walk W N d r w k
+    have h0 : 0 < r+k*N := by positivity
+    have hp : (0:ℝ) < (↑(r+k*N:ℕ):ℝ) := by positivity
+    have hx := floor_bounds p.1 h0
+    have ht : Near ρ W (r+k*N) p.1 := ih.1
+    have lo : ((p.1/(r+k*N):ℕ):ℝ) ≤ W*prog ρ N r k := by
+      rw [prog,← mul_div_assoc,le_div_iff₀ hp]
+      exact hx.1.trans ht.1
+    have hi' : (W:ℝ)*prog ρ N r k ≤ ((p.1/(r+k*N):ℕ):ℝ) + 4 := by
+      rw [prog,← mul_div_assoc,div_le_iff₀ hp]
+      linarith only [ht.2,hx.2]
+    rw [walk,Nat.succ_mul,← add_assoc,sum_range_succ]
+    refine ⟨Near.mul hw hρ h1 ht hd,?_⟩
+    simp only [Nat.cast_add,Nat.cast_succ]
+    dsimp [p] at lo hi'
+    constructor <;> linarith [ih.2.1,ih.2.2]
+
+#print axioms Near.mul
+#print axioms power_near
+#print axioms step_near
+#print axioms walk_near
+end BBP.Prime13.Enclose
+end
+
+-- LogProgression.lean
+/-! # Enclosures on arithmetic progressions -/
+noncomputable section
+namespace BBP.Prime13.Enclose
+open Rank.Fast Finset
+set_option maxHeartbeats 2600000
+set_option maxRecDepth 8192
+variable {ρ : ℝ} {b W u v h E N r k K Q : ℕ}
+
+def seriesAt (ρ : ℝ) (N r : ℕ) := ∑' i, prog ρ N r i
+
+theorem prog_bounds (hρ : 0 < ρ) (h1 : ρ < 1) (hr : 0 < r) (i : ℕ) :
+    0 ≤ prog ρ N r i ∧ prog ρ N r i ≤ (ρ^N)^i := by
+  have he : r+i*N = r+N*i := by ring
+  unfold prog
+  rw [he,pow_add,pow_mul,div_le_iff₀ (by positivity)]
+  constructor
+  · positivity
+  · have hle : (1:ℝ) ≤ ↑(r+N*i:ℕ) := by exact_mod_cast (by omega : 1 ≤ r+N*i)
+    rw [mul_comm (ρ^r)]
+    exact mul_le_mul_of_nonneg_left ((pow_le_one₀ hρ.le h1.le).trans hle) (by positivity)
+
+theorem prog_tail (hρ : 0 < ρ) (h1 : ρ < 1) (hr : 0 < r) (hn : 0 < N)
+    (hK : 0 < K) (hq : 0 < Q) (hc : 2*(Q:ℝ)*(ρ^N)^K ≤ 1) :
+    let x := seriesAt ρ N r
+    let y := ∑ i ∈ range K, prog ρ N r i
+    y ≤ x ∧ (Q:ℝ) * (x-y) ≤ 1 ∧ y ≤ K := by
+  dsimp only
+  have hx := pow_lt_one₀ hρ.le h1 hn.ne'
+  have hs : Summable (prog ρ N r) := Summable.of_nonneg_of_le
+    (fun i => (prog_bounds hρ h1 hr i).1) (fun i => (prog_bounds hρ h1 hr i).2)
+    (summable_geometric_of_lt_one (by positivity) hx)
+  refine ⟨hs.sum_le_tsum _ (fun i _ => (prog_bounds hρ h1 hr i).1),?_,?_⟩
+  · have hkp : (0:ℝ) < K := by positivity
+    have hp : 0 < 1-ρ^N := by linarith
+    rw [seriesAt,← hs.sum_add_tsum_nat_add K,add_sub_cancel_left]
+    have hm := (hasSum_geometric_of_lt_one (by positivity) hx).mul_left ((ρ^N)^K/(K:ℝ))
+    have hle (i : ℕ) :
+        prog ρ N r (i+K) ≤ (ρ^N)^K/(K:ℝ) * (ρ^N)^i := by
+      have hd : (K:ℝ) ≤ ↑(r+(i+K)*N:ℕ) := by
+        exact_mod_cast (show K ≤ r+(i+K)*N by
+          have := Nat.le_mul_of_pos_right (i+K) hn
+          omega)
+      rw [prog,div_mul_eq_mul_div,← pow_add,← pow_mul]
+      rw [div_le_div_iff₀ (by positivity) hkp]
+      refine mul_le_mul ?_ hd hkp.le (by positivity)
+      exact pow_le_pow_of_le_one hρ.le h1.le (by rw [add_comm K i,mul_comm N]; omega)
+    refine (mul_le_mul_of_nonneg_left
+      ((((summable_nat_add_iff K).mpr hs).tsum_le_tsum hle hm.summable).trans_eq hm.tsum_eq)
+      (Nat.cast_nonneg Q)).trans ?_
+    have hq1 : (1:ℝ) ≤ Q := by exact_mod_cast hq
+    have he := mul_le_mul_of_nonneg_right hq1 (show 0 ≤ (ρ^N)^K by positivity)
+    have ht := geom_loss (by positivity) hx K
+    field_simp
+    nlinarith
+  · calc
+      _ ≤ ∑ _i ∈ range K, (1:ℝ) := sum_le_sum fun i _ =>
+        (prog_bounds hρ h1 hr i).2.trans (pow_le_one₀ (by positivity) hx.le)
+      _ = _ := by simp
+
+theorem count_bounds (hk : 0 < k) (hE : 0 < E) :
+    0 < count k E ∧ count k E ≤ 136*k ∧ 136*k ≤ E*count k E := by
+  unfold count
+  have h1 := Nat.mod_lt (136*k+E-1) hE
+  have h2 := Nat.mod_add_div (136*k+E-1) E
+  have h3 : 136*k ≤ E*((136*k+E-1)/E) := by omega
+  refine ⟨Nat.pos_of_ne_zero (fun h => by rw [h,mul_zero] at h3; omega),?_,h3⟩
+  apply Nat.le_of_lt_succ
+  rw [Nat.div_lt_iff_lt_mul hE,Nat.succ_mul (136*k) E]
+  have := Nat.le_mul_of_pos_right (136*k) hE
+  omega
+
+theorem progression (hw : 0 < W) (hρ : 0 < ρ) (h1 : ρ < 1)
+    (hb : (b:ℝ) ≤ W*ρ) (hb' : (W:ℝ)*ρ ≤ b+2) (hu : 0 < u)
+    (he : ρ^(2*h) = (v:ℝ)/u) (hk : 0 < k) (hhalf : 2*v^k ≤ u^k)
+    (hn : 0 < N) (hsmall : N < 65536) (hE : N = 2*E*h)
+    (hr : 0 < r) (hr' : r ≤ N) :
+    let K := count k E
+    let s := (terms W b u v E N r K : ℝ)
+    let x := seriesAt ρ N r
+    ∃ y : ℝ, 0 ≤ y ∧ y ≤ K ∧ y ≤ x ∧ ((2^128:ℕ):ℝ)*(x-y) ≤ 1 ∧
+      s ≤ W*y ∧ (W:ℝ)*y ≤ s+4*K := by
+  have hE0 : 0 < E := by by_contra! H;rw [show E=0 by omega,mul_zero,zero_mul] at hE;omega
+  have hs : N = 2*h*E := by rw [hE];ring
+  obtain ⟨hc,_,hck⟩ := count_bounds hk hE0
+  have htr : 2*((2^128:ℕ):ℝ)*(ρ^N)^(count k E) ≤ 1 := by
+    rw [← pow_mul]
+    refine le_trans (mul_le_mul_of_nonneg_left
+      (pow_le_pow_of_le_one hρ.le h1.le ?_) (by positivity)) (truncation hu he hhalf)
+    rw [hs, mul_assoc (2*h),mul_assoc (2*h),mul_comm k]
+    exact Nat.mul_le_mul_left _ hck
+  obtain ⟨hle,ht,hup⟩ := prog_tail hρ h1 hr hn hc (by decide : 0 < 2^128) htr
+  obtain ⟨_,hl,hu'⟩ := walk_near hw hρ h1 hr
+    (power_near hw hρ h1 hb hb' 16 hr (hr'.trans_lt hsmall)) (step_near hu hn hs he) (count k E)
+  exact ⟨_,sum_nonneg (fun i _ => (prog_bounds hρ h1 hr i).1),hup,hle,ht,hl,hu'⟩
+
+#print axioms prog_tail
+#print axioms count_bounds
+#print axioms progression
+end BBP.Prime13.Enclose
+end
+
+-- RankRows.lean
+/-!
+# Transport of the two real residue classes
+
+Take complex conjugation on the coefficients before the initial
+automorphism. The two targets cancel and the resulting terms are
+exactly the sums in the positive and the negative residue classes.
+-/
+noncomputable section
+namespace BBP.Prime13.Rank
+open BBP.Coordinates BBP.Transform BBP.Analytic RealSupport Enclose Finset
+open scoped ComplexConjugate
+set_option maxHeartbeats 3300000
+set_option maxRecDepth 8192
+variable {h m n r u : ℕ} {z e : ℂ} {ρ w : ℝ} {D : ℚ} {A : ℕ → ℚ}
+
+theorem log_grid (hn : 0 < n) (hz : IsPrimitiveRoot z n)
+    (hD : 1 < |D|) (ht : (ρ:ℂ)^n = (D:ℂ)⁻¹)
+    (hw : IsAlgebraic ℚ w) (hs : HasSum (term 1 D n A) (w*Real.pi)) (γ : RadAut) :
+    (∑ i ∈ range n, γ (rawWeight n A (ρ*z^i)) * (-Complex.log (1 - ρ*z^i))) =
+      -(γ ((w:ℂ)/Complex.I) * (Real.pi*Complex.I)) := by
+  have hw' : IsAlgebraic ℚ (w:ℂ) := hw.algHom (IsScalarTower.toAlgHom ℚ ℝ ℂ)
+  have hi : IsAlgebraic ℚ Complex.I :=
+    rad_alg (b := -1) (by decide : 0 < 2) (by simp [Complex.I_sq])
+  rw [← Complex.hasSum_ofReal] at hs
+  have eq := (raw_hasSum hn hD hz ht A).unique hs
+  rw [Complex.ofReal_mul,show (w:ℂ)*Real.pi = ((w:ℂ)/Complex.I)*(Real.pi*Complex.I) by
+    field_simp [Complex.I_ne_zero]] at eq
+  have hwI : IsAlgebraic ℚ ((w:ℂ)/Complex.I) := by
+    rw [div_eq_mul_inv]
+    exact hw'.mul hi.inv
+  have he := filter_transport baker_verified hn hD hz ht hwI eq γ.toLinearMap
+  rw [← Fin.sum_univ_eq_sum_range]
+  simp only [mul_neg,sum_neg_distrib]
+  exact congrArg Neg.neg he
+
+private theorem reverse_pow (hn : 0 < n) (hz : IsPrimitiveRoot z n)
+    {i : ℕ} (hi : i < n) : z^(n-i) = (z^i)⁻¹ := by
+  have hz0 := pow_ne_zero i (hz.ne_zero hn.ne')
+  apply mul_right_cancel₀ hz0
+  rw [← pow_add,Nat.sub_add_cancel hi.le,hz.pow_eq_one,inv_mul_cancel₀ hz0]
+
+theorem pair_logs (hn : 0 < n) (hz : IsPrimitiveRoot z n)
+    (hD : 1 < |D|) (ht : (ρ:ℂ)^n = (D:ℂ)⁻¹)
+    (hw : IsAlgebraic ℚ w) (hs : HasSum (term 1 D n A) (w*Real.pi))
+    (γ : RadAut) (x : ℕ → ℂ)
+    (hp : ∀ i : ℕ, γ (rawWeight n A (ρ*z^i)) =
+      ∑ j ∈ range m, x j * ((z^(apart h j))^i)⁻¹)
+    (σ : RadAut) :
+    ∑ j ∈ range m, σ (x j) * (logColumn n z (σ (z^(apart h j))) ρ +
+      logColumn n z ((σ (z^(apart h j)))⁻¹) ρ) = 0 := by
+  let τ : RadAut := Complex.conjAe.restrictScalars ℚ
+  have h1 := log_grid hn hz hD ht hw hs (γ.trans σ)
+  have h2 := log_grid hn hz hD ht hw hs ((τ.trans γ).trans σ)
+  have hk : ((τ.trans γ).trans σ) ((w:ℂ)/Complex.I) =
+      -((γ.trans σ) ((w:ℂ)/Complex.I)) := by
+    change σ (γ (conj ((w:ℂ)/Complex.I))) = -σ (γ ((w:ℂ)/Complex.I))
+    simp
+  have he := congrArg₂ (· + ·) h1 h2
+  rw [hk,neg_mul,neg_neg,neg_add_cancel,← sum_add_distrib] at he
+  rw [← he]
+  simp only [logColumn,← sum_add_distrib,mul_sum]
+  conv_lhs => rw [sum_comm]
+  refine sum_congr rfl fun i hi => ?_
+  have hz1 : ‖z‖ = 1 := by
+    apply (pow_eq_one_iff_of_nonneg (norm_nonneg z) hn.ne').mp
+    rw [← norm_pow,hz.pow_eq_one,norm_one]
+  have hrev : τ (rawWeight n A (ρ*z^i)) = rawWeight n A (ρ*z^(n-i)) := by
+    change conj (rawWeight n A (ρ*z^i)) = _
+    rw [reverse_pow hn hz (mem_range.mp hi),← inv_pow,Complex.inv_eq_conj hz1]
+    simp [rawWeight]
+  have aux (j : ℕ) : (z^(apart h j))^(n-i) = ((z^(apart h j))^i)⁻¹ := by
+    rw [← pow_mul,Nat.mul_comm (apart h j),pow_mul,reverse_pow hn hz (mem_range.mp hi),
+      inv_pow,← pow_mul,Nat.mul_comm i,pow_mul]
+  change _ = σ (γ (rawWeight n A (ρ*z^i))) * _ + σ (γ (τ (rawWeight n A (ρ*z^i)))) * _
+  rw [hrev,hp,hp]
+  simp only [aux,_root_.map_sum,_root_.map_mul,map_inv₀,_root_.map_pow,sum_mul,← sum_add_distrib]
+  refine sum_congr rfl fun j _ => ?_
+  rw [inv_pow,inv_inv]
+  ring
+
+theorem column_at (hn : 0 < n) (hz : IsPrimitiveRoot z n)
+    (hρ : 0 < ρ) (h1 : ρ < 1) (hr : 0 < r) (hle : r ≤ n) :
+    logColumn n z (z^r) ρ = (n:ℂ) * (seriesAt ρ n r:ℂ) := by
+  have hzn : ‖z‖ = 1 := by
+    apply (pow_eq_one_iff_of_nonneg (norm_nonneg z) hn.ne').mp
+    rw [← norm_pow,hz.pow_eq_one,norm_one]
+  have h := (BBP.Analytic.column hn hz
+    (fun j => show ‖(ρ:ℂ)*z^j‖ < 1 by
+      simpa [norm_mul,norm_pow,hzn,Real.norm_eq_abs,abs_of_pos hρ] using h1)
+    (by exact_mod_cast hρ.ne') hr hle).mul_left ((n:ℂ)*(ρ:ℂ)^r)
+  rw [← mul_assoc,mul_one_div,div_self (by positivity : (n:ℂ)*(ρ:ℂ)^r ≠ 0),one_mul] at h
+  have hs : Summable (prog ρ n r) := Summable.of_nonneg_of_le
+    (fun i => (prog_bounds hρ h1 hr i).1) (fun i => (prog_bounds hρ h1 hr i).2)
+    (summable_geometric_of_lt_one (by positivity) (pow_lt_one₀ hρ.le h1 hn.ne'))
+  refine HasSum.unique h ?_
+  refine ((Complex.hasSum_ofReal.mpr hs.hasSum).mul_left (n:ℂ)).congr_fun ?_
+  intro i
+  simp only [prog,Complex.ofReal_div,Complex.ofReal_pow,Complex.ofReal_natCast]
+  rw [Nat.mul_comm i n,Nat.add_comm r,pow_add,pow_mul]
+  ring
+
+def real_pair (ρ : ℝ) (n r : ℕ) : ℂ :=
+  ((seriesAt ρ n r + seriesAt ρ n (n-r) : ℝ):ℂ)
+
+theorem transported_row (hh : 0 < h) (hm : 0 < m) (hev : Even m)
+    (hz : IsPrimitiveRoot z (m*h)) (hρ : 0 < ρ) (h1 : ρ < 1)
+    (hD : 1 < |D|) (ht : (ρ:ℂ)^(m*h) = (D:ℂ)⁻¹)
+    (hw : IsAlgebraic ℚ w) (hs : HasSum (term 1 D (m*h) A) (w*Real.pi))
+    (γ : RadAut) (hg : γ ((z^m)^r) = z^m) (hA : OnResidue h (m*h) r A)
+    (hr : ∃ q : ℚ, ((ρ:ℂ)⁻¹^h)^2 = q)
+    (σ : RadAut) (hu : σ z = z^u)
+    (he : e = 1 ∨ e = -1) (ha : σ ((ρ:ℂ)⁻¹^h) = e*(ρ:ℂ)⁻¹^h)
+    (hpos : ∀ j < m, 0 < u*apart h j % (m*h)) :
+    ∑ j ∈ range m, (e^j * real_pair ρ (m*h) (u*apart h j % (m*h))) *
+      amp (m*h) h A ρ z γ j = 0 := by
+  have hn := Nat.mul_pos hm hh
+  have eq := pair_logs hn hz hD ht hw hs γ _ (profile hh hm hz hA γ hg ρ) σ
+  obtain ⟨b,hb,hact⟩ := amp_action (n := m*h) (A := A) hn hev hz
+    (by exact_mod_cast hρ.ne') hr γ σ he ha
+  apply mul_left_cancel₀ (mul_ne_zero hb (by positivity : ((m*h:ℕ):ℂ) ≠ 0))
+  rw [mul_zero,← eq,mul_sum]
+  refine sum_congr rfl fun j hj => ?_
+  let k := u*apart h j % (m*h)
+  have hk : 0 < k := hpos j (mem_range.mp hj)
+  have hkn : k < m*h := Nat.mod_lt _ hn
+  have hz' : σ (z^(apart h j)) = z^k := by
+    rw [_root_.map_pow,hu,← pow_mul]
+    exact reduceExponent hz _
+  rw [hact,hz',← reverse_pow hn hz hkn,column_at hn hz hρ h1 hk hkn.le,
+    column_at hn hz hρ h1 (Nat.sub_pos_of_lt hkn) (Nat.sub_le _ _)]
+  change _ * (e^j * real_pair ρ (m*h) k * _) = _
+  rw [real_pair,Complex.ofReal_add]
+  ring
+
+#print axioms transported_row
+end BBP.Prime13.Rank
+end
+
+-- RankCompose.lean
+/-! Passing from the termwise logarithmic estimates to the certified
+matrix bound. The entries of B below include the common scaling Q. -/
+noncomputable section
+namespace BBP.Prime13.Rank
+open Finset
+set_option maxHeartbeats 2300000
+set_option maxRecDepth 8192
+variable {c : Cert} {B : ℕ → ℕ → ℕ → ℝ} {Y : ℕ → ℕ → ℕ → ℤ}
+
+theorem Cert.convolution_bound
+    (err : ∀ i < c.d, ∀ a < c.d, ∀ j < 2*c.E,
+      |B i a j - (Y i a j:ℝ)| ≤ 8*(c.d:ℝ))
+    (hits : ∀ i < c.d, ∀ a < c.d,
+      ∑ j ∈ range (2*c.E), Y i a j = c.center i a)
+    {i a : ℕ} (hi : i < c.d) (ha : a < c.d) :
+    |(∑ j ∈ range (2*c.E), B i a j) - (c.center i a:ℝ)| ≤ (c.radius:ℝ) := by
+  rw [← hits i hi a ha,Int.cast_sum,← sum_sub_distrib]
+  calc
+    _ ≤ ∑ j ∈ range (2*c.E), |B i a j - (Y i a j:ℝ)| := abs_sum_le_sum_abs _ _
+    _ ≤ ∑ _j ∈ range (2*c.E), 8*(c.d:ℝ) := sum_le_sum fun j hj =>
+      err i hi a ha j (mem_range.mp hj)
+    _ = (c.radius:ℝ) := by
+      simp only [sum_const,nsmul_eq_mul,card_range,Cert.radius,Nat.cast_mul]
+      ring
+
+theorem Cert.convolution_sound (hc : c ∈ catalogue)
+    (err : ∀ i < c.d, ∀ a < c.d, ∀ j < 2*c.E,
+      |B i a j - (Y i a j:ℝ)| ≤ 8*(c.d:ℝ))
+    (hits : ∀ i < c.d, ∀ a < c.d,
+      ∑ j ∈ range (2*c.E), Y i a j = c.center i a)
+    {x : ℕ → ℂ}
+    (hx : ∀ i < c.d, ∑ a ∈ range c.d, ((∑ j ∈ range (2*c.E), B i a j : ℝ):ℂ) * x a = 0) :
+    ∀ a < c.d, x a = 0 :=
+  catalogue_sound (Z := fun i a => ∑ j ∈ range (2*c.E), B i a j) hc
+    (fun _ hi _ ha => Cert.convolution_bound err hits hi ha) hx
+
+theorem Params.Valid.coeff_bound {p : Params} (hv : p.Valid c) {j : ℕ}
+    (hj : j < 2*c.E) :
+    |(p.z j:ℝ)| ≤ 2*c.d ∧
+      |(p.z j:ℝ)| * (if j%2 = 0 then 1 else Real.sqrt c.D) ≤ 2*c.d := by
+  have h := hv.coeff j hj
+  unfold Params.weighted at h
+  split at h
+  · rename_i he
+    rw [mul_one] at h
+    have hr : (p.z j:ℝ)^2 ≤ (2*(c.d:ℝ))^2 := by exact_mod_cast h
+    rw [ite_eq_left he,mul_one]
+    constructor <;> nlinarith [sq_abs (p.z j:ℝ),abs_nonneg (p.z j:ℝ)]
+  · rename_i he
+    have hr : (p.z j:ℝ)^2 * c.D ≤ (2*(c.d:ℝ))^2 := by exact_mod_cast h
+    rw [ite_eq_right he]
+    have ht : 1 ≤ (c.D:ℝ) := by exact_mod_cast hv.Dpos
+    constructor
+    · have := mul_le_mul_of_nonneg_left ht (sq_nonneg (p.z j:ℝ))
+      nlinarith [sq_abs (p.z j:ℝ),abs_nonneg (p.z j:ℝ)]
+    · have hsq : (|(p.z j:ℝ)| * Real.sqrt c.D)^2 ≤ (2*(c.d:ℝ))^2 := by
+        rw [mul_pow,sq_abs,Real.sq_sqrt (by positivity)]
+        exact hr
+      nlinarith [show 0 ≤ |(p.z j:ℝ)| * Real.sqrt c.D by positivity]
+
+#print axioms Cert.convolution_bound
+#print axioms Cert.convolution_sound
+#print axioms Params.Valid.coeff_bound
+end BBP.Prime13.Rank
+end
+
+-- LogScale.lean
+/-! # Multiplicative and additive errors in the rescaling step -/
+noncomputable section
+namespace BBP.Prime13.Enclose
+set_option maxHeartbeats 2400000
+variable {W Q s z B L : ℕ} {δ y x a d : ℝ}
+
+theorem scale_bound (hw : 0 < W) (hy : 0 ≤ y) (hyl : y ≤ L)
+    (hz : (z:ℝ) ≤ W*δ) (hz' : (W:ℝ)*δ ≤ z+1) (hB : δ ≤ B)
+    (hs : (s:ℝ) ≤ W*y) (hs' : (W:ℝ)*y ≤ s+(2*(L:ℝ)^2+L))
+    (budget : ((2*L^2+L)*B+L)*Q < W) :
+    ((s*Q*z/(W*W):ℕ):ℝ) ≤ Q*δ*y ∧
+    (Q:ℝ)*δ*y ≤ ((s*Q*z/(W*W):ℕ):ℝ)+2 := by
+  have hf := floor_bounds (s*Q*z) (show 0 < W*W by positivity)
+  push_cast at hf
+  have hq : (2*(L:ℝ)^2+L)*B*(Q:ℝ)+L*Q < W := by
+    rw [← add_mul]
+    exact_mod_cast budget
+  have h0 : (0:ℝ) < W*W := by positivity
+  have h1 := mul_le_mul hs hz (Nat.cast_nonneg z) (by positivity)
+  have h2 := mul_le_mul (show (W:ℝ)*δ ≤ W*B from
+    mul_le_mul_of_nonneg_left hB (Nat.cast_nonneg W))
+    (show (W:ℝ)*y-s ≤ 2*(L:ℝ)^2+L by linarith only [hs'])
+    (sub_nonneg.mpr hs) (by positivity)
+  have h3 := mul_le_mul (hs.trans (mul_le_mul_of_nonneg_left hyl (Nat.cast_nonneg W)))
+    (show (W:ℝ)*δ-z ≤ 1 by linarith only [hz']) (sub_nonneg.mpr hz) (by positivity)
+  constructor
+  · apply le_of_mul_le_mul_right _ h0
+    linarith only [hf.1,mul_le_mul_of_nonneg_right h1 (Nat.cast_nonneg Q)]
+  · apply le_of_mul_le_mul_right _ h0
+    linarith only [hf.2,mul_lt_mul_of_pos_left hq (show (0:ℝ) < W by positivity),
+      mul_le_mul_of_nonneg_right (add_le_add h2 h3) (Nat.cast_nonneg Q)]
+
+theorem scaled_error {t : ℝ} (hyx : y ≤ x) (ht : (Q:ℝ)*(x-y) ≤ 2)
+    (hd : 0 ≤ δ) (h : t ≤ (Q:ℝ)*δ*y ∧ (Q:ℝ)*δ*y ≤ t+2)
+    (ha : |a| ≤ 2*d) (ha' : |a| *δ ≤ 2*d) :
+    |a*δ*Q*x - a*t| ≤ 8*d := by
+  rw [show a*δ*Q*x-a*t = a*((Q:ℝ)*δ*x-t) by ring,abs_mul]
+  have h0 : 0 ≤ (Q:ℝ)*δ*(x-y) := mul_nonneg (by positivity) (sub_nonneg.mpr hyx)
+  rw [abs_of_nonneg (show 0 ≤ (Q:ℝ)*δ*x-t by linarith only [h.1,h0])]
+  linarith only [ha,ha', mul_le_mul_of_nonneg_left ht (show 0 ≤ |a| *δ by positivity),
+    mul_le_mul_of_nonneg_left h.2 (abs_nonneg a)]
+#print axioms scale_bound
+#print axioms scaled_error
+end BBP.Prime13.Enclose
+end
+
+-- RankReal.lean
+/-! # Full column rank for the real progression matrices
+
+The integer table is used only as a centre. All infinite progressions
+and the parity-dependent square roots below are evaluated in ℝ.
+-/
+noncomputable section
+namespace BBP.Prime13.Rank.Fast
+open Enclose Finset
+set_option maxHeartbeats 4800000
+set_option maxRecDepth 8192
+
+def actual (c : Cert) (p : Params) (ρ : ℝ) (i a j : ℕ) : ℝ :=
+  ((factor c i j * p.z (cls c a j) : ℤ):ℝ) *
+    (if cls c a j % 2 = 0 then 1 else Real.sqrt c.D) * Q *
+    (seriesAt ρ c.period (residue c i j) + seriesAt ρ c.period (c.period - residue c i j))
+
+variable {c : Cert} {p : Params} {ρ : ℝ}
+
+theorem weight_bounds (hv : p.Valid c) (l : ℕ) :
+    let δ := if l%2 = 0 then (1:ℝ) else Real.sqrt c.D
+    0 ≤ δ ∧ δ ≤ ↑(p.sq+1:ℕ) ∧ (weight p l:ℝ) ≤ W*δ ∧ (W:ℝ)*δ ≤ weight p l + 1 := by
+  dsimp only [weight]
+  split
+  · simp
+  have hs := Real.sq_sqrt (show 0 ≤ (c.D:ℝ) by positivity)
+  have hsq : (W*Real.sqrt c.D)^2 = (c.D:ℝ)*W^2 := by rw [mul_pow,hs,mul_comm]
+  have h1 : (c.D:ℝ) < (↑(p.sq+1:ℕ):ℝ)^2 := by exact_mod_cast hv.sqHi
+  have h2 : (p.zz:ℝ)^2 ≤ (c.D:ℝ)*W^2 := by exact_mod_cast hv.zzLo
+  have h3 : (c.D:ℝ)*W^2 < ((p.zz:ℝ)+1)^2 := by exact_mod_cast hv.zzHi
+  refine ⟨Real.sqrt_nonneg _,?_,?_,?_⟩
+  · nlinarith only [hs,h1,Real.sqrt_nonneg (c.D:ℝ),Nat.cast_nonneg (α:=ℝ) (p.sq+1)]
+  · nlinarith only [hsq,h2,Nat.cast_nonneg (α:=ℝ) p.zz,show 0 ≤ (W:ℝ)*Real.sqrt c.D by positivity]
+  · nlinarith only [hsq,h3,show 0 ≤ (p.zz:ℝ)+1 by positivity,show 0 ≤ (W:ℝ)*Real.sqrt c.D by positivity]
+
+theorem both_bounds (hr : Realized c p) (hρ : 0 < ρ) (h1 : ρ < 1)
+    (he : ρ^(2*c.h) = (c.v:ℝ)/c.u) {i j : ℕ} (hi : i < c.d) (hj : j < 2*c.E) :
+    let r := residue c i j
+    let x := seriesAt ρ c.period r + seriesAt ρ c.period (c.period-r)
+    let s := (both c p i j:ℝ)
+    ∃ y : ℝ, 0 ≤ y ∧ y ≤ p.L c ∧ y ≤ x ∧ (Q:ℝ)*(x-y) ≤ 2 ∧
+      s ≤ W*y ∧ (W:ℝ)*y ≤ s+(2*(p.L c:ℝ)^2+p.L c) := by
+  have hw : 0 < W := by decide
+  have hv := hr.valid
+  have hu := hv.vpos.trans hv.lt
+  have hh := hv.hpos
+  have hk := hv.kpos
+  have hE : 0 < c.E := by
+    by_contra! hn
+    have h := hr.pos
+    rw [Cert.period,show c.E = 0 by omega,mul_zero,zero_mul] at h
+    omega
+  obtain ⟨hb,hb'⟩ := root_error hw hu hh hρ he hv.rootLo hv.rootHi.le
+  obtain ⟨hlo,hhi,_⟩ := hr.good i hi j hj
+  obtain ⟨y,h0,hy,hl,ht,hs,hs'⟩ := progression hw hρ h1 hb hb' hu he hk hv.half
+    hr.pos hr.small (show c.period = 2*c.E*c.h from rfl) hlo hhi.le
+  obtain ⟨w,g0,gw,gl,gt,gs,gs'⟩ := progression hw hρ h1 hb hb' hu he hk hv.half
+    hr.pos hr.small (show c.period = 2*c.E*c.h from rfl) (Nat.sub_pos_of_lt hhi) (Nat.sub_le _ _)
+  have hK := (count_bounds hk hE).2.1
+  have hL : 2*count p.k c.E ≤ p.L c := by
+    unfold Params.L
+    have h := Nat.mul_le_mul_right p.k (Nat.le_mul_of_pos_right 272 hh)
+    omega
+  have hL' : 2*(count p.k c.E:ℝ) ≤ p.L c := by exact_mod_cast hL
+  have h4 : 2 ≤ (p.L c:ℝ) := by
+    have := (count_bounds hk hE).1
+    exact_mod_cast (show 2 ≤ p.L c by omega)
+  refine ⟨y+w,add_nonneg h0 g0,by linarith only [hy,gw,hL'],add_le_add hl gl,?_,?_,?_⟩
+  · change ((2^128:ℕ):ℝ)*_ ≤ _
+    linarith only [ht,gt]
+  · simp only [both,atResidue,Nat.cast_add]
+    linarith only [hs,gs]
+  · simp only [both,atResidue,Nat.cast_add]
+    nlinarith only [hs',gs',h4,hL']
+
+theorem error_bound (hc : c ∈ catalogue) (hr : Realized c p)
+    (hρ : 0 < ρ) (h1 : ρ < 1) (he : ρ^(2*c.h) = (c.v:ℝ)/c.u)
+    (i : ℕ) (hi : i < c.d) (a : ℕ) (_ha : a < c.d) (j : ℕ) (hj : j < 2*c.E) :
+    |actual c p ρ i a j - (entry c p i a j:ℝ)| ≤ 8*(c.d:ℝ) := by
+  obtain ⟨y,hy,hy',hx,ht,hs,hs'⟩ := both_bounds hr hρ h1 he hi hj
+  obtain ⟨hd,hB,hz,hz'⟩ := weight_bounds hr.valid (cls c a j)
+  have hw : 0 < W := by decide
+  have h := scale_bound hw hy hy' hz hz' hB hs hs' hr.valid.budget
+  have hcls : cls c a j < 2*c.E := Nat.mod_lt _ (Nat.zero_le j |>.trans_lt hj)
+  have hsg : |(factor c i j:ℝ)| = 1 := by
+    unfold factor
+    split
+    · simp
+    · rcases (catalogue_tag hc hi).2.2.2 with hf | hf <;> simp [hf]
+  obtain ⟨ha,ha'⟩ := hr.valid.coeff_bound hcls
+  unfold entry actual
+  rw [Int.cast_mul (factor c i j * p.z (cls c a j)),Int.cast_natCast]
+  apply scaled_error hx ht hd h
+  · rw [Int.cast_mul,abs_mul,hsg,one_mul]
+    exact ha
+  · rw [Int.cast_mul,abs_mul,hsg,one_mul]
+    exact ha'
+
+theorem real_rank (hc : c ∈ catalogue) (hr : Realized c p)
+    (hρ : 0 < ρ) (h1 : ρ < 1) (he : ρ^(2*c.h) = (c.v:ℝ)/c.u)
+    {x : ℕ → ℂ}
+    (hx : ∀ i < c.d, ∑ a ∈ range c.d,
+      ((∑ j ∈ range (2*c.E), actual c p ρ i a j : ℝ):ℂ) * x a = 0) :
+    ∀ a < c.d, x a = 0 :=
+  Cert.convolution_sound hc (error_bound hc hr hρ h1 he) hr.hits hx
+
+#print axioms weight_bounds
+#print axioms both_bounds
+#print axioms error_bound
+#print axioms real_rank
+end BBP.Prime13.Rank.Fast
+end
+
+-- RankGrid.lean
+/-!
+# From the real rank certificate to the vanishing of a grid
+
+The residual finite input consists of the signs of the automorphisms
+and the power sums of a set containing every active phase. Both
+conditions are separated from the real rank computation.
+-/
+noncomputable section
+namespace BBP.Prime13.Rank
+open BBP.Coordinates BBP.Transform BBP.Analytic RealSupport Enclose Finset Fast
+set_option maxHeartbeats 3800000
+set_option maxRecDepth 8192
+
+def SignLift (c : Cert) : Prop :=
+  ∀ {ρ : ℝ} {z : ℂ} {i : ℕ}, 0 < ρ → ρ^(2*c.h) = (c.v:ℝ)/c.u →
+    IsPrimitiveRoot z c.period → i < c.d →
+    ∃ σ : RadAut, σ z = z^(c.t i) ∧
+      σ (((ρ:ℂ)⁻¹)^c.h) = (c.sg i:ℂ)*((ρ:ℂ)⁻¹)^c.h
+
+def Support (c : Cert) (p : Params) : Prop :=
+  ∀ {ρ : ℝ} {z : ℂ} {r : ℕ} {A : ℕ → ℚ} {w : ℝ}, 0 < ρ →
+    ρ^(2*c.h) = (c.v:ℝ)/c.u → IsPrimitiveRoot z c.period →
+    r.Coprime c.h → OnResidue c.h c.period r A → IsAlgebraic ℚ w → w ≠ 0 →
+    HasSum (term 1 (((c.u:ℚ)/c.v)^c.E) c.period A) (w*Real.pi) →
+    ∃ Ω : Finset ℂ, Ω.card = c.d ∧
+      (∀ a < c.d, ∀ j < 2*c.E, kernel Ω a j =
+        (((p.z (cls c a j) : ℝ) *
+          (if (cls c a j)%2 = 0 then (1:ℝ) else Real.sqrt c.D) : ℝ):ℂ)) ∧
+      ∀ i < c.period, rawWeight c.period A (ρ*z^i) ≠ 0 → ((z^i)^c.h)⁻¹ ∈ Ω
+
+variable {c : Cert} {p : Params}
+
+theorem sg_complex (hc : c ∈ catalogue) {i : ℕ} (hi : i < c.d) :
+    (c.sg i : ℂ) = 1 ∨ (c.sg i : ℂ) = -1 := by
+  rcases (catalogue_tag hc hi).2.2.2 with h|h <;> simp [h]
+
+theorem factor_eq (hc : c ∈ catalogue) {i : ℕ} (hi : i < c.d) (j : ℕ) :
+    (factor c i j : ℂ) = (c.sg i : ℂ)^j := by
+  have hs : (c.sg i : ℂ)^2 = 1 := by rcases sg_complex hc hi with h|h <;> simp [h]
+  conv_rhs => rw [← Nat.mod_add_div j 2,pow_add,pow_mul,hs,one_pow,mul_one]
+  have h : j % 2 = 0 ∨ j % 2 = 1 := by omega
+  rcases h with h|h <;> simp [factor,h]
+
+theorem rank_grid (hc : c ∈ catalogue) (hr : Realized c p)
+    (hsign : SignLift c) (hsupport : Support c p) :
+    GridZero c.u c.v c.h c.E := by
+  intro r A w hcop hA hw hs
+  by_contra hw0
+  let D := ((c.u:ℚ)/c.v)^c.E
+  have hv := hr.valid.vpos
+  have hu := hr.valid.lt
+  have hu0 := hv.trans hu
+  have hh := hr.valid.hpos
+  have hh' : 0 < 2*c.h := Nat.mul_pos (by decide) hh
+  have hn : 0 < 2*c.E*c.h := hr.pos
+  have hm : 0 < 2*c.E := by by_contra! h; rw [show 2*c.E = 0 by omega,zero_mul] at hn; omega
+  have he : 0 < c.E := by omega
+  let ρ := ((c.v:ℝ)/c.u)^(((2*c.h:ℕ):ℝ)⁻¹)
+  have hρ : 0 < ρ := by unfold ρ; positivity
+  have heq : ρ^(2*c.h) = (c.v:ℝ)/c.u := by
+    unfold ρ
+    rw [← Real.rpow_mul_natCast (by positivity : 0 ≤ (c.v:ℝ)/c.u),
+      inv_mul_cancel₀ (by positivity),Real.rpow_one]
+  have hρ1 : ρ < 1 := by
+    apply (pow_lt_one_iff_of_nonneg hρ.le hh'.ne').mp
+    rw [heq,div_lt_iff₀ (by positivity),one_mul]
+    exact_mod_cast hu
+  have hρC : (ρ:ℂ)^(2*c.h) = (c.v:ℂ)/c.u := by
+    rw [← Complex.ofReal_pow,heq,Complex.ofReal_div,Complex.ofReal_natCast,Complex.ofReal_natCast]
+  have hrat : ∃ q : ℚ, ((ρ:ℂ)⁻¹^c.h)^2 = q := by
+    refine ⟨(c.u:ℚ)/c.v,?_⟩
+    rw [← pow_mul,Nat.mul_comm c.h 2,inv_pow,hρC,inv_div,
+      Rat.cast_div,Rat.cast_natCast,Rat.cast_natCast]
+  have hD : 1 < |D| := by
+    have h : 1 < (c.u:ℚ)/c.v := by rw [lt_div_iff₀ (by positivity),one_mul]; exact_mod_cast hu
+    unfold D
+    rw [abs_of_pos (by positivity)]
+    exact one_lt_pow₀ h he.ne'
+  have ht : (ρ:ℂ)^c.period = (D:ℂ)⁻¹ := by
+    unfold D
+    rw [show c.period = 2*c.h*c.E by unfold Cert.period; ring,pow_mul,hρC,Rat.cast_pow,
+      Rat.cast_div,Rat.cast_natCast,Rat.cast_natCast,← inv_pow,inv_div]
+  let z := Complex.exp (2*Real.pi*Complex.I / c.period)
+  have hz : IsPrimitiveRoot z c.period := Complex.isPrimitiveRoot_exp _ hn.ne'
+  obtain ⟨γ,hg⟩ := normalize_residue hh hm hcop hz
+  obtain ⟨Ω,hcard,hker,hsup⟩ := hsupport hρ heq hz hcop hA hw hw0 hs
+  let X := amp c.period c.h A ρ z γ
+  let F (i j : ℕ) := (Q:ℂ) * ((c.sg i:ℂ)^j * real_pair ρ c.period (residue c i j))
+  let Z (i a : ℕ) := ((∑ j ∈ range (2*c.E), actual c p ρ i a j : ℝ):ℂ)
+  let Wt (i : ℕ) := γ (rawWeight c.period A (ρ*z^i)) * z^i / (c.period:ℂ)
+  have prof := profile hh hm hz hA γ hg ρ
+  have hX : ∀ j < 2*c.E, X j = 0 := by
+    refine rank_for_support (I := range c.period) (w := Wt) (t := fun i => ((z^i)^c.h)⁻¹)
+      (Z := Z) (F := F) hcard ?_ ?_ ?_ ?_
+      (fun _ hx => real_rank hc hr hρ hρ1 heq hx)
+    · intro i hi hwt
+      apply hsup i (mem_range.mp hi)
+      intro h
+      exact hwt (by simp [Wt,h])
+    · exact fun _ hj => recover hh hm hz γ ρ A prof hj
+    · intro i hi
+      obtain ⟨σ,hu',ha⟩ := hsign hρ heq hz hi
+      have eq := transported_row hh hm (even_two_mul _) hz hρ hρ1 hD ht hw hs
+        γ hg hA hrat σ hu' (sg_complex hc hi) ha (fun j hj => (hr.good i hi j hj).1)
+      simp only [F,mul_assoc (Q:ℂ),← mul_sum]
+      exact (congrArg (fun v : ℂ => (Q:ℂ)*v) eq).trans (mul_zero _)
+    · intro i hi a ha
+      unfold Z
+      rw [Complex.ofReal_sum]
+      refine sum_congr rfl fun j hj => ?_
+      rw [hker a ha j (mem_range.mp hj)]
+      simp only [F,actual,real_pair,Int.cast_mul,Complex.ofReal_mul,Complex.ofReal_intCast,
+        Complex.ofReal_natCast,factor_eq hc hi]
+      ring
+  have heq0 := log_grid (n := c.period) hn hz hD ht hw hs γ
+  have hzero (i : ℕ) : γ (rawWeight c.period A (ρ*z^i)) = 0 := by
+    rw [Cert.period,prof]
+    exact sum_eq_zero fun j hj => mul_eq_zero_of_left (hX j (mem_range.mp hj)) _
+  have hpi : (Real.pi:ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
+  have hw' : (w:ℂ) ≠ 0 := by exact_mod_cast hw0
+  simp [hzero,hpi,Complex.I_ne_zero,hw'] at heq0
+
+#print axioms rank_grid
+end BBP.Prime13.Rank
+end
+
+-- BaseExclusion.lean
+/-! # Exclusion of all unlisted primitive rational radices
+
+The final statement has the original single-block quantifiers. The
+pairing of the moment and rank witnesses is explicit throughout.
+-/
+noncomputable section
+namespace BBP.Prime13
+open BBP.Transform BBP.Plane
+set_option maxHeartbeats 8500000
+set_option maxRecDepth 65536
+
+namespace Rank
+
+theorem higher_period : ∀ c ∈ higher, 2 < c.E := by
+  have all : (higher.all fun c => decide (2 < c.E)) = true := by decide +kernel
+  exact fun _ hc => of_decide_eq_true (List.all_eq_true.mp all _ hc)
+
+theorem higher_zero {c : Cert} (hm : c ∈ higher)
+    (h5 : 5 ≤ c.u) (hc : c.u.Coprime c.v)
+    (hp : PrimitiveRadix ((c.u:ℚ)/c.v)) : GridZero c.u c.v c.h c.E := by
+  have hmem : c ∈ catalogue := (List.mem_filter.mp hm).1
+  have he := higher_period c hm
+  obtain ⟨p,hpc,hr⟩ := Fast.Joint.verified c hmem
+  refine rank_grid hmem hr ?_ ?_
+  · intro ρ z i hρ hρE hz hi
+    exact sign_lift hmem he hρ hρE hz hi
+  · intro ρ z r A w hρ hρE hz hr' hA hw hw0 hs
+    exact Fast.Mark.active_omega hpc he hr.valid.hpos hr' hr.valid.vpos hr.valid.lt
+      hc hp h5 hA hw hw0 hs hρ hρE hz
+
+#print axioms higher_period
+#print axioms higher_zero
+end Rank
+
+theorem fourRadices_complete : BBP.Dimension.fourRadices := by
+  intro B x hblock hx
+  obtain ⟨hB,ha,N,hN,A,hs⟩ := BBP.Dimension.block_iff.mp hblock
+  by_contra ho
+  obtain ⟨U,V,b,hv,hu,hc,hp,hb,he⟩ := primitive_base hB
+  have h5 := outside_num hv hu hp hb he ho
+  obtain ⟨s,_⟩ := slice_exists hv hu hc hp hb he hN ha hx hs
+  obtain ⟨c,hm,h1,h2,h3,hcov⟩ := s.higher_witness h5
+  have hg := Rank.higher_zero hm (by rw [h1];exact h5)
+    (by rw [h1,h2];exact hc) (by rw [h1,h2];exact hp)
+  rw [h1,h2,h3] at hg
+  exact s.grid_witness (Rank.grid_positive (List.mem_filter.mp hm).1) hcov hg
+
+#print axioms fourRadices_complete
+end BBP.Prime13
+end
+

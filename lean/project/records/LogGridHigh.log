@@ -1,0 +1,8 @@
+'BBP.LogGrid.h2a_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.LogGrid.h2b_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.LogGrid.h3a_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.LogGrid.h3b_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.LogGrid.h5a_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.LogGrid.span2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.LogGrid.span3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.LogGrid.span5' depends on axioms: [propext, Classical.choice, Quot.sound]

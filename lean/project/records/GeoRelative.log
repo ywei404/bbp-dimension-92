@@ -1,0 +1,5 @@
+'BBP.Geometry.Relative.section_right' depends on axioms: [propext]
+'BBP.Geometry.Relative.push_point' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Geometry.Relative.push_section' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Geometry.Relative.push_cross' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Geometry.Relative.push_chart' depends on axioms: [propext, Classical.choice, Quot.sound]

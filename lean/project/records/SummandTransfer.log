@@ -1,0 +1,4 @@
+'BBP.Summand.Comparison.laws' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Summand.Comparison.inputs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Summand.Comparison.natural_inclusion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Summand.Comparison.natural_projection' depends on axioms: [propext, Classical.choice, Quot.sound]

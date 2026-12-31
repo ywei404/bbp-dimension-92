@@ -1,0 +1,7 @@
+'BBP.Seven.sparse_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Seven.reject_off3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Seven.reject_off5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Seven.reject_shiftN4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Seven.reject_shiftP20' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Seven.reject_shiftP30' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Seven.reject_shiftN30' depends on axioms: [propext, Classical.choice, Quot.sound]

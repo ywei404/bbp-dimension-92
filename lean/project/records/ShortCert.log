@@ -1,0 +1,8 @@
+'BBP.SmallKernel.z8_raw' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.SmallKernel.zr_raw' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.SmallKernel.zi_raw' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.SmallKernel.root3_raw' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.SmallKernel.extra1_raw' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.SmallKernel.extra2_raw' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.SmallKernel.extra3_raw' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.SmallKernel.extra4_raw' depends on axioms: [propext, Classical.choice, Quot.sound]

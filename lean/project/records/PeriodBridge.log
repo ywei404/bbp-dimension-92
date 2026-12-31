@@ -1,0 +1,3 @@
+'BBP.Period.Frame.vanishes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Period.Frame.coordinate_part' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Period.Frame.logarithmic_part' depends on axioms: [propext, Classical.choice, Quot.sound]

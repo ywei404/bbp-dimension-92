@@ -1,0 +1,3 @@
+'BBP.Forced.twist_fixes_quadratic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Forced.some_twist' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Forced.twist_test' depends on axioms: [propext, Classical.choice, Quot.sound]

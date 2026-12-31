@@ -1,0 +1,2 @@
+'BBP.LogGrid.odd3_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.LogGrid.odd32_sum' depends on axioms: [propext, Classical.choice, Quot.sound]

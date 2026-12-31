@@ -1,0 +1,2 @@
+'BBP.Second.spectrum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Second.Cert.transform' depends on axioms: [propext, Classical.choice, Quot.sound]

@@ -1,0 +1,1 @@
+'BBP.Second.normalize' depends on axioms: [propext, Classical.choice, Quot.sound]

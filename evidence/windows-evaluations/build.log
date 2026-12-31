@@ -1,0 +1,571 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+ 8
+begin SharpBasis
+1 SharpBasis 1463.05 OK
+begin AdmitDefs
+2 AdmitDefs 217.57 OK
+begin AdmitPhase
+3 AdmitPhase 7.33 OK
+begin Admit
+4 Admit 7.7 OK
+begin AdmitTrace
+5 AdmitTrace 7.21 OK
+begin MixRows
+6 MixRows 6.79 OK
+begin MixPeriod
+7 MixPeriod 7.05 OK
+begin AdmitTable
+8 AdmitTable 8.8 OK
+begin AdmitRows
+9 AdmitRows 8.13 OK
+begin AdmitBridge
+10 AdmitBridge 7.08 OK
+begin MixSingle
+11 MixSingle 7.02 OK
+begin MixDet
+12 MixDet 7.3 OK
+begin MixDyadic
+13 MixDyadic 7.15 OK
+begin MixMain
+14 MixMain 8.19 OK
+begin Section14
+15 Section14 6.94 OK
+begin ShortRows
+16 ShortRows 6.84 OK
+begin ShortLog
+17 ShortLog 7.58 OK
+begin ShortCert
+18 ShortCert 11.23 OK
+begin ShortBranch
+19 ShortBranch 9.55 OK
+begin ShortSums
+20 ShortSums 7.42 OK
+begin PrincipalData
+21 PrincipalData 7.85 OK
+begin Germ
+22 Germ 6.81 OK
+begin Regroup
+23 Regroup 6.96 OK
+begin Catalogue
+24 Catalogue 7.32 OK
+begin Evaluation
+25 Evaluation 7.15 OK
+begin Witness
+26 Witness 7.15 OK
+begin Rank94
+27 Rank94 8.28 OK
+begin Dimension94
+28 Dimension94 7.05 OK
+begin Radices94
+29 Radices94 6.92 OK
+begin StarIrred
+30 StarIrred 8.36 OK
+begin Padding
+31 Padding 7.01 OK
+begin LiftExact
+32 LiftExact 6.91 OK
+begin Presentation
+33 Presentation 7.3 OK
+begin ClassicalRows
+34 ClassicalRows 7.15 OK
+begin KernelArray
+35 KernelArray 7.02 OK
+begin KernelBasis
+36 KernelBasis 6.98 OK
+begin KernelTests
+37 KernelTests 7.31 OK
+begin KernelValues
+38 KernelValues 7.1 OK
+begin SharpData
+39 SharpData 17.4 OK
+begin SharpThree
+40 SharpThree 166.67 OK
+begin GroupedRanks21
+41 GroupedRanks21 112.4 OK
+begin GroupedDyadic
+42 GroupedDyadic 76.92 OK
+begin GroupedProjection21A
+43 GroupedProjection21A 1070.29 OK
+begin GroupedProjection21B
+44 GroupedProjection21B 1659.33 OK
+begin GroupedProjection21C
+45 GroupedProjection21C 1756.5 OK
+begin GroupedProjection21D
+46 GroupedProjection21D 1274.64 OK
+begin GroupedProjection21E
+47 GroupedProjection21E 1619.4 OK
+begin GroupedProjection21F
+48 GroupedProjection21F 1269.47 OK
+begin GroupedProjection21G
+49 GroupedProjection21G 2004.13 OK
+begin ProjectionFamily21
+50 ProjectionFamily21 23.77 OK
+begin SharpConclusion
+51 SharpConclusion 7.25 OK
+begin KernelModel
+52 KernelModel 7.84 OK
+begin KernelBound
+53 KernelBound 7.44 OK
+begin KernelSpan
+54 KernelSpan 7.18 OK
+begin KernelRestrict
+55 KernelRestrict 7.27 OK
+begin Kernel
+56 Kernel 7.16 OK
+begin GridProjection
+57 GridProjection 7.3 OK
+begin GridReduce
+58 GridReduce 7.21 OK
+begin GridInputs
+59 GridInputs 7.16 OK
+begin GridPeriods
+60 GridPeriods 7.17 OK
+begin GridDual
+61 GridDual 7.32 OK
+begin GridChecks
+62 GridChecks 11.33 OK
+begin GridSeparate
+63 GridSeparate 7.9 OK
+begin Primitive15
+64 Primitive15 8.1 OK
+begin Section15
+65 Section15 7.53 OK
+begin AdmitDilog
+66 AdmitDilog 9.14 OK
+begin AdmitAnalytic
+67 AdmitAnalytic 23.37 OK
+begin AdmitSums
+68 AdmitSums 28.32 OK
+begin BBP1415
+69 BBP1415 7.32 OK
+begin SevenTypes
+70 SevenTypes 7.7 OK
+begin SevenPeriod
+71 SevenPeriod 7.45 OK
+begin CubicBasis
+72 CubicBasis 9.61 OK
+begin CubicProjections
+73 CubicProjections 10.84 OK
+begin CubicArc
+74 CubicArc 13.53 OK
+begin CubicSeven
+75 CubicSeven 36.94 OK
+begin CubicTen
+76 CubicTen 12.83 OK
+begin CubicAttain
+77 CubicAttain 8.32 OK
+begin CubicTable
+78 CubicTable 10.11 OK
+begin CubicParallel
+79 CubicParallel 8.23 OK
+begin SevenCubic
+80 SevenCubic 8.8 OK
+begin CubicAngle
+81 CubicAngle 7.68 OK
+begin Coord
+82 Coord 7.7 OK
+begin CubicAtoms
+83 CubicAtoms 7.31 OK
+begin CubicMoments
+84 CubicMoments 7.81 OK
+begin CubicKernel
+85 CubicKernel 7.6 OK
+begin CubicResidues
+86 CubicResidues 7.41 OK
+begin CubicUnpacked
+87 CubicUnpacked 7.16 OK
+begin CubicCertificate
+88 CubicCertificate 7.31 OK
+begin ZeroFibre
+89 ZeroFibre 8.49 OK
+begin ZeroBound
+90 ZeroBound 8.02 OK
+begin ZeroLarge
+91 ZeroLarge 8.05 OK
+begin ZeroOrders
+92 ZeroOrders 8.75 OK
+begin ZeroExclude
+93 ZeroExclude 7.97 OK
+begin SpectrumCoord
+94 SpectrumCoord 7.82 OK
+begin LogGridTable
+95 LogGridTable 7.76 OK
+begin LogGridMaps
+96 LogGridMaps 10.27 OK
+begin LogGridBound
+97 LogGridBound 8.08 OK
+begin ZeroRefine
+98 ZeroRefine 13.24 OK
+begin Normalize
+99 Normalize 7.66 OK
+begin CoordProject
+100 CoordProject 8.44 OK
+begin ZeroPad
+101 ZeroPad 7.66 OK
+begin CoordPad
+102 CoordPad 7.68 OK
+begin Split
+103 Split 7.85 OK
+begin OddCert
+104 OddCert 8.04 OK
+begin SevenDual
+105 SevenDual 9.66 OK
+begin SevenDyadic
+106 SevenDyadic 7.61 OK
+begin LogGridRows
+107 LogGridRows 8.93 OK
+begin SevenOther
+108 SevenOther 10.12 OK
+begin LogGridSums
+109 LogGridSums 11.13 OK
+begin LogGridSpan
+110 LogGridSpan 8.08 OK
+begin SevenCover
+111 SevenCover 8.16 OK
+begin SevenCarried
+112 SevenCarried 8.27 OK
+begin RationalProjection
+113 RationalProjection 9.55 OK
+begin CubicReference
+114 CubicReference 7.92 OK
+begin LogGridCRT
+115 LogGridCRT 8.31 OK
+begin LogGridBridge
+116 LogGridBridge 8.2 OK
+begin LogGridAtoms
+117 LogGridAtoms 11.71 OK
+begin LogGridHigh
+118 LogGridHigh 15.97 OK
+begin LogGridOdd
+119 LogGridOdd 10.46 OK
+begin LogGridTest
+120 LogGridTest 8.46 OK
+begin LogGridLinear
+121 LogGridLinear 7.72 OK
+begin LogGridIntervals
+122 LogGridIntervals 61.47 OK
+begin LogGridEliminate
+123 LogGridEliminate 58.73 OK
+begin LogGridSigma
+124 LogGridSigma 7.71 OK
+begin LogGridAction
+125 LogGridAction 8.27 OK
+begin LogGridFourier
+126 LogGridFourier 8.01 OK
+begin LogGridLink
+127 LogGridLink 15.44 OK
+begin SevenZero
+128 SevenZero 8.31 OK
+begin SevenPowers
+129 SevenPowers 7.68 OK
+begin SevenCert
+130 SevenCert 8.02 OK
+begin SevenEven
+131 SevenEven 7.85 OK
+begin SevenDyadicSpan
+132 SevenDyadicSpan 8.22 OK
+begin SevenDyadicRat
+133 SevenDyadicRat 8.47 OK
+begin SevenLift
+134 SevenLift 7.81 OK
+begin UnitRat
+135 UnitRat 12.18 OK
+begin High
+136 High 9.18 OK
+begin SevenTheorem
+137 SevenTheorem 7.84 OK
+begin FullReduction
+138 FullReduction 8.21 OK
+begin Classified
+139 Classified 7.67 OK
+begin SevenProfile
+140 SevenProfile 8.25 OK
+begin SevenWeights
+141 SevenWeights 8.27 OK
+begin SevenMove
+142 SevenMove 8.1 OK
+begin SevenTransport
+143 SevenTransport 7.7 OK
+begin Three
+144 Three 7.72 OK
+begin FieldThree
+145 FieldThree 7.78 OK
+begin CoordinatesQ
+146 CoordinatesQ 8.34 OK
+begin UnitSpan
+147 UnitSpan 8.79 OK
+begin LogGridTen
+148 LogGridTen 12.45 OK
+begin LogGridResidue
+149 LogGridResidue 8.04 OK
+begin LogGridTransfer
+150 LogGridTransfer 8.3 OK
+begin LogGridExact
+151 LogGridExact 8.73 OK
+begin CubicDisc
+152 CubicDisc 8.72 OK
+begin CubicBloch
+153 CubicBloch 8.9 OK
+begin CubicRoots
+154 CubicRoots 11.5 OK
+begin CubicCancel
+155 CubicCancel 9.33 OK
+begin CubicOddRows
+156 CubicOddRows 13.46 OK
+begin CubicPhases
+157 CubicPhases 14.44 OK
+begin CubicLanden
+158 CubicLanden 8.73 OK
+begin CubicGaussian
+159 CubicGaussian 10.17 OK
+begin CubicFive
+160 CubicFive 8.49 OK
+begin CubicOddSpan
+161 CubicOddSpan 7.66 OK
+begin Thirteen
+162 Thirteen 7.49 OK
+begin BlockEvaluation
+163 BlockEvaluation 7.68 OK
+begin PaperTest
+164 PaperTest 7.47 OK
+begin BBPSecond
+165 BBPSecond 7.41 OK
+begin OrbitBase
+166 OrbitBase 9.46 OK
+begin PeriodCoordinates
+167 PeriodCoordinates 7.99 OK
+begin OrbitCoordinates
+168 OrbitCoordinates 7.96 OK
+begin PeriodMatrix
+169 PeriodMatrix 7.82 OK
+begin PeriodBridge
+170 PeriodBridge 7.55 OK
+begin PeriodFilter
+171 PeriodFilter 10.45 OK
+begin PeriodTests
+172 PeriodTests 8.01 OK
+begin PeriodNumberField
+173 PeriodNumberField 7.73 OK
+begin PeriodSigned
+174 PeriodSigned 7.59 OK
+begin PeriodClassification
+175 PeriodClassification 7.6 OK
+begin OrbitFull
+176 OrbitFull 7.79 OK
+begin PeriodPreprint
+177 PeriodPreprint 7.88 OK
+begin PeriodSpan
+178 PeriodSpan 9.1 OK
+begin SummandExact
+179 SummandExact 8.3 OK
+begin SummandDiagram
+180 SummandDiagram 8.41 OK
+begin GeoSmooth
+181 GeoSmooth 9.24 OK
+begin GeoData
+182 GeoData 7.8 OK
+begin SummandTheory
+183 SummandTheory 8.31 OK
+begin SummandStalk
+184 SummandStalk 8.9 OK
+begin SummandTransfer
+185 SummandTransfer 8.52 OK
+begin GeoProducts
+186 GeoProducts 7.81 OK
+begin GeoDiscs
+187 GeoDiscs 8.08 OK
+begin GeoFinal
+188 GeoFinal 8.31 OK
+begin SummandComparison
+189 SummandComparison 7.9 OK
+begin SummandFiltration
+190 SummandFiltration 7.55 OK
+begin GeoPoints
+191 GeoPoints 8.26 OK
+begin GeoRelative
+192 GeoRelative 8.61 OK
+begin OrbitReduction
+193 OrbitReduction 8.2 OK
+begin OrbitDirect
+194 OrbitDirect 9.06 OK
+begin OrbitUntwist
+195 OrbitUntwist 8.89 OK
+begin OrbitAmbient
+196 OrbitAmbient 9.2 OK
+begin PeriodGeometry
+197 PeriodGeometry 7.71 OK
+begin PeriodTwoInputs
+198 PeriodTwoInputs 7.43 OK
+begin SummandRelative
+199 SummandRelative 7.96 OK
+begin SummandProduct
+200 SummandProduct 7.67 OK
+begin PeriodConcrete
+201 PeriodConcrete 7.79 OK
+begin BBPPeriod
+202 BBPPeriod 7.51 OK
+begin AbelDefs
+203 AbelDefs 7.78 OK
+begin AbelOk
+204 AbelOk 7.83 OK
+begin AbelPeriod
+205 AbelPeriod 8.3 OK
+begin AbelTrace
+206 AbelTrace 8.0 OK
+begin CatalogueAudit
+207 CatalogueAudit 8.54 OK
+begin DegreeAudit
+208 DegreeAudit 9.07 OK
+begin ForcePlace
+209 ForcePlace 8.35 OK
+begin LogLiftField
+210 LogLiftField 9.13 OK
+begin LogLiftGroup
+211 LogLiftGroup 9.34 OK
+begin OrderSines
+212 OrderSines 8.73 OK
+begin OrderUpperBase
+213 OrderUpperBase 32.06 OK
+begin PentField
+214 PentField 9.56 OK
+begin PentSym
+215 PentSym 8.56 OK
+begin PlaneFinish
+216 PlaneFinish 55.52 OK
+begin Section13
+217 Section13 8.07 OK
+begin AbelCircle
+218 AbelCircle 7.62 OK
+begin AbelDiff
+219 AbelDiff 7.69 OK
+begin AbelFirst
+220 AbelFirst 7.4 OK
+begin AbelMoments
+221 AbelMoments 7.96 OK
+begin AbelP
+222 AbelP 51.75 OK
+begin ForceGrid
+223 ForceGrid 7.64 OK
+begin LogLift
+224 LogLift 7.84 OK
+begin OrderPositive
+225 OrderPositive 8.08 OK
+begin PentRows
+226 PentRows 7.53 OK
+begin PentTable
+227 PentTable 16.04 OK
+begin PentWord
+228 PentWord 9.22 OK
+begin AbelBranch
+229 AbelBranch 12.31 OK
+begin AbelCorrection
+230 AbelCorrection 9.03 OK
+begin AbelEuler
+231 AbelEuler 9.87 OK
+begin AbelLiftMoment
+232 AbelLiftMoment 8.71 OK
+begin AbelSlope
+233 AbelSlope 8.73 OK
+begin AbelStationary
+234 AbelStationary 8.46 OK
+begin AbelWeights
+235 AbelWeights 7.45 OK
+begin ForceFactor
+236 ForceFactor 7.55 OK
+begin ForceSeries
+237 ForceSeries 7.55 OK
+begin OrderIff
+238 OrderIff 7.44 OK
+begin PentBalance
+239 PentBalance 7.8 OK
+begin PentLift
+240 PentLift 7.6 OK
+begin PentSeven
+241 PentSeven 8.52 OK
+begin AbelFinal
+242 AbelFinal 8.05 OK
+begin ForceCandidates
+243 ForceCandidates 8.0 OK
+begin ForceOrbit
+244 ForceOrbit 7.78 OK
+begin ForceResidue
+245 ForceResidue 8.75 OK
+begin ForceTernary
+246 ForceTernary 10.4 OK
+begin ForceTwist
+247 ForceTwist 7.89 OK
+begin PentApply
+248 PentApply 8.53 OK
+begin PentConclusion
+249 PentConclusion 7.84 OK
+begin PentMembers
+250 PentMembers 9.92 OK
+begin AbelLattice
+251 AbelLattice 8.88 OK
+begin ForceDyadic
+252 ForceDyadic 10.83 OK
+begin ForceFraction
+253 ForceFraction 12.4 OK
+begin ForceProjection
+254 ForceProjection 8.5 OK
+begin ForceExamples
+255 ForceExamples 8.36 OK
+begin ForceComplete
+256 ForceComplete 7.91 OK
+begin BBPFinal
+257 BBPFinal 8.09 OK
+begin I180Defs
+258 I180Defs 7.79 OK
+begin I180Calc
+259 I180Calc 7.95 OK
+begin I180EmbedDefs
+260 I180EmbedDefs 7.9 OK
+begin I180Embed
+261 I180Embed 8.37 OK
+begin I180Mach
+262 I180Mach 8.34 OK
+begin I180Numbers
+263 I180Numbers 14.32 OK
+begin I180Pair
+264 I180Pair 8.28 OK
+begin I180Product
+265 I180Product 8.4 OK
+begin I180Tail
+266 I180Tail 8.75 OK
+begin I180Transfer
+267 I180Transfer 8.63 OK
+begin I180Select
+268 I180Select 8.66 OK
+begin I180Evaluation
+269 I180Evaluation 9.48 OK
+begin I180Bounds
+270 I180Bounds 8.3 OK
+begin I180Final
+271 I180Final 8.28 OK
+begin I180All
+272 I180All 8.75 OK
+begin LocalChain
+273 LocalChain 8.74 OK
+begin GridEstimate
+274 GridEstimate 9.56 OK
+begin Frobenius
+275 Frobenius 9.35 OK
+begin LocalTable
+276 LocalTable 33.23 OK
+begin LogIntegrals
+277 LogIntegrals 11.48 OK
+begin PeriodLinks
+278 PeriodLinks 8.6 OK
+begin OrbitWitnesses
+279 OrbitWitnesses 9.23 OK
+begin CharacterLift
+280 CharacterLift 9.02 OK
+begin PaperBridges
+281 PaperBridges 8.32 OK
+begin CanonicalGridCheck
+282 CanonicalGridCheck 8.75 OK
+begin ReplayFinal
+begin Replay
+begin Replay180
+begin ReplayReview
+Full run passed

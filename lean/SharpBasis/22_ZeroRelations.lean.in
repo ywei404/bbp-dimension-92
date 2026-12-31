@@ -1,0 +1,1540 @@
+-- SieveImage.lean
+/-!
+# The range of the actual logarithmic grid
+
+Each complementary polynomial is chosen before the radius or the
+primitive root. The same polynomial works for every eligible value,
+so its coefficient map can also be used for zero relations.
+-/
+noncomputable section
+namespace BBP.Upper.Endpoint
+open BBP.Prime13 BBP.Prime13.Small.Orbit Polynomial
+set_option maxHeartbeats 6000000
+set_option maxRecDepth 65536
+
+def Eligible (U V : ℕ) (g : Grid) : Prop :=
+  ∃ Q : ℚ[X], (X^(2*g.E) - C (((U:ℚ)/V)^g.E) = G g.support * Q) ∧
+    ∀ (ρ : ℝ) (ζ : ℂ), IsPrimitiveRoot ζ (2*g.E*g.h) →
+      ((ρ:ℂ)⁻¹)^(2*g.h) = (((U:ℚ)/V:ℚ):ℂ) →
+      ∀ v, logs g.E g.h ρ ζ v ∈ piAlg →
+        ∃ x, model g.E g.h g.D ρ ζ Q x = logs g.E g.h ρ ζ v
+
+theorem eligible_of_checked {U V : ℕ} {lib : List Pair} {gr : List Grid} {g : Grid}
+    (hl : Small.Listed U V) (ho : lib.all (Pair.valid U V) = true)
+    (ha : gr.all (Grid.valid lib) = true) (hg : g ∈ gr)
+    (hq : ∃ Q : ℚ[X], X^(2*g.E) - C (((U:ℚ)/V)^g.E) = G g.support * Q) :
+    Eligible U V g := by
+  obtain ⟨Q,hQ⟩ := hq
+  have hs := List.all_eq_true.mp ha g hg
+  rw [Grid.valid,Bool.and_eq_true,decide_eq_true_eq] at hs
+  obtain ⟨⟨hh,he,heven,hd,hw⟩,ht⟩ := hs
+  refine ⟨Q,hQ,?_⟩
+  intro ρ ζ hz hρ
+  exact model_range hl hh he heven hd hw hz hρ ho ht hQ
+
+theorem image21 (g : Grid) (hg : g ∈ support21) : Eligible 2 1 g :=
+  eligible_of_checked (Or.inl ⟨rfl,rfl⟩)
+    libOK21 supportOK21 hg (complement21 g hg)
+
+theorem image31 (g : Grid) (hg : g ∈ support31) : Eligible 3 1 g :=
+  eligible_of_checked (Or.inr (Or.inl ⟨rfl,rfl⟩))
+    libOK31 supportOK31 hg (complement31 g hg)
+
+theorem image32 (g : Grid) (hg : g ∈ support32) : Eligible 3 2 g :=
+  eligible_of_checked (Or.inr (Or.inr (Or.inl ⟨rfl,rfl⟩)))
+    libOK32 supportOK32 hg (complement32 g hg)
+
+theorem image43 (g : Grid) (hg : g ∈ support43) : Eligible 4 3 g :=
+  eligible_of_checked (Or.inr (Or.inr (Or.inr ⟨rfl,rfl⟩)))
+    libOK43 supportOK43 hg (complement43 g hg)
+
+#print axioms image21
+#print axioms image31
+#print axioms image32
+#print axioms image43
+end BBP.Upper.Endpoint
+end
+
+-- SieveDegree.lean
+/-! # Exact degrees of the complementary polynomials -/
+noncomputable section
+namespace BBP.Upper.Endpoint
+open BBP.Prime13 BBP.Prime13.Small.Orbit Polynomial
+set_option maxHeartbeats 16000000
+set_option maxRecDepth 65536
+
+def exactLength (a : Label) : Bool :=
+  decide (Arith.atZ a.2 (a.2.length - 1) ≠ 0)
+
+def lengthsOK (g : Grid) : Bool :=
+  decide (0 < g.E ∧ g.D = width g.support) && g.support.all exactLength
+
+theorem exact_atom {a : Label} (h : exactLength a = true) :
+    atom a ≠ 0 ∧ (atom a).natDegree = a.2.length - 1 := by
+  rw [exactLength,decide_eq_true_eq] at h
+  have hc : (atom a).coeff (a.2.length - 1) ≠ 0 := by
+    rw [atom,Polynomial.coeff_map,Arith.coeff_pol]
+    change (Arith.atZ a.2 (a.2.length - 1):ℚ) ≠ 0
+    exact_mod_cast h
+  refine ⟨fun e => hc (by rw [e,coeff_zero]),le_antisymm ?_ (le_natDegree_of_ne_zero hc)⟩
+  unfold atom
+  exact natDegree_map_le.trans (pol_degree _)
+
+theorem exact_product {S : List Label} (h : S.all exactLength = true) :
+    G S ≠ 0 ∧ (G S).natDegree = width S := by
+  induction S with
+  | nil => simp [G,product,width]
+  | cons b l ih =>
+    rw [List.all_cons,Bool.and_eq_true] at h
+    obtain ⟨hb,he⟩ := exact_atom h.1
+    obtain ⟨hl,hf⟩ := ih h.2
+    rw [G_cons]
+    refine ⟨mul_ne_zero hb hl,?_⟩
+    rw [natDegree_mul hb hl,he,hf]
+    simp only [width,List.map_cons,List.sum_cons]
+
+theorem exact_degrees {gr : List Grid} {g : Grid} (h : gr.all lengthsOK = true) (hg : g ∈ gr)
+    {Q : ℚ[X]} {d : ℚ} (hq : X^(2*g.E) - C d = G g.support * Q) :
+    (G g.support).natDegree = g.D ∧ Q.natDegree + g.D = 2*g.E := by
+  have h' := List.all_eq_true.mp h g hg
+  rw [lengthsOK,Bool.and_eq_true,decide_eq_true_eq] at h'
+  obtain ⟨⟨he,hd⟩,hl⟩ := h'
+  obtain ⟨h0,hdeg⟩ := exact_product hl
+  have hQ : Q ≠ 0 := by
+    intro eq
+    rw [eq,mul_zero] at hq
+    exact (monic_X_pow_sub_C d (by positivity : 2*g.E ≠ 0)).ne_zero hq
+  have hw := congrArg Polynomial.natDegree hq
+  rw [natDegree_X_pow_sub_C,natDegree_mul h0 hQ,hdeg,← hd] at hw
+  exact ⟨hdeg.trans hd.symm,by omega⟩
+
+theorem degree21 (g : Grid) (hg : g ∈ support21) {Q : ℚ[X]}
+    (hq : X^(2*g.E) - C (((2:ℚ)/1)^g.E) = G g.support * Q) :
+    (G g.support).natDegree = g.D ∧ Q.natDegree + g.D = 2*g.E :=
+  exact_degrees (gr := support21) (by decide +kernel) hg hq
+
+theorem degree31 (g : Grid) (hg : g ∈ support31) {Q : ℚ[X]}
+    (hq : X^(2*g.E) - C (((3:ℚ)/1)^g.E) = G g.support * Q) :
+    (G g.support).natDegree = g.D ∧ Q.natDegree + g.D = 2*g.E :=
+  exact_degrees (gr := support31) (by decide +kernel) hg hq
+
+theorem degree32 (g : Grid) (hg : g ∈ support32) {Q : ℚ[X]}
+    (hq : X^(2*g.E) - C (((3:ℚ)/2)^g.E) = G g.support * Q) :
+    (G g.support).natDegree = g.D ∧ Q.natDegree + g.D = 2*g.E :=
+  exact_degrees (gr := support32) (by decide +kernel) hg hq
+
+theorem degree43 (g : Grid) (hg : g ∈ support43) {Q : ℚ[X]}
+    (hq : X^(2*g.E) - C (((4:ℚ)/3)^g.E) = G g.support * Q) :
+    (G g.support).natDegree = g.D ∧ Q.natDegree + g.D = 2*g.E :=
+  exact_degrees (gr := support43) (by decide +kernel) hg hq
+
+#print axioms degree21
+#print axioms degree31
+#print axioms degree32
+#print axioms degree43
+end BBP.Upper.Endpoint
+end
+
+-- ZeroLocal.lean
+/-!
+# Evaluation in local orbit coordinates
+
+At order one the local polynomial is A = Y H. Each node contributes
+A(β) log(1 − 1/β), with the common normalization omitted. For c = 3/2
+the quartic relation is written with its coefficients multiplied by six.
+The branch checks use the open right half-plane throughout.
+-/
+noncomputable section
+namespace BBP.Zero
+open Module Real
+open scoped ComplexConjugate
+set_option maxHeartbeats 1200000
+
+variable {d k : ℕ}
+
+/-- A family of independent vectors in the kernel gives the required deduction. -/
+theorem deduct (L : (Fin d → ℚ) →ₗ[ℚ] ℂ) (v : Fin k → Fin d → ℚ)
+    (hi : LinearIndependent ℚ v) (hz : ∀ i, L (v i) = 0) :
+    k ≤ finrank ℚ (LinearMap.ker L) := by
+  have hs : Submodule.span ℚ (Set.range v) ≤ LinearMap.ker L := by
+    refine Submodule.span_le.mpr ?_
+    rintro _ ⟨i,rfl⟩
+    exact LinearMap.mem_ker.mpr (hz i)
+  have h := Submodule.finrank_mono hs
+  rw [finrank_span_eq_card hi, Fintype.card_fin] at h
+  exact h
+
+theorem combine {z w : ℂ} (hz : 0 < z.re) (hw : 0 < w.re) :
+    Complex.log z + Complex.log w = Complex.log (z*w) := by
+  have h₁ : z ≠ 0 := by intro h; rw [h] at hz; exact lt_irrefl _ hz
+  have h₂ : w ≠ 0 := by intro h; rw [h] at hw; exact lt_irrefl _ hw
+  have a := abs_lt.mp (Complex.abs_arg_lt_pi_div_two_iff.mpr (Or.inl hz))
+  have b := abs_lt.mp (Complex.abs_arg_lt_pi_div_two_iff.mpr (Or.inl hw))
+  have u : -π < (Complex.log z + Complex.log w).im := by
+    rw [Complex.add_im,Complex.log_im,Complex.log_im]
+    linarith [a.1,b.1]
+  have v : (Complex.log z + Complex.log w).im ≤ π := by
+    rw [Complex.add_im,Complex.log_im,Complex.log_im]
+    linarith [a.2,b.2]
+  have he := Complex.log_exp u v
+  rw [Complex.exp_add, Complex.exp_log h₁, Complex.exp_log h₂] at he
+  exact he.symm
+
+/-- Contributions from a local polynomial of degree less than two. -/
+def pairAt (i j : Fin d) (x z : ℂ) : (Fin d → ℚ) →ₗ[ℚ] ℂ where
+  toFun a := ((a i : ℂ) + (a j : ℂ) * x) * Complex.log z
+  map_add' := by intros; simp only [Pi.add_apply,Rat.cast_add]; ring
+  map_smul' := by
+    intro q a
+    simp only [Pi.smul_apply,smul_eq_mul,Rat.cast_mul,RingHom.id_apply,Rat.smul_def]
+    ring
+
+@[simp] theorem pairAt_apply (i j : Fin d) (x z : ℂ) (a : Fin d → ℚ) :
+    pairAt i j x z a = ((a i : ℂ) + (a j : ℂ) * x) * Complex.log z := rfl
+
+def pairOrbit (i j : Fin d) (x z : ℂ) : (Fin d → ℚ) →ₗ[ℚ] ℂ :=
+  pairAt i j x z + pairAt i j (conj x) (conj z)
+
+/-- The real orbit, whose endpoints are ±√c. -/
+def realOrbit (i j : Fin d) (c : ℝ) : (Fin d → ℚ) →ₗ[ℚ] ℂ :=
+  pairAt i j (↑(√c)) (1 - (↑(√c) : ℂ)⁻¹) +
+  pairAt i j (-↑(√c)) (1 + (↑(√c) : ℂ)⁻¹)
+
+theorem realOrbit_constant (i j : Fin d) {c : ℝ} (hc : 1 < c)
+    {a : Fin d → ℚ} (ha : a j = 0) :
+    realOrbit i j c a = (a i : ℂ) * Complex.log (1 - (c:ℂ)⁻¹) := by
+  have hh : (√c)^2 = c := Real.sq_sqrt (by linarith)
+  have hp : 1 < √c := by nlinarith [Real.sqrt_nonneg c]
+  have hr : (√c)⁻¹ < 1 := inv_lt_one_of_one_lt₀ hp
+  have he : (1 - (↑(√c) : ℂ)⁻¹) * (1 + (↑(√c) : ℂ)⁻¹) = 1 - (c:ℂ)⁻¹ := by
+    have hs : (↑(√c) : ℂ)^2 = c := by exact_mod_cast hh
+    calc
+      _ = 1 - ((↑(√c) : ℂ)⁻¹)^2 := by ring
+      _ = _ := by rw [inv_pow,hs]
+  have h₁ : 0 < (1 - (↑(√c) : ℂ)⁻¹).re := by
+    rw [← Complex.ofReal_inv,Complex.sub_re,Complex.one_re,Complex.ofReal_re]
+    linarith
+  have h₂ : 0 < (1 + (↑(√c) : ℂ)⁻¹).re := by
+    rw [← Complex.ofReal_inv,Complex.add_re,Complex.one_re,Complex.ofReal_re]
+    positivity
+  simp only [realOrbit, pairAt_apply, LinearMap.add_apply,
+    ha, Rat.cast_zero,zero_mul,add_zero]
+  rw [← mul_add, combine h₁ h₂, he]
+
+/-- A conjugate pair with the same constant on each node. -/
+theorem pair_constant (i j : Fin d) (x z : ℂ) (hz : 0 < z.re)
+    {a : Fin d → ℚ} (ha : a j = 0) :
+    pairOrbit i j x z a = (a i : ℂ) * Complex.log (z * conj z) := by
+  have hw : 0 < (conj z).re := by simpa using hz
+  simp only [pairOrbit,pairAt_apply, LinearMap.add_apply,
+    ha,Rat.cast_zero,zero_mul,add_zero]
+  rw [← mul_add, combine hz hw]
+
+/-- The argument difference of a point and its conjugate is invariant
+under positive real scaling. -/
+theorem same_angle {z w : ℂ} (hz : 0 < z.re) (hw : 0 < w.re)
+    (eq : z * conj w = w * conj z) :
+    Complex.log z - Complex.log (conj z) = Complex.log w - Complex.log (conj w) := by
+  have h := (combine hz (show 0 < (conj w).re by simpa using hw)).trans
+    ((congrArg Complex.log eq).trans
+      (combine hw (show 0 < (conj z).re by simpa using hz)).symm)
+  linear_combination h
+
+/-! ## Radix 3 -/
+
+def y₁ : ℂ := ⟨0,√3⟩
+def y₂ : ℂ := ⟨3/2,√3/2⟩
+def z₁ : ℂ := ⟨1,√3/3⟩
+def z₂ : ℂ := ⟨1/2,√3/6⟩
+
+def ternary : (Fin 6 → ℚ) →ₗ[ℚ] ℂ :=
+  realOrbit 0 1 3 + pairOrbit 2 3 y₁ z₁ + pairOrbit 4 5 y₂ z₂
+
+def ternaryRows : Fin 2 → Fin 6 → ℚ :=
+  ![![2,0,-1,0,-1,0], ![0,0,0,1,3,-2]]
+
+theorem ternary_kernel : 2 ≤ finrank ℚ (LinearMap.ker ternary) := by
+  have hs : (√3)^2 = 3 := Real.sq_sqrt (by norm_num)
+  apply deduct ternary ternaryRows
+  · rw [Fintype.linearIndependent_iff]
+    intro a h i
+    have h₀ := congrFun h 0
+    have h₃ := congrFun h 3
+    norm_num [Fin.sum_univ_succ,ternaryRows] at h₀ h₃
+    fin_cases i <;> norm_num <;> linarith
+  intro i
+  fin_cases i
+  · have hz : z₁ * conj z₁ = ((4/3:ℝ) : ℂ) := by
+      apply Complex.ext <;> norm_num [z₁,Complex.mul_re,Complex.mul_im]; nlinarith
+    have hw : z₂ * conj z₂ = ((1/3:ℝ) : ℂ) := by
+      apply Complex.ext <;> norm_num [z₂,Complex.mul_re,Complex.mul_im] <;> nlinarith
+    have he : Complex.log (↑(2/3:ℝ)) + Complex.log (↑(2/3:ℝ)) =
+        Complex.log (↑(4/3:ℝ)) + Complex.log (↑(1/3:ℝ)) := by
+      rw [combine (z := ↑(2/3:ℝ)) (w := ↑(2/3:ℝ)) (by norm_num) (by norm_num),
+        combine (z := ↑(4/3:ℝ)) (w := ↑(1/3:ℝ)) (by norm_num) (by norm_num)]
+      norm_num
+    change ternary (ternaryRows 0) = 0
+    simp only [ternary,LinearMap.add_apply]
+    rw [realOrbit_constant 0 1 (c := 3) (a := ternaryRows 0) (by norm_num) rfl,
+      pair_constant 2 3 y₁ z₁ (a := ternaryRows 0) (by norm_num [z₁]) rfl,
+      pair_constant 4 5 y₂ z₂ (a := ternaryRows 0) (by norm_num [z₂]) rfl, hz,hw]
+    norm_num [ternaryRows,show (1:ℂ) - (3:ℂ)⁻¹ = 2/3 by norm_num]
+    norm_num at he
+    linear_combination he
+  · have ha := same_angle (show 0 < z₁.re by norm_num [z₁])
+      (show 0 < z₂.re by norm_num [z₂]) (by
+        apply Complex.ext <;> norm_num [z₁,z₂,Complex.mul_re,Complex.mul_im] <;> ring)
+    have hh : (3:ℂ)-2*y₂ = -y₁ := by
+      apply Complex.ext <;> norm_num [y₁,y₂,Complex.mul_re,Complex.mul_im]; ring
+    have hc : conj y₁ = -y₁ := by apply Complex.ext <;> norm_num [y₁]
+    have hd : (3:ℂ)-2*conj y₂ = y₁ := by
+      apply Complex.ext <;> norm_num [y₁,y₂,Complex.mul_re,Complex.mul_im]; ring
+    change ternary (ternaryRows 1) = 0
+    simp only [ternary,LinearMap.add_apply]
+    rw [realOrbit_constant 0 1 (c := 3) (a := ternaryRows 1) (by norm_num) rfl]
+    norm_num [ternaryRows,pairOrbit,hc]
+    linear_combination y₁ * ha + Complex.log z₂ * hh + Complex.log (conj z₂) * hd
+
+#print axioms ternary_kernel
+
+end BBP.Zero
+end
+
+-- ZeroFraction.lean
+/-!
+# Fractional radix kernels
+
+All quantities are exact. Equal arguments in the quartic orbit follow
+from equality of the two cross-products in the right half-plane.
+-/
+noncomputable section
+namespace BBP.Zero
+open Module Real
+open scoped ComplexConjugate
+set_option maxHeartbeats 1600000
+
+def node (t : ℝ) : ℂ := ⟨(3+t)/4,(3-t)/4⟩
+def factor (t : ℝ) : ℂ := ⟨(3-t)/6,(3-t)/6⟩
+
+def quartic (x z : ℂ) : (Fin 6 → ℚ) →ₗ[ℚ] ℂ where
+  toFun a := ((a 2 : ℂ) + (a 3 : ℂ) * x + (a 4 : ℂ) * x^2 +
+    (a 5 : ℂ) * x^3) * Complex.log z
+  map_add' := by intros; simp only [Pi.add_apply,Rat.cast_add]; ring
+  map_smul' := by
+    intro q a
+    simp only [Pi.smul_apply,smul_eq_mul,Rat.cast_mul,RingHom.id_apply,Rat.smul_def]
+    ring
+
+@[simp] theorem quartic_apply (x z : ℂ) (a : Fin 6 → ℚ) :
+    quartic x z a = ((a 2 : ℂ) + (a 3 : ℂ) * x + (a 4 : ℂ) * x^2 +
+    (a 5 : ℂ) * x^3) * Complex.log z := rfl
+
+def quarterPair (t : ℝ) : (Fin 6 → ℚ) →ₗ[ℚ] ℂ :=
+  quartic (node t) (factor t) + quartic (conj (node t)) (conj (factor t))
+
+def halves : (Fin 6 → ℚ) →ₗ[ℚ] ℂ :=
+  realOrbit 0 1 (3/2) + quarterPair (√3) + quarterPair (-(√3))
+
+def halvesRows : Fin 2 → Fin 6 → ℚ :=
+  ![![-2,0,1,0,0,0], ![0,0,-9,12,-12,8]]
+
+lemma positive_factor {t : ℝ} (ht : t^2 = 3) : 0 < (factor t).re := by
+  change 0 < (3-t)/6
+  nlinarith [sq_nonneg (t-2)]
+
+lemma factor_prod {t : ℝ} (ht : t^2 = 3) :
+    factor t * conj (factor t) = (↑((2-t)/3:ℝ) : ℂ) := by
+  apply Complex.ext <;> norm_num [factor,Complex.mul_re,Complex.mul_im]; nlinarith
+
+lemma quartic_weight {t : ℝ} (ht : t^2 = 3) :
+    (-9:ℂ) + 12 * node t + -12 * node t ^ 2 + 8 * node t ^ 3 =
+      (⟨0,3*t⟩ : ℂ) := by
+  have h3 : t ^ 3 = 3 * t := by rw [pow_succ,ht]
+  apply Complex.ext <;>
+    norm_num [node,pow_succ,Complex.mul_re,Complex.mul_im] <;> linarith
+
+lemma first_pair {t : ℝ} (ht : t^2 = 3) :
+    quarterPair t (halvesRows 0) = Complex.log (↑((2-t)/3:ℝ)) := by
+  have h := positive_factor ht
+  have h' : 0 < (conj (factor t)).re := by simpa using h
+  simp only [quarterPair,LinearMap.add_apply,quartic_apply]
+  norm_num [halvesRows]
+  rw [combine h h',factor_prod ht]
+  norm_num
+
+lemma second_pair {t : ℝ} (ht : t^2 = 3) :
+    quarterPair t (halvesRows 1) =
+      (⟨0,3*t⟩ : ℂ) * (Complex.log (factor t) - Complex.log (conj (factor t))) := by
+  have h := quartic_weight ht
+  have hc : (-9:ℂ) + 12 * conj (node t) + -12 * conj (node t)^2 +
+      8 * conj (node t)^3 = -(⟨0,3*t⟩ : ℂ) := by
+    have h' := congrArg (fun x : ℂ => conj x) h
+    have hc' : conj (⟨0,3*t⟩ : ℂ) = -(⟨0,3*t⟩ : ℂ) := by
+      apply Complex.ext <;> simp
+    simpa [hc',map_ofNat] using h'
+  simp only [quarterPair,LinearMap.add_apply,quartic_apply]
+  norm_num [halvesRows]
+  linear_combination Complex.log (factor t) * h + Complex.log (conj (factor t)) * hc
+
+theorem halves_kernel : 2 ≤ finrank ℚ (LinearMap.ker halves) := by
+  have hs : (√3)^2 = 3 := Real.sq_sqrt (by norm_num)
+  have hm : (-(√3))^2 = 3 := by rw [neg_sq,hs]
+  apply deduct halves halvesRows
+  · rw [Fintype.linearIndependent_iff]
+    intro a h i
+    have h₀ := congrFun h 0
+    have h₃ := congrFun h 3
+    norm_num [Fin.sum_univ_succ,halvesRows] at h₀ h₃
+    fin_cases i <;> norm_num <;> linarith
+  intro i
+  fin_cases i
+  · have hx : 0 < (↑((2-√3)/3:ℝ) : ℂ).re := by
+      rw [Complex.ofReal_re]
+      nlinarith [sq_nonneg (√3-2)]
+    have hy : 0 < (↑((2- -(√3))/3:ℝ) : ℂ).re := by
+      rw [Complex.ofReal_re,sub_neg_eq_add]
+      positivity
+    have hu : 0 < (↑(1/3:ℝ) : ℂ).re := by norm_num
+    have he : Complex.log (↑((2-√3)/3:ℝ)) + Complex.log (↑((2- -(√3))/3:ℝ)) =
+        Complex.log (↑(1/3:ℝ)) + Complex.log (↑(1/3:ℝ)) := by
+      rw [combine hx hy,combine hu hu,← Complex.ofReal_mul,← Complex.ofReal_mul]
+      have h : (2-√3)/3 * ((2- -(√3))/3) = (1:ℝ)/3 * (1/3) := by nlinarith
+      rw [h]
+    change halves (halvesRows 0) = 0
+    simp only [halves,LinearMap.add_apply]
+    rw [realOrbit_constant 0 1 (c := 3/2) (a := halvesRows 0) (by norm_num) rfl,
+      first_pair hs,first_pair hm]
+    have hp : (1:ℂ) - (↑(3/2:ℝ) : ℂ)⁻¹ = ↑(1/3:ℝ) := by norm_num
+    rw [hp]
+    norm_num [halvesRows] at he ⊢
+    linear_combination he
+  · have ha := same_angle (positive_factor hs) (positive_factor hm) (by
+      apply Complex.ext <;> norm_num [factor,Complex.mul_re,Complex.mul_im]; ring)
+    have hc : (⟨0,3*(-√3)⟩ : ℂ) = -(⟨0,3*√3⟩ : ℂ) := by
+      apply Complex.ext <;> simp
+    change halves (halvesRows 1) = 0
+    simp only [halves,LinearMap.add_apply]
+    rw [realOrbit_constant 0 1 (c := 3/2) (a := halvesRows 1) (by norm_num) rfl,
+      second_pair hs,second_pair hm,hc,ha]
+    norm_num [halvesRows]
+
+def thirdsY : ℂ := ⟨1,√3/3⟩
+def thirdsZ : ℂ := ⟨1/4,√3/4⟩
+
+def thirds : (Fin 4 → ℚ) →ₗ[ℚ] ℂ :=
+  realOrbit 0 1 (4/3) + pairOrbit 2 3 thirdsY thirdsZ
+
+def thirdsRows : Fin 1 → Fin 4 → ℚ := ![![-1,0,1,0]]
+
+theorem thirds_kernel : 1 ≤ finrank ℚ (LinearMap.ker thirds) := by
+  have hs : (√3)^2 = 3 := Real.sq_sqrt (by norm_num)
+  apply deduct thirds thirdsRows
+  · rw [Fintype.linearIndependent_iff]
+    intro a h i
+    have h₂ := congrFun h 2
+    fin_cases i
+    simpa [Fin.sum_univ_succ,thirdsRows] using h₂
+  intro i
+  fin_cases i
+  have hz : thirdsZ * conj thirdsZ = (↑(1/4:ℝ) : ℂ) := by
+    apply Complex.ext <;> norm_num [thirdsZ,Complex.mul_re,Complex.mul_im] <;> nlinarith
+  have hp : (1:ℂ) - (↑(4/3:ℝ) : ℂ)⁻¹ = ↑(1/4:ℝ) := by norm_num
+  change thirds (thirdsRows 0) = 0
+  simp only [thirds,LinearMap.add_apply]
+  rw [realOrbit_constant 0 1 (c := 4/3) (a := thirdsRows 0) (by norm_num) rfl,
+    pair_constant 2 3 thirdsY thirdsZ (a := thirdsRows 0) (by norm_num [thirdsZ]) rfl,
+    hz,hp]
+  norm_num [thirdsRows]
+
+#print axioms halves_kernel
+#print axioms thirds_kernel
+
+end BBP.Zero
+end
+
+-- ZeroRemainder.lean
+/-!
+# Transport from local moments to rational polynomial coordinates
+
+The source and the local coordinate space have the same dimension.
+Inclusion of their images therefore suffices for the required kernel
+estimate. The local remainders may be chosen independently for each
+polynomial. Neither surjectivity nor a chosen inverse for the Chinese
+remainder map is needed.
+-/
+noncomputable section
+namespace BBP.Zero.Transfer
+open Module Polynomial
+open scoped ComplexConjugate Real
+set_option maxHeartbeats 2000000
+set_option maxRecDepth 8192
+
+variable {d k : ℕ}
+
+def scale (c : ℂ) : ℂ →ₗ[ℚ] ℂ where
+  toFun x := c*x
+  map_add' := by intros; rw [mul_add]
+  map_smul' := by
+    intros
+    simp only [Rat.smul_def,RingHom.id_apply]
+    ring
+
+theorem by_image {L M : (Fin d → ℚ) →ₗ[ℚ] ℂ}
+    (hM : k ≤ finrank ℚ M.ker) (c : ℂ)
+    (h : ∀ v, ∃ y, L v = c * M y) : k ≤ finrank ℚ L.ker := by
+  have hl : L.range ≤ M.range.map (scale c) := by
+    rintro _ ⟨v,rfl⟩
+    obtain ⟨y,hy⟩ := h v
+    exact ⟨M y,⟨y,rfl⟩,hy.symm⟩
+  have hle : finrank ℚ L.range ≤ finrank ℚ M.range :=
+    (Submodule.finrank_mono hl).trans (Submodule.finrank_map_le _ _)
+  have hn := L.finrank_range_add_finrank_ker
+  have hm := M.finrank_range_add_finrank_ker
+  omega
+
+def contribution (P : ℚ[X]) (x : ℂ) : ℂ :=
+  aeval x P * Complex.log (1-x⁻¹)
+
+def along (S : Fin d → ℂ) (P : ℚ[X]) := ∑ i, contribution P (S i)
+
+def Represented (S : Fin d → ℂ) (c : ℂ) (L : (Fin d → ℚ) →ₗ[ℚ] ℂ) : Prop :=
+  ∀ v, ∃ P : ℚ[X], L v = c * along S P
+
+theorem by_remainders {L M : (Fin d → ℚ) →ₗ[ℚ] ℂ}
+    {S : Fin d → ℂ} {c : ℂ} (hL : Represented S c L)
+    (hM : k ≤ finrank ℚ M.ker)
+    (rem : ∀ P, ∃ y, along S P = M y) : k ≤ finrank ℚ L.ker := by
+  apply by_image hM c
+  intro v
+  obtain ⟨P,hP⟩ := hL v
+  obtain ⟨y,hy⟩ := rem P
+  exact ⟨y,by rw [hP,hy]⟩
+
+/-- A single rational pair works simultaneously at both roots. -/
+lemma quadratic (a b : ℚ) (P : ℚ[X]) :
+    ∃ u v : ℚ, ∀ x : ℂ, x^2 = (a:ℂ) + (b:ℂ)*x →
+      aeval x P = (u:ℂ)+(v:ℂ)*x := by
+  induction P using Polynomial.induction_on' with
+  | add P Q hp hq =>
+    obtain ⟨u,v,hp⟩ := hp
+    obtain ⟨s,t,hq⟩ := hq
+    refine ⟨u+s,v+t,fun x hx => ?_⟩
+    rw [_root_.map_add,hp x hx,hq x hx,Rat.cast_add,Rat.cast_add]
+    ring
+  | monomial n c =>
+    have e (m : ℕ) : ∃ u v : ℚ, ∀ x : ℂ, x^2 = (a:ℂ) + (b:ℂ)*x →
+        (c:ℂ)*x^m = (u:ℂ)+(v:ℂ)*x := by
+      induction m with
+      | zero => exact ⟨c,0,fun x _ => by simp⟩
+      | succ m ih =>
+        obtain ⟨u,v,hu⟩ := ih
+        refine ⟨a*v,u+b*v,fun x hx => ?_⟩
+        rw [pow_succ,← mul_assoc,hu x hx]
+        push_cast
+        linear_combination (v:ℂ)*hx
+    obtain ⟨u,v,h⟩ := e n
+    refine ⟨u,v,fun x hx => ?_⟩
+    rw [← C_mul_X_pow_eq_monomial,_root_.map_mul,_root_.map_pow,aeval_C,aeval_X]
+    simpa using h x hx
+
+def quarticEq (x : ℂ) : Prop := x^4 = -9/4 + (9/2)*x - (9/2)*x^2 + 3*x^3
+
+lemma quartic (P : ℚ[X]) :
+    ∃ u v s t : ℚ, ∀ x : ℂ, quarticEq x →
+      aeval x P = (u:ℂ) + (v:ℂ)*x + (s:ℂ)*x^2 + (t:ℂ)*x^3 := by
+  induction P using Polynomial.induction_on' with
+  | add P Q hp hq =>
+    obtain ⟨u,v,s,t,hp⟩ := hp
+    obtain ⟨a,b,c,d,hq⟩ := hq
+    refine ⟨u+a,v+b,s+c,t+d,fun x hx => ?_⟩
+    rw [_root_.map_add,hp x hx,hq x hx]
+    push_cast
+    ring
+  | monomial n f =>
+    have e (m : ℕ) : ∃ u v s t : ℚ, ∀ x : ℂ, quarticEq x →
+        (f:ℂ)*x^m = (u:ℂ) + (v:ℂ)*x + (s:ℂ)*x^2 + (t:ℂ)*x^3 := by
+      induction m with
+      | zero => exact ⟨f,0,0,0,fun x _ => by simp⟩
+      | succ m ih =>
+        obtain ⟨u,v,s,t,hu⟩ := ih
+        refine ⟨-9/4*t,u+9/2*t,v-9/2*t,s+3*t,fun x hx => ?_⟩
+        rw [pow_succ,← mul_assoc,hu x hx]
+        push_cast
+        unfold quarticEq at hx
+        linear_combination (t:ℂ)*hx
+    obtain ⟨u,v,s,t,h⟩ := e n
+    refine ⟨u,v,s,t,fun x hx => ?_⟩
+    rw [← C_mul_X_pow_eq_monomial,_root_.map_mul,_root_.map_pow,aeval_C,aeval_X]
+    simpa using h x hx
+
+theorem pair_reduced {P : ℚ[X]} {x z : ℂ} {a b u v : ℚ}
+    (h : ∀ w : ℂ, w^2 = (a:ℂ) + (b:ℂ)*w → aeval w P = (u:ℂ)+(v:ℂ)*w)
+    (hx : x^2 = (a:ℂ) + (b:ℂ)*x) (hz : 1-x⁻¹ = z)
+    (i j : Fin d) (l : Fin d → ℚ) (hi : l i = u) (hj : l j = v) :
+    contribution P x + contribution P (conj x) = pairOrbit i j x z l := by
+  have hc : (conj x)^2 = (a:ℂ) + (b:ℂ)*conj x := by
+    rw [← _root_.map_pow,hx,_root_.map_add,_root_.map_mul,map_ratCast,map_ratCast]
+  have he : 1-(conj x)⁻¹ = conj z := by
+    rw [← hz,_root_.map_sub,_root_.map_one,map_inv₀]
+  simp only [contribution,h x hx,h (conj x) hc,hz,he,pairOrbit,LinearMap.add_apply,
+    pairAt_apply,hi,hj]
+
+theorem real_reduced {P : ℚ[X]} {a u v : ℚ} (ha : 0 ≤ a)
+    (h : ∀ w : ℂ, w^2 = (a:ℂ) + ((0:ℚ):ℂ)*w → aeval w P = (u:ℂ)+(v:ℂ)*w)
+    (i j : Fin d) (l : Fin d → ℚ) (hi : l i = u) (hj : l j = v) :
+    contribution P (↑(√(a:ℝ))) + contribution P (-↑(√(a:ℝ))) =
+      realOrbit i j (a:ℝ) l := by
+  have h' : (↑(√(a:ℝ)):ℂ)^2 = (a:ℂ) := by
+    rw [← Complex.ofReal_pow,Real.sq_sqrt (by exact_mod_cast ha),Complex.ofReal_ratCast]
+  simp only [Rat.cast_zero,zero_mul,add_zero] at h
+  simp only [contribution,h _ h',h _ ((neg_sq _).trans h'),realOrbit,LinearMap.add_apply,
+    pairAt_apply,hi,hj,inv_neg,sub_neg_eq_add]
+
+#print axioms by_image
+#print axioms by_remainders
+#print axioms quadratic
+#print axioms quartic
+
+end BBP.Zero.Transfer
+end
+
+-- ZeroSmall.lean
+/-!
+# The three non-dyadic kernel deductions in ordinary polynomial coordinates
+
+The logarithms here are evaluated at 1 − 1/β. Only representability
+on the indicated finite support is required of the incoming map.
+-/
+noncomputable section
+namespace BBP.Zero.Transfer
+open Module Polynomial
+open scoped ComplexConjugate Real
+set_option maxHeartbeats 2400000
+set_option maxRecDepth 8192
+
+def points31 : Fin 6 → ℂ :=
+  ![↑(√3),-↑(√3),y₁,conj y₁,y₂,conj y₂]
+
+def points32 : Fin 6 → ℂ :=
+  ![↑(√(3/2:ℝ)),-↑(√(3/2:ℝ)),node (√3),conj (node (√3)),
+    node (-√3),conj (node (-√3))]
+
+def points43 : Fin 4 → ℂ :=
+  ![↑(√(4/3:ℝ)),-↑(√(4/3:ℝ)),thirdsY,conj thirdsY]
+
+lemma ordinary_factor {x z : ℂ} (he : x*(1-z)=1) : 1-x⁻¹ = z := by
+  rw [inv_eq_of_mul_eq_one_right he]
+  ring
+
+lemma ordinary31 (P : ℚ[X]) : ∃ y, along points31 P = ternary y := by
+  obtain ⟨a,b,hr⟩ := quadratic 3 0 P
+  obtain ⟨c,d,hi⟩ := quadratic (-3) 0 P
+  obtain ⟨e,f,hy⟩ := quadratic (-3) 3 P
+  let l : Fin 6 → ℚ := ![a,b,c,d,e,f]
+  have hs : (√3)^2 = 3 := Real.sq_sqrt (by norm_num)
+  have h₀ := real_reduced (a:=3) (by norm_num) hr 0 1 l rfl rfl
+  have h₁ := pair_reduced (x:=y₁) (z:=z₁) hi (by
+      apply Complex.ext <;> norm_num [y₁,pow_two,Complex.mul_re,Complex.mul_im])
+    (ordinary_factor (by
+      apply Complex.ext <;> norm_num [y₁,z₁,Complex.mul_re,Complex.mul_im]
+      nlinarith)) 2 3 l rfl rfl
+  have h₂ := pair_reduced (x:=y₂) (z:=z₂) hy (by
+      apply Complex.ext <;> norm_num [y₂,pow_two,Complex.mul_re,Complex.mul_im]
+      all_goals nlinarith)
+    (ordinary_factor (by
+      apply Complex.ext <;> norm_num [y₂,z₂,Complex.mul_re,Complex.mul_im]
+      all_goals nlinarith)) 4 5 l rfl rfl
+  refine ⟨l,?_⟩
+  norm_num [along,points31,Fin.sum_univ_succ,ternary] at h₀ ⊢
+  linear_combination h₀+h₁+h₂
+
+lemma ordinary43 (P : ℚ[X]) : ∃ y, along points43 P = thirds y := by
+  obtain ⟨a,b,hr⟩ := quadratic (4/3) 0 P
+  obtain ⟨c,d,hi⟩ := quadratic (-4/3) 2 P
+  let l : Fin 4 → ℚ := ![a,b,c,d]
+  have hs : (√3)^2 = 3 := Real.sq_sqrt (by norm_num)
+  have h₀ := real_reduced (a:=4/3) (by norm_num) hr 0 1 l rfl rfl
+  have h₁ := pair_reduced (x:=thirdsY) (z:=thirdsZ) hi (by
+      push_cast
+      apply Complex.ext <;> norm_num [thirdsY,pow_two,Complex.mul_re,Complex.mul_im]
+      all_goals nlinarith)
+    (ordinary_factor (by
+      apply Complex.ext <;> norm_num [thirdsY,thirdsZ,Complex.mul_re,Complex.mul_im]
+      all_goals nlinarith)) 2 3 l rfl rfl
+  refine ⟨l,?_⟩
+  norm_num [along,points43,Fin.sum_univ_succ,thirds] at h₀ ⊢
+  linear_combination h₀+h₁
+
+lemma node_quartic {t : ℝ} (ht : t^2=3) : quarticEq (node t) := by
+  have h3 : t ^ 3 = 3*t := by rw [pow_succ,ht]
+  have h4 : t ^ 4 = 9 := by rw [show 4 = 2*2 from rfl,pow_mul,ht]; norm_num
+  unfold quarticEq
+  apply Complex.ext <;> norm_num [node,pow_succ,Complex.mul_re,Complex.mul_im]
+  all_goals linarith
+
+lemma quarter_reduced {P : ℚ[X]} {u v a b : ℚ} {t : ℝ} (ht : t^2 = 3)
+    (h : ∀ x : ℂ, quarticEq x → aeval x P = (u:ℂ)+(v:ℂ)*x+(a:ℂ)*x^2+(b:ℂ)*x^3)
+    (l : Fin 6 → ℚ) (hu : l 2 = u) (hv : l 3 = v)
+    (ha : l 4 = a) (hb : l 5 = b) :
+    contribution P (node t) + contribution P (conj (node t)) = quarterPair t l := by
+  have hx := node_quartic ht
+  have hc : quarticEq (conj (node t)) := by
+    unfold quarticEq at hx ⊢
+    have h' := congrArg (fun z : ℂ => conj z) hx
+    simpa [map_ofNat] using h'
+  have hz : 1-(node t)⁻¹ = factor t := by
+    apply ordinary_factor
+    apply Complex.ext <;> norm_num [node,factor,Complex.mul_re,Complex.mul_im]
+    all_goals nlinarith
+  have hw : 1-(conj (node t))⁻¹ = conj (factor t) := by
+    rw [← hz,_root_.map_sub,_root_.map_one,map_inv₀]
+  simp only [contribution,h _ hx,h _ hc,hz,hw,quarterPair,LinearMap.add_apply,
+    quartic_apply,hu,hv,ha,hb]
+
+lemma ordinary32 (P : ℚ[X]) : ∃ y, along points32 P = halves y := by
+  obtain ⟨a,b,hr⟩ := quadratic (3/2) 0 P
+  obtain ⟨c,d,e,f,hi⟩ := quartic P
+  let l : Fin 6 → ℚ := ![a,b,c,d,e,f]
+  have hs : (√3)^2 = 3 := Real.sq_sqrt (by norm_num)
+  have h₀ := real_reduced (a:=3/2) (by norm_num) hr 0 1 l rfl rfl
+  have h₁ := quarter_reduced hs hi l rfl rfl rfl rfl
+  have h₂ := quarter_reduced (t:=-√3) (by rw [neg_sq,hs]) hi l rfl rfl rfl rfl
+  refine ⟨l,?_⟩
+  norm_num [along,points32,Fin.sum_univ_succ,halves] at h₀ ⊢
+  linear_combination h₀+h₁+h₂
+
+theorem on31 {c : ℂ} {L : (Fin 6 → ℚ) →ₗ[ℚ] ℂ}
+    (hL : Represented points31 c L) : 2 ≤ finrank ℚ L.ker :=
+  by_remainders hL ternary_kernel ordinary31
+
+theorem on32 {c : ℂ} {L : (Fin 6 → ℚ) →ₗ[ℚ] ℂ}
+    (hL : Represented points32 c L) : 2 ≤ finrank ℚ L.ker :=
+  by_remainders hL halves_kernel ordinary32
+
+theorem on43 {c : ℂ} {L : (Fin 4 → ℚ) →ₗ[ℚ] ℂ}
+    (hL : Represented points43 c L) : 1 ≤ finrank ℚ L.ker :=
+  by_remainders hL thirds_kernel ordinary43
+
+#print axioms on31
+#print axioms on32
+#print axioms on43
+
+end BBP.Zero.Transfer
+end
+
+-- ZeroGrid.lean
+/-!
+# Restriction from a full orbit to its support
+
+All unretained terms vanish pointwise. Restriction uses only powers,
+injectivity of the retained list and the equation of the original grid.
+-/
+noncomputable section
+namespace BBP.Zero.Transfer
+open Module Polynomial Finset
+open scoped ComplexConjugate Real
+set_option maxHeartbeats 3000000
+set_option maxRecDepth 8192
+
+variable {d N : ℕ} {ρ z B : ℂ} {S : Fin d → ℂ}
+
+structure Support (N : ℕ) (B : ℂ) (S : Fin d → ℂ) : Prop where
+  inj : Function.Injective S
+  pow : ∀ i, S i ^ N = B
+
+def endpoint (N : ℕ) (ρ z : ℂ) (i : Fin N) : ℂ := (ρ*z^i.val)⁻¹
+
+lemma endpoint_pow (hz : IsPrimitiveRoot z N) (ρ : ℂ) (i : Fin N) :
+    (endpoint N ρ z i)^N = ρ⁻¹^N := by
+  rw [endpoint,inv_pow,mul_pow,← pow_mul,Nat.mul_comm i.val N,pow_mul,
+    hz.pow_eq_one,one_pow,mul_one,inv_pow]
+
+lemma endpoint_inj (hz : IsPrimitiveRoot z N) (hr : ρ ≠ 0) :
+    Function.Injective (endpoint N ρ z) := by
+  intro i j he
+  have h : ρ*z^i.val = ρ*z^j.val := inv_injective he
+  exact Fin.ext (hz.pow_inj i.isLt j.isLt (mul_left_cancel₀ hr h))
+
+lemma endpoint_mem (hn : 0 < N) (hz : IsPrimitiveRoot z N) (hr : ρ ≠ 0)
+    {x : ℂ} (hx : x^N = ρ⁻¹^N) : x ∈ univ.image (endpoint N ρ z) := by
+  let _ : NeZero N := ⟨hn.ne'⟩
+  have ht : ((ρ*x)⁻¹)^N = 1 := by
+    rw [inv_pow,mul_pow,hx,inv_pow,mul_inv_cancel₀ (pow_ne_zero N hr),inv_one]
+  obtain ⟨i,hi,he⟩ := hz.eq_pow_of_pow_eq_one ht
+  refine mem_image.mpr ⟨⟨i,hi⟩,mem_univ _,?_⟩
+  change (ρ*z^i)⁻¹ = x
+  rw [he,mul_inv,inv_inv,← mul_assoc,inv_mul_cancel₀ hr,one_mul]
+
+lemma restrict (hs : Support N B S) (hn : 0 < N) (hz : IsPrimitiveRoot z N)
+    (hr : ρ ≠ 0) (he : ρ⁻¹^N = B) (f : ℂ → ℂ)
+    (h : ∀ x, x^N = B → x ∉ Set.range S → f x = 0) :
+    (∑ i, f (endpoint N ρ z i)) = ∑ j, f (S j) := by
+  classical
+  have sub : univ.image S ⊆ univ.image (endpoint N ρ z) := by
+    intro x hx
+    obtain ⟨i,_,rfl⟩ := mem_image.mp hx
+    exact endpoint_mem hn hz hr ((hs.pow i).trans he.symm)
+  calc
+    _ = ∑ x ∈ univ.image (endpoint N ρ z), f x :=
+      by rw [sum_image (endpoint_inj hz hr).injOn]
+    _ = ∑ x ∈ univ.image S, f x := by
+      symm
+      apply sum_subset sub
+      intro x hx hne
+      obtain ⟨i,_,rfl⟩ := mem_image.mp hx
+      apply h _ ((endpoint_pow hz ρ i).trans he)
+      rintro ⟨j,hj⟩
+      exact hne (mem_image.mpr ⟨j,mem_univ _,hj⟩)
+    _ = ∑ j, f (S j) := sum_image hs.inj.injOn
+
+/-- The coefficient map may use any rational polynomial basis,
+including the quotient-polynomial times monomial basis. -/
+def GridImage (N : ℕ) (B : ℂ) (S : Fin d → ℂ) (ρ z c : ℂ)
+    (L : (Fin d → ℚ) →ₗ[ℚ] ℂ) : Prop :=
+  ∀ v, ∃ P : ℚ[X], L v = c * along (endpoint N ρ z) P ∧
+    ∀ x, x^N = B → x ∉ Set.range S → aeval x P = 0
+
+theorem grid_image {c : ℂ} {L : (Fin d → ℚ) →ₗ[ℚ] ℂ} (hs : Support N B S)
+    (hn : 0 < N) (hz : IsPrimitiveRoot z N) (hr : ρ ≠ 0)
+    (he : ρ⁻¹^N = B) (h : GridImage N B S ρ z c L) : Represented S c L := by
+  intro v
+  obtain ⟨P,hP,hz'⟩ := h v
+  refine ⟨P,?_⟩
+  rw [hP]
+  apply congrArg (c * ·)
+  apply restrict hs hn hz hr he
+  intro x hx hne
+  rw [contribution,hz' x hx hne,zero_mul]
+
+#print axioms restrict
+#print axioms grid_image
+
+end BBP.Zero.Transfer
+end
+
+-- ZeroPoints.lean
+/-!
+# The small retained lists are genuine subsets of the full grids
+-/
+noncomputable section
+namespace BBP.Zero.Transfer
+open Module
+open scoped ComplexConjugate Real
+-- Some pairs close on the real part, others require the imaginary part.
+set_option linter.unnecessarySeqFocus false
+set_option linter.unusedTactic false
+set_option maxHeartbeats 4000000
+set_option maxRecDepth 8192
+
+lemma real_roots {a : ℝ} (ha : 0 ≤ a) (E : ℕ) :
+    (↑(√a):ℂ)^(2*E) = (a:ℂ)^E ∧ (-↑(√a):ℂ)^(2*E) = (a:ℂ)^E := by
+  have h : (↑(√a):ℂ)^2 = (a:ℂ) := by rw [← Complex.ofReal_pow,Real.sq_sqrt ha]
+  rw [pow_mul,pow_mul,neg_sq,h]
+  exact ⟨rfl,rfl⟩
+
+lemma reflected {x : ℂ} {a : ℝ} {n : ℕ} (h : x^n = (a:ℂ)) :
+    (conj x)^n = (a:ℂ) := by rw [← map_pow,h,Complex.conj_ofReal]
+
+lemma support31 : Support 24 (3^12) points31 := by
+  have hs : (√3)^2 = 3 := Real.sq_sqrt (by norm_num)
+  constructor
+  · intro i j he
+    have h3 : 0 < √(3:ℝ) := by positivity
+    have h2 : √(3:ℝ) < 2 := by nlinarith
+    have hr := congrArg Complex.re he
+    have hi := congrArg Complex.im he
+    fin_cases i <;> fin_cases j <;> first | rfl |
+      (exfalso; norm_num [points31,y₁,y₂] at hr <;> norm_num [points31,y₁,y₂] at hi <;> linarith)
+  · have ha : y₁^2 = -3 := by
+      apply Complex.ext <;> norm_num [y₁,pow_two,Complex.mul_re,Complex.mul_im]
+
+    have hb : y₂^3 = (⟨0,3*√3⟩:ℂ) := by
+      have h3 : (√3)^3 = 3*√3 := by rw [pow_succ,hs]
+      apply Complex.ext <;> norm_num [y₂,pow_succ,Complex.mul_re,Complex.mul_im]
+      all_goals linarith
+    have hc : y₂^6 = -27 := by
+      rw [show 6=3*2 from rfl,pow_mul,hb]
+      apply Complex.ext <;> norm_num [pow_two,Complex.mul_re,Complex.mul_im]
+      nlinarith
+    have hu : y₁^24 = (3:ℂ)^12 := by rw [show 24=2*12 from rfl,pow_mul,ha];norm_num
+    have hv : y₂^24 = (3:ℂ)^12 := by rw [show 24=6*4 from rfl,pow_mul,hc];norm_num
+    have hx : (conj y₁)^24 = (3:ℂ)^12 := by rw [← map_pow,hu,map_pow,map_ofNat]
+    have hy : (conj y₂)^24 = (3:ℂ)^12 := by rw [← map_pow,hv,map_pow,map_ofNat]
+    obtain ⟨h₀,h₁⟩ := real_roots (by norm_num : (0:ℝ) ≤ 3) 12
+    intro i
+    push_cast at h₀ h₁
+    fin_cases i
+    · exact h₀
+    · exact h₁
+    · exact hu
+    · exact hx
+    · exact hv
+    · exact hy
+
+lemma support32 : Support 24 ((3/2)^12) points32 := by
+  have hs : (√3)^2 = 3 := Real.sq_sqrt (by norm_num)
+  constructor
+  · intro i j he
+    have h3 : 0 < √(3:ℝ) := by positivity
+    have h2 : √(3:ℝ) < 2 := by nlinarith
+    have hr := congrArg Complex.re he
+    have hi := congrArg Complex.im he
+    have hp : 0 < √(3:ℝ)/√2 := by positivity
+    fin_cases i <;> fin_cases j <;> first | rfl |
+      (exfalso; norm_num [points32,node] at hr hi; linarith)
+  · have h (t : ℝ) (ht : t^2=3) : node t ^24 = (3/2:ℂ)^12 := by
+      have h3 : t^3 = 3*t := by rw [pow_succ,ht]
+      have e : node t ^3 = (⟨3*t/4,3*t/4⟩:ℂ) := by
+        apply Complex.ext <;> norm_num [node,pow_succ,Complex.mul_re,Complex.mul_im]
+        all_goals linarith
+      have f : node t ^6 = (⟨0,27/8⟩:ℂ) := by
+        change node t ^(3*2) = _
+        rw [pow_mul,e]
+        apply Complex.ext <;> norm_num [pow_two,Complex.mul_re,Complex.mul_im]
+        nlinarith
+      rw [show 24=6*4 from rfl,pow_mul,f]
+      apply Complex.ext <;> norm_num [pow_succ,Complex.mul_re,Complex.mul_im]
+    have hu := h _ hs
+    have hv := h (-√3) (by rw [neg_sq,hs])
+    have hx : (conj (node (√3)))^24 = (3/2:ℂ)^12 := by
+      rw [← map_pow,hu,map_pow,map_div₀,map_ofNat,map_ofNat]
+    have hy : (conj (node (-√3)))^24 = (3/2:ℂ)^12 := by
+      rw [← map_pow,hv,map_pow,map_div₀,map_ofNat,map_ofNat]
+    obtain ⟨h₀,h₁⟩ := real_roots (by norm_num : (0:ℝ) ≤ 3/2) 12
+    intro i
+    push_cast at h₀ h₁
+    fin_cases i
+    · exact h₀
+    · exact h₁
+    · exact hu
+    · exact hx
+    · exact hv
+    · exact hy
+
+lemma support43 : Support 12 ((4/3)^6) points43 := by
+  have hs : (√3)^2 = 3 := Real.sq_sqrt (by norm_num)
+  constructor
+  · intro i j he
+    have h3 : 0 < √(3:ℝ) := by positivity
+    have h2 : √(3:ℝ) < 2 := by nlinarith
+    have hr := congrArg Complex.re he
+    have hi := congrArg Complex.im he
+    have hp : 0 < 2 / √(3:ℝ) := by positivity
+    fin_cases i <;> fin_cases j <;> first | rfl |
+      (exfalso; norm_num [points43,thirdsY] at hr <;> norm_num [points43,thirdsY] at hi <;> linarith)
+  · have e : thirdsY^3 = (⟨0,8*√3/9⟩:ℂ) := by
+      have h3 : (√3)^3 = 3*√3 := by rw [pow_succ,hs]
+      apply Complex.ext <;> norm_num [thirdsY,pow_succ,Complex.mul_re,Complex.mul_im]
+      all_goals linarith
+    have f : thirdsY^6 = -64/27 := by
+      rw [show 6=3*2 from rfl,pow_mul,e]
+      apply Complex.ext <;> norm_num [pow_two,Complex.mul_re,Complex.mul_im]
+      nlinarith
+    have hu : thirdsY^12 = (4/3:ℂ)^6 := by
+      rw [show 12=6*2 from rfl,pow_mul,f]
+      norm_num
+    have hx : (conj thirdsY)^12 = (4/3:ℂ)^6 := by
+      rw [← map_pow,hu,map_pow,map_div₀,map_ofNat,map_ofNat]
+    obtain ⟨h₀,h₁⟩ := real_roots (by norm_num : (0:ℝ) ≤ 4/3) 6
+    intro i
+    push_cast at h₀ h₁
+    fin_cases i
+    · exact h₀
+    · exact h₁
+    · exact hu
+    · exact hx
+
+#print axioms support31
+#print axioms support32
+#print axioms support43
+
+end BBP.Zero.Transfer
+end
+
+-- ZeroProducts.lean
+/-! # Monic products of the three small supports -/
+noncomputable section
+namespace BBP.Zero.Transfer
+open Module Polynomial Finset
+open scoped ComplexConjugate Real
+set_option maxHeartbeats 4000000
+set_option maxRecDepth 8192
+
+lemma conjugate_factor (x : ℂ) (a b : ℝ) :
+    (x-(⟨a,b⟩:ℂ))*(x-conj (⟨a,b⟩:ℂ)) =
+      x^2-↑(2*a)*x+↑(a^2+b^2) := by
+  apply Complex.ext <;> norm_num [pow_two,Complex.mul_re,Complex.mul_im] <;> ring
+
+lemma real_factor (x : ℂ) {a : ℝ} (ha : 0 ≤ a) :
+    (x-↑(√a))*(x-(-↑(√a))) = x^2-↑a := by
+  have h : (↑(√a):ℂ)^2 = (a:ℂ) := by rw [← Complex.ofReal_pow,Real.sq_sqrt ha]
+  calc
+    _ = x^2 - (↑(√a):ℂ)^2 := by ring
+    _ = _ := by rw [h]
+
+lemma prod31 (x : ℂ) : (∏ j : Fin 6, (x-points31 j)) =
+    (x^2-3)*(x^2+3)*(x^2-3*x+3) := by
+  have h := real_factor x (by norm_num : (0:ℝ) ≤ 3)
+  have h₁ := conjugate_factor x 0 (√3)
+  have h₂ := conjugate_factor x (3/2) (√3/2)
+  have h' : (3/2:ℝ)^2 + (√3/2)^2 = 3 := by
+    rw [div_pow (√3),Real.sq_sqrt (by norm_num)]
+    norm_num
+  rw [h'] at h₂
+  have hs : (√3)^2 = 3 := Real.sq_sqrt (by norm_num)
+  rw [hs] at h₁
+  norm_num at h h₁ h₂
+  change (x-y₁)*(x-conj y₁) = _ at h₁
+  change (x-y₂)*(x-conj y₂) = _ at h₂
+  norm_num [points31,Fin.prod_univ_succ]
+  calc
+    _ = ((x-↑(√3))*(x+↑(√3))) * ((x-y₁)*(x-conj y₁)) *
+        ((x-y₂)*(x-conj y₂)) := by ring
+    _ = _ := by rw [h,h₁,h₂]
+
+lemma prod43 (x : ℂ) : (∏ j : Fin 4, (x-points43 j)) =
+    (x^2-4/3)*(x^2-2*x+4/3) := by
+  have h := real_factor x (by norm_num : (0:ℝ) ≤ 4/3)
+  have h₁ := conjugate_factor x 1 (√3/3)
+  have h' : (1:ℝ)^2 + (√3/3)^2 = 4/3 := by
+    rw [div_pow (√3),Real.sq_sqrt (by norm_num)]
+    norm_num
+  rw [h'] at h₁
+  norm_num at h h₁
+  change (x-thirdsY)*(x-conj thirdsY) = _ at h₁
+  norm_num [points43,Fin.prod_univ_succ]
+  calc
+    _ = ((x-↑(√(4/3:ℝ)))*(x+↑(√(4/3:ℝ)))) * ((x-thirdsY)*(x-conj thirdsY)) := by norm_num; ring
+    _ = _ := by norm_num at h ⊢; rw [h,h₁]
+
+lemma pair32 (x : ℂ) {t : ℝ} (ht : t^2=3) :
+    (x-node t)*(x-conj (node t)) = x^2-(3+(t:ℂ))/2*x+3/2 := by
+  have h := conjugate_factor x ((3+t)/4) ((3-t)/4)
+  have h' : ((3+t)/4)^2 + ((3-t)/4)^2 = 3/2 := by nlinarith
+  rw [h'] at h
+  unfold node
+  rw [h]
+  push_cast
+  ring
+
+lemma prod32 (x : ℂ) : (∏ j : Fin 6, (x-points32 j)) =
+    (x^2-3/2)*(x^4-3*x^3+(9/2)*x^2-(9/2)*x+9/4) := by
+  have h := real_factor x (by norm_num : (0:ℝ) ≤ 3/2)
+  norm_num at h
+  have hs : (√3)^2 = 3 := Real.sq_sqrt (by norm_num)
+  have hs' : (↑(√3):ℂ)^2 = 3 := by exact_mod_cast hs
+  have h₁ := pair32 x hs
+  have h₂ := pair32 x (t:=-√3) (by rw [neg_sq,hs])
+  norm_num [points32,Fin.prod_univ_succ]
+  calc
+    _ = ((x-↑(√(3/2:ℝ)))*(x+↑(√(3/2:ℝ)))) *
+        (((x-node (√3))*(x-conj (node (√3)))) *
+         ((x-node (-√3))*(x-conj (node (-√3))))) := by norm_num; ring
+    _ = _ := by
+      norm_num at h ⊢
+      rw [h,h₁,h₂,Complex.ofReal_neg]
+      congr 1
+      linear_combination -(x^2/4)*hs'
+
+#print axioms prod31
+#print axioms prod32
+#print axioms prod43
+
+end BBP.Zero.Transfer
+end
+
+-- ZeroMasks.lean
+/-!
+# Full evaluations on quotient-polynomial columns
+
+For each retained polynomial G, the columns used by the modular
+table are Q, XQ, … with Q = (X^N − B)/G. The pointwise equations
+below verify the division and the support of every column, including
+the additional X factor from the normalized logarithmic grid.
+-/
+noncomputable section
+namespace BBP.Zero.Transfer
+open Module Polynomial Finset
+open scoped ComplexConjugate Real
+set_option maxHeartbeats 4000000
+set_option maxRecDepth 8192
+
+variable {d N : ℕ} {ρ z B : ℂ} {S : Fin d → ℂ}
+
+def basis (v : Fin d → ℚ) : ℚ[X] := ∑ i, C (v i)*X^i.val
+
+lemma basis_add (v w : Fin d → ℚ) : basis (v+w) = basis v + basis w := by
+  simp only [basis,Pi.add_apply,_root_.map_add,add_mul,sum_add_distrib]
+
+lemma basis_scale (v : Fin d → ℚ) (a : ℚ) : basis (a • v) = C a * basis v := by
+  simp only [basis,Pi.smul_apply,smul_eq_mul,_root_.map_mul,mul_sum,mul_assoc]
+
+def columns (d N : ℕ) (ρ z : ℂ) (Q : ℚ[X]) : (Fin d → ℚ) →ₗ[ℚ] ℂ where
+  toFun v := ρ * along (endpoint N ρ z) (X * (Q * basis v))
+  map_add' := by
+    intro v w
+    simp only [basis_add,mul_add,along,contribution,_root_.map_add,add_mul,sum_add_distrib]
+  map_smul' := by
+    intro a v
+    simp only [basis_scale,along,contribution,_root_.map_mul,aeval_C,
+      RingHom.id_apply,Rat.smul_def,mul_sum]
+    apply sum_congr rfl
+    intro j _
+    simp
+    ring
+
+def Factorization (N : ℕ) (B : ℂ) (S : Fin d → ℂ) (Q : ℚ[X]) : Prop :=
+  ∀ x : ℂ, (∏ j, (x-S j))*aeval x Q = x^N-B
+
+theorem represented_columns {Q : ℚ[X]} (hs : Support N B S)
+    (hn : 0 < N) (hz : IsPrimitiveRoot z N) (hr : ρ ≠ 0)
+    (he : ρ⁻¹^N = B) (hf : Factorization N B S Q) :
+    Represented S ρ (columns d N ρ z Q) := by
+  apply grid_image hs hn hz hr he
+  intro v
+  refine ⟨X * (Q * basis v),rfl,?_⟩
+  intro x hx hne
+  have hprod : (∏ j, (x-S j)) ≠ 0 :=
+    prod_ne_zero_iff.mpr (fun j _ => sub_ne_zero.mpr (fun eq => hne ⟨j,eq.symm⟩))
+  have hq := hf x
+  rw [hx,sub_self] at hq
+  rw [_root_.map_mul,_root_.map_mul,(mul_eq_zero.mp hq).resolve_left hprod,
+    zero_mul,mul_zero]
+
+def Q31 : ℚ[X] :=
+  C 19683 + C 19683*X + C 13122*X^2 + C 6561*X^3 + C 4374*X^4 +
+  C 2187*X^5 + C 729*X^6 + C 27*X^12 + C 27*X^13 + C 18*X^14 +
+  C 9*X^15 + C 6*X^16 + C 3*X^17 + X^18
+
+def Q32 : ℚ[X] :=
+  C (19683/512) + C (19683/256)*X + C (6561/64)*X^2 + C (6561/64)*X^3 +
+  C (6561/64)*X^4 + C (6561/64)*X^5 + C (6561/64)*X^6 + C (729/8)*X^7 +
+  C (1215/16)*X^8 + C (243/4)*X^9 + C (405/8)*X^10 + C (81/2)*X^11 +
+  C (243/8)*X^12 + C (81/4)*X^13 + C (27/2)*X^14 + C 9*X^15 + C 6*X^16 +
+  C 3*X^17 + X^18
+
+def Q43 : ℚ[X] :=
+  C (256/81) + C (128/27)*X + C (64/9)*X^2 + C (64/9)*X^3 + C (64/9)*X^4 +
+  C (16/3)*X^5 + C 4*X^6 + C 2*X^7 + X^8
+
+lemma factor31 : Factorization 24 (3^12) points31 Q31 := by
+  intro x
+  rw [prod31]
+  norm_num [Q31]
+  ring
+
+lemma factor32 : Factorization 24 ((3/2)^12) points32 Q32 := by
+  intro x
+  rw [prod32]
+  norm_num [Q32]
+  ring
+
+lemma factor43 : Factorization 12 ((4/3)^6) points43 Q43 := by
+  intro x
+  rw [prod43]
+  norm_num [Q43]
+  ring
+
+theorem full31 (hz : IsPrimitiveRoot z 24) (he : ρ⁻¹^2 = 3) :
+    2 ≤ finrank ℚ (columns 6 24 ρ z Q31).ker := by
+  have hr : ρ ≠ 0 := by intro e; rw [e] at he; norm_num at he
+  exact on31 (represented_columns support31 (by decide) hz hr
+    (by rw [show 24=2*12 from rfl,pow_mul,he]) factor31)
+
+theorem full32 (hz : IsPrimitiveRoot z 24) (he : ρ⁻¹^2 = 3/2) :
+    2 ≤ finrank ℚ (columns 6 24 ρ z Q32).ker := by
+  have hr : ρ ≠ 0 := by intro e; rw [e] at he; norm_num at he
+  exact on32 (represented_columns support32 (by decide) hz hr
+    (by rw [show 24=2*12 from rfl,pow_mul,he]) factor32)
+
+theorem full43 (hz : IsPrimitiveRoot z 12) (he : ρ⁻¹^2 = 4/3) :
+    1 ≤ finrank ℚ (columns 4 12 ρ z Q43).ker := by
+  have hr : ρ ≠ 0 := by intro e; rw [e] at he; norm_num at he
+  exact on43 (represented_columns support43 (by decide) hz hr
+    (by rw [show 12=2*6 from rfl,pow_mul,he]) factor43)
+
+#print axioms full31
+#print axioms full32
+#print axioms full43
+
+end BBP.Zero.Transfer
+end
+
+-- ZeroLogs.lean
+/-!
+# Normalized logarithms and the finite quotient columns
+
+The expressions H and normalized are definitionally equal to the
+polynomial H and to logs from the support and transport modules.
+This formulation keeps the analytic proof independent of the sieve.
+-/
+noncomputable section
+namespace BBP.Zero.Transfer
+open Module Polynomial Finset
+set_option maxHeartbeats 2000000
+set_option maxRecDepth 8192
+
+variable {d E h : ℕ} {ρ : ℝ} {z : ℂ} {Q : ℚ[X]}
+
+def H (m : ℕ) (v : ℕ → ℚ) : ℚ[X] := ∑ k ∈ range m, C (v k) * X^k
+
+def normalized (E h : ℕ) (ρ : ℝ) (z : ℂ) (v : ℕ → ℚ) :=
+  ∑ i ∈ range (2*E*h), (∑ k ∈ range (2*E),
+    ((ρ:ℂ)⁻¹^h)^k * (v k:ℂ) * ((z^(1+h*k))^i)⁻¹) *
+      Complex.log (1 - ρ*z^i)
+
+lemma point (E h i : ℕ) (z : ℂ) (v : ℕ → ℚ) (hr : (ρ:ℂ) ≠ 0) :
+    (∑ k ∈ range (2*E), ((ρ:ℂ)⁻¹^h)^k * (v k:ℂ) * ((z^(1+h*k))^i)⁻¹) =
+      ρ * ((ρ*z^i)⁻¹ * aeval (((ρ*z^i)⁻¹)^h) (H (2*E) v)) := by
+  rw [H,_root_.map_sum,mul_sum,mul_sum]
+  refine sum_congr rfl ?_
+  intro k _
+  rw [_root_.map_mul,_root_.map_pow,aeval_X,aeval_C]
+  change _ = ρ * ((ρ*z^i)⁻¹ * ((v k:ℂ) * (((ρ*z^i)⁻¹)^h)^k))
+  rw [← pow_mul z (1+h*k),Nat.mul_comm (1+h*k),pow_mul z i,
+    pow_add (z^i),pow_one,pow_mul (z^i) h]
+  simp only [mul_inv,mul_pow]
+  have hc : (ρ:ℂ) * (ρ:ℂ)⁻¹ = 1 := mul_inv_cancel₀ hr
+  calc
+    _ = ((ρ:ℂ) * (ρ:ℂ)⁻¹) * (((ρ:ℂ)⁻¹^h)^k * (v k:ℂ) *
+        ((z^i)⁻¹ * (((z^i)^h)^k)⁻¹)) := by rw [hc,one_mul]
+    _ = _ := by simp only [← inv_pow]; ring
+
+lemma normalized_eval (E h : ℕ) (z : ℂ) (v : ℕ → ℚ) (hr : (ρ:ℂ) ≠ 0) :
+    normalized E h ρ z v = ρ * ∑ j : Fin (2*E*h),
+      endpoint _ ρ z j * aeval ((endpoint _ ρ z j)^h) (H (2*E) v) *
+      Complex.log (1-(endpoint _ ρ z j)⁻¹) := by
+  rw [normalized,← Fin.sum_univ_eq_sum_range,mul_sum]
+  refine sum_congr rfl ?_
+  intro j _
+  rw [point _ _ _ _ _ hr,endpoint,inv_inv,mul_assoc (ρ:ℂ)]
+
+lemma normalized_one (E : ℕ) (z : ℂ) (v : ℕ → ℚ) (hr : (ρ:ℂ) ≠ 0) :
+    normalized E 1 ρ z v =
+      ρ * along (endpoint (2*E) ρ z) (X * H (2*E) v) := by
+  rw [normalized_eval _ _ _ _ hr,along]
+  simp only [pow_one,contribution,_root_.map_mul,aeval_X]
+  rw [Nat.mul_one]
+
+theorem quotient_columns (hr : (ρ:ℂ) ≠ 0) (z : ℂ) (v : ℕ → ℚ) (y : Fin d → ℚ)
+    (hp : H (2*E) v = Q * basis y) :
+    normalized E 1 ρ z v = columns d (2*E) ρ z Q y := by
+  rw [normalized_one E z v hr,hp]
+  rfl
+
+#print axioms normalized_eval
+#print axioms quotient_columns
+
+end BBP.Zero.Transfer
+end
+
+-- ZeroModel.lean
+/-!
+# Degree control for the actual coefficient vector
+
+The model has coefficients of Q times the supplied vector truncated
+at 2E. If the quotient polynomial has degree at most 2E − D, no
+coefficient is lost. A constant multiple of Q gives the same lower
+bound on the kernel, accounting for the integral normalization of G.
+-/
+noncomputable section
+namespace BBP.Zero.Transfer
+open Module Polynomial Finset
+set_option maxHeartbeats 3000000
+set_option maxRecDepth 8192
+
+variable {d E k : ℕ} {ρ : ℝ} {z : ℂ} {Q : ℚ[X]}
+
+def vector (v : Fin d → ℚ) : ℚ[X] :=
+  H d (fun j => if hj : j < d then v ⟨j,hj⟩ else 0)
+
+lemma vector_eq (v : Fin d → ℚ) : vector v = basis v := by
+  rw [vector,H,← Fin.sum_univ_eq_sum_range]
+  simp only [basis,dite_eq_left (Fin.isLt _)]
+
+lemma degree_H {m : ℕ} (hm : 0 < m) (v : ℕ → ℚ) : (H m v).natDegree < m := by
+  unfold H
+  refine lt_of_le_of_lt (natDegree_sum_le_of_forall_le _ _ (n:=m-1) fun j hj => ?_) (by omega)
+  refine (natDegree_C_mul_le _ _).trans ?_
+  rw [natDegree_X_pow]
+  have := mem_range.mp hj
+  omega
+
+lemma expand {m : ℕ} {P : ℚ[X]} (hp : P.natDegree < m) : H m P.coeff = P := by
+  ext k
+  by_cases hk : k < m
+  · rw [H,finsetSum_coeff,sum_eq_single_of_mem _ (mem_range.mpr hk)]
+    · simp [coeff_C_mul,coeff_X_pow]
+    intro j _ hj
+    simp [coeff_C_mul,coeff_X_pow,Ne.symm hj]
+  have hm : 0 < m := (Nat.zero_le _).trans_lt hp
+  rw [coeff_eq_zero_of_natDegree_lt ((degree_H hm _).trans_le (le_of_not_gt hk)),
+    coeff_eq_zero_of_natDegree_lt (hp.trans_le (le_of_not_gt hk))]
+
+def Form (E : ℕ) (ρ : ℝ) (z : ℂ) (Q : ℚ[X]) (L : (Fin d → ℚ) →ₗ[ℚ] ℂ) : Prop :=
+  ∀ v, L v = normalized E 1 ρ z (Q * vector v).coeff
+
+lemma model_eval {L : (Fin d → ℚ) →ₗ[ℚ] ℂ} (hr : (ρ:ℂ) ≠ 0) (hd : 0 < d)
+    (hq : Q.natDegree + d ≤ 2*E) (hf : Form E ρ z Q L) (v : Fin d → ℚ) :
+    L v = columns d (2*E) ρ z Q v := by
+  rw [hf v]
+  apply quotient_columns hr
+  have h : (vector v).natDegree < d := degree_H hd _
+  have he : (Q * vector v).natDegree < 2*E :=
+    lt_of_le_of_lt natDegree_mul_le (by omega)
+  rw [expand he,vector_eq]
+
+lemma columns_scale (d N : ℕ) (ρ z : ℂ) (a : ℚ) (Q : ℚ[X]) (v : Fin d → ℚ) :
+    columns d N ρ z (C a * Q) v = (a:ℂ) * columns d N ρ z Q v := by
+  change ρ * along (endpoint N ρ z) (X * (C a * Q * basis v)) =
+    (a:ℂ) * (ρ * along (endpoint N ρ z) (X * (Q * basis v)))
+  simp only [along,contribution,_root_.map_mul,aeval_C,mul_sum]
+  apply sum_congr rfl
+  intro j _
+  change ρ * (_ * ((a:ℂ) * _ * _) * _) = _
+  ring
+
+theorem model_kernel {L : (Fin d → ℚ) →ₗ[ℚ] ℂ} {a : ℚ}
+    (hr : (ρ:ℂ) ≠ 0) (hd : 0 < d) (hq : Q.natDegree + d ≤ 2*E)
+    (hf : Form E ρ z (C a * Q) L)
+    (hk : k ≤ finrank ℚ (columns d (2*E) ρ z Q).ker) :
+    k ≤ finrank ℚ L.ker := by
+  apply by_image hk (a:ℂ)
+  intro v
+  have hq' := natDegree_C_mul_le a Q
+  have hq'' : (C a * Q).natDegree + d ≤ 2*E := by omega
+  exact ⟨v,(model_eval hr hd hq'' hf v).trans (columns_scale _ _ _ _ _ _ _)⟩
+
+lemma deg31 : Q31.natDegree ≤ 18 := by
+  unfold Q31
+  repeat' first | refine (natDegree_add_le _ _).trans (max_le ?_ ?_)
+                | refine natDegree_mul_le.trans ?_
+  all_goals norm_num
+  change (X^17 : ℚ[X]).natDegree < 18
+  rw [natDegree_X_pow]
+  decide
+
+lemma deg32 : Q32.natDegree ≤ 18 := by
+  unfold Q32
+  repeat' first | refine (natDegree_add_le _ _).trans (max_le ?_ ?_)
+                | refine natDegree_mul_le.trans ?_
+  all_goals norm_num
+  change (X^17 : ℚ[X]).natDegree < 18
+  rw [natDegree_X_pow]
+  decide
+
+lemma deg43 : Q43.natDegree ≤ 8 := by
+  unfold Q43
+  repeat' first | refine (natDegree_add_le _ _).trans (max_le ?_ ?_)
+                | refine natDegree_mul_le.trans ?_
+  all_goals norm_num
+  change (X^7 : ℚ[X]).natDegree < 8
+  rw [natDegree_X_pow]
+  decide
+
+theorem model31 {L : (Fin 6 → ℚ) →ₗ[ℚ] ℂ} {a : ℚ}
+    (hz : IsPrimitiveRoot z 24) (he : (ρ:ℂ)⁻¹^2 = 3)
+    (hf : Form 12 ρ z (C a * Q31) L) : 2 ≤ finrank ℚ L.ker := by
+  have hr : (ρ:ℂ) ≠ 0 := by intro e; rw [e] at he; norm_num at he
+  exact model_kernel hr (by decide) (by have := deg31; omega) hf (full31 hz he)
+
+theorem model32 {L : (Fin 6 → ℚ) →ₗ[ℚ] ℂ} {a : ℚ}
+    (hz : IsPrimitiveRoot z 24) (he : (ρ:ℂ)⁻¹^2 = 3/2)
+    (hf : Form 12 ρ z (C a * Q32) L) : 2 ≤ finrank ℚ L.ker := by
+  have hr : (ρ:ℂ) ≠ 0 := by intro e; rw [e] at he; norm_num at he
+  exact model_kernel hr (by decide) (by have := deg32; omega) hf (full32 hz he)
+
+theorem model43 {L : (Fin 4 → ℚ) →ₗ[ℚ] ℂ} {a : ℚ}
+    (hz : IsPrimitiveRoot z 12) (he : (ρ:ℂ)⁻¹^2 = 4/3)
+    (hf : Form 6 ρ z (C a * Q43) L) : 1 ≤ finrank ℚ L.ker := by
+  have hr : (ρ:ℂ) ≠ 0 := by intro e; rw [e] at he; norm_num at he
+  exact model_kernel hr (by decide) (by have := deg43; omega) hf (full43 hz he)
+
+#print axioms model31
+#print axioms model32
+#print axioms model43
+
+end BBP.Zero.Transfer
+end
+
+-- ZeroEndpoint.lean
+/-!
+# The five non-dyadic kernel deductions on the actual sieve models
+
+No choice of a complementary polynomial or of its normalization is
+required. The leading constants of the three integral products are
+1, 8 and 9. The quotient is the same one as in the range argument.
+-/
+noncomputable section
+namespace BBP.Upper.Endpoint
+open BBP.Prime13 BBP.Prime13.Small.Orbit Module Polynomial Finset
+set_option maxHeartbeats 12000000
+set_option maxRecDepth 65536
+
+variable {E D : ℕ} {ρ : ℝ} {ζ : ℂ} {Q : ℚ[X]}
+
+theorem model_grid (_he : 0 < E) (hd : 0 < D)
+    (hr : (ρ:ℂ) ≠ 0) (hq : Q.natDegree + D = 2*E) (v : Fin D → ℚ) :
+    model E 1 D ρ ζ Q v = ρ * BBP.Zero.Transfer.along
+      (BBP.Zero.Transfer.endpoint (2*E) ρ ζ) (X * (Q * vector v)) := by
+  have hv : (BBP.Zero.Transfer.vector v).natDegree < D :=
+    BBP.Zero.Transfer.degree_H hd _
+  have hp : (Q * BBP.Zero.Transfer.vector v).natDegree < 2*E :=
+    lt_of_le_of_lt natDegree_mul_le (by omega)
+  change BBP.Zero.Transfer.normalized E 1 ρ ζ (Q * BBP.Zero.Transfer.vector v).coeff = _
+  rw [BBP.Zero.Transfer.normalized_one E ζ _ hr,BBP.Zero.Transfer.expand hp]
+  rfl
+
+theorem on_grid {S : Fin D → ℂ} {T : List Label} {c : ℚ} {a : ℂ}
+    (he : 0 < E) (hd : 0 < D)
+    (hz : IsPrimitiveRoot ζ (2*E)) (hr : (ρ:ℂ) ≠ 0)
+    (hρ : ((ρ:ℂ)⁻¹)^2 = (c:ℂ))
+    (hq : X^(2*E)-C (c^E) = G T * Q) (hdq : Q.natDegree + D = 2*E)
+    (hs : BBP.Zero.Transfer.Support (2*E) ((c:ℂ)^E) S)
+    (ha : a ≠ 0) (hp : ∀ x : ℂ, aeval x (G T) = a * ∏ j, (x-S j)) :
+    BBP.Zero.Transfer.Represented S ρ (model E 1 D ρ ζ Q) := by
+  apply BBP.Zero.Transfer.grid_image hs (by positivity) hz hr (by rw [pow_mul,hρ])
+  intro v
+  refine ⟨X * (Q * vector v),model_grid he hd hr hdq v,?_⟩
+  intro x hx hne
+  have hg : aeval x (G T) ≠ 0 := by
+    rw [hp]
+    exact mul_ne_zero ha (prod_ne_zero_iff.mpr fun j _ =>
+      sub_ne_zero.mpr (fun eq => hne ⟨j,eq.symm⟩))
+  have hf := congrArg (aeval x) hq
+  rw [_root_.map_sub,_root_.map_pow,aeval_X,aeval_C,_root_.map_mul] at hf
+  change x^(2*E) - ((c^E:ℚ):ℂ) = _ at hf
+  rw [hx,Rat.cast_pow,sub_self] at hf
+  rw [_root_.map_mul,_root_.map_mul,(mul_eq_zero.mp hf.symm).resolve_left hg,
+    zero_mul,mul_zero]
+
+def small31 : List Label := [(1,[-3,0,1]),(2,[3,0,1]),(6,[3,-3,1])]
+
+lemma small_key31 (g : Grid) (hg : g ∈ support31) (hh : g.h = 1) :
+    g.E = 12 ∧ g.D = 6 ∧ g.support = small31 := by
+  have h : support31.all (fun f => decide
+      (f.h = 1 → f.E = 12 ∧ f.D = 6 ∧ f.support = small31)) = true := by decide +kernel
+  exact (of_decide_eq_true (List.all_eq_true.mp h g hg)) hh
+
+lemma at_small31 (x : ℂ) :
+    aeval x (G small31) = 1 * ∏ j, (x-BBP.Zero.Transfer.points31 j) := by
+  rw [BBP.Zero.Transfer.prod31,G,
+    ← aeval_eq_aeval_map (IsScalarTower.algebraMap_eq ℤ ℚ ℂ).symm]
+  simp only [small31,product,pol,_root_.map_mul,_root_.map_add,aeval_X,aeval_C,
+    _root_.map_zero,_root_.map_one]
+  norm_num
+  ring
+
+theorem zero31 (g : Grid) (hg : g ∈ support31) (hh : g.h = 1) {Q : ℚ[X]}
+    (hq : X^(2*g.E) - C (((3:ℚ)/1)^g.E) = G g.support * Q)
+    (ρ : ℝ) (ζ : ℂ) (hz : IsPrimitiveRoot ζ (2*g.E*g.h))
+    (hr : ((ρ:ℂ)⁻¹)^(2*g.h) = (((3:ℚ)/1:ℚ):ℂ)) :
+    2 ≤ finrank ℚ (model g.E g.h g.D ρ ζ Q).ker := by
+  have hd := (degree31 g hg hq).2
+  obtain ⟨he,hw,hs⟩ := small_key31 g hg hh
+  rw [hh,Nat.mul_one,he] at hz
+  rw [hh,Nat.mul_one] at hr
+  rw [he,hs] at hq
+  rw [hw,he] at hd
+  rw [hh,hw,he]
+  have hr0 : (ρ:ℂ) ≠ 0 := by intro e; rw [e] at hr; norm_num at hr
+  exact BBP.Zero.Transfer.on31 (on_grid (by decide) (by decide) hz hr0 hr hq hd
+    (by simpa using BBP.Zero.Transfer.support31) (by norm_num) at_small31)
+
+def small32 : List Label := [(1,[-3,0,2]),(12,[9,-18,18,-12,4])]
+
+lemma small_key32 (g : Grid) (hg : g ∈ support32) (hh : g.h = 1) :
+    g.E = 12 ∧ g.D = 6 ∧ g.support = small32 := by
+  have h : support32.all (fun f => decide
+      (f.h = 1 → f.E = 12 ∧ f.D = 6 ∧ f.support = small32)) = true := by decide +kernel
+  exact (of_decide_eq_true (List.all_eq_true.mp h g hg)) hh
+
+lemma at_small32 (x : ℂ) :
+    aeval x (G small32) = 8 * ∏ j, (x-BBP.Zero.Transfer.points32 j) := by
+  rw [BBP.Zero.Transfer.prod32,G,
+    ← aeval_eq_aeval_map (IsScalarTower.algebraMap_eq ℤ ℚ ℂ).symm]
+  simp only [small32,product,pol,_root_.map_mul,_root_.map_add,aeval_X,aeval_C,
+    _root_.map_zero,_root_.map_one]
+  norm_num
+  ring
+
+theorem zero32 (g : Grid) (hg : g ∈ support32) (hh : g.h = 1) {Q : ℚ[X]}
+    (hq : X^(2*g.E) - C (((3:ℚ)/2)^g.E) = G g.support * Q)
+    (ρ : ℝ) (ζ : ℂ) (hz : IsPrimitiveRoot ζ (2*g.E*g.h))
+    (hr : ((ρ:ℂ)⁻¹)^(2*g.h) = (((3:ℚ)/2:ℚ):ℂ)) :
+    2 ≤ finrank ℚ (model g.E g.h g.D ρ ζ Q).ker := by
+  have hd := (degree32 g hg hq).2
+  obtain ⟨he,hw,hs⟩ := small_key32 g hg hh
+  rw [hh,Nat.mul_one,he] at hz
+  rw [hh,Nat.mul_one] at hr
+  rw [he,hs] at hq
+  rw [hw,he] at hd
+  rw [hh,hw,he]
+  have hr0 : (ρ:ℂ) ≠ 0 := by intro e; rw [e] at hr; norm_num at hr
+  exact BBP.Zero.Transfer.on32 (on_grid (by decide) (by decide) hz hr0 hr hq hd
+    (by simpa using BBP.Zero.Transfer.support32) (by norm_num) at_small32)
+
+def small43 : List Label := [(1,[-4,0,3]),(6,[4,-6,3])]
+
+lemma small_key43 (g : Grid) (hg : g ∈ support43) (hh : g.h = 1) :
+    g.E = 6 ∧ g.D = 4 ∧ g.support = small43 := by
+  have h : support43.all (fun f => decide
+      (f.h = 1 → f.E = 6 ∧ f.D = 4 ∧ f.support = small43)) = true := by decide +kernel
+  exact (of_decide_eq_true (List.all_eq_true.mp h g hg)) hh
+
+lemma at_small43 (x : ℂ) :
+    aeval x (G small43) = 9 * ∏ j, (x-BBP.Zero.Transfer.points43 j) := by
+  rw [BBP.Zero.Transfer.prod43,G,
+    ← aeval_eq_aeval_map (IsScalarTower.algebraMap_eq ℤ ℚ ℂ).symm]
+  simp only [small43,product,pol,_root_.map_mul,_root_.map_add,aeval_X,aeval_C,
+    _root_.map_zero,_root_.map_one]
+  norm_num
+  ring
+
+theorem zero43 (g : Grid) (hg : g ∈ support43) (hh : g.h = 1) {Q : ℚ[X]}
+    (hq : X^(2*g.E) - C (((4:ℚ)/3)^g.E) = G g.support * Q)
+    (ρ : ℝ) (ζ : ℂ) (hz : IsPrimitiveRoot ζ (2*g.E*g.h))
+    (hr : ((ρ:ℂ)⁻¹)^(2*g.h) = (((4:ℚ)/3:ℚ):ℂ)) :
+    1 ≤ finrank ℚ (model g.E g.h g.D ρ ζ Q).ker := by
+  have hd := (degree43 g hg hq).2
+  obtain ⟨he,hw,hs⟩ := small_key43 g hg hh
+  rw [hh,Nat.mul_one,he] at hz
+  rw [hh,Nat.mul_one] at hr
+  rw [he,hs] at hq
+  rw [hw,he] at hd
+  rw [hh,hw,he]
+  have hr0 : (ρ:ℂ) ≠ 0 := by intro e; rw [e] at hr; norm_num at hr
+  exact BBP.Zero.Transfer.on43 (on_grid (by decide) (by decide) hz hr0 hr hq hd
+    (by simpa using BBP.Zero.Transfer.support43) (by norm_num) at_small43)
+
+#print axioms zero31
+#print axioms zero32
+#print axioms zero43
+end BBP.Upper.Endpoint
+end
+
+-- ModWide.lean
+/-! The additional order-three orbit at (2,1429,420).
+Generated by wide.py. Both the original and enlarged minors are retained.
+-/
+namespace BBP.Upper.Mod
+set_option maxHeartbeats 50000000
+set_option maxRecDepth 65536
+
+-- @wide
+
+theorem wide_check : wide.check = true := by decide +kernel
+
+theorem wide_size : wide.r = 52 ∧ wide.D = 52 ∧ wide.q = 1009 ∧
+    wide.U = 2 ∧ wide.V = 1 ∧ wide.h = 1429 ∧ wide.E = 420 := by decide +kernel
+
+theorem wide_inverse : wide.minor * wide.witness = 1 :=
+  wide.mul_eq_one wide_check
+
+#print axioms wide_check
+#print axioms wide_size
+#print axioms wide_inverse
+end BBP.Upper.Mod
+
+#eval Lean.versionString
+#check True.intro

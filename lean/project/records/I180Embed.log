@@ -1,0 +1,5 @@
+'BBP.I180.bracket' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.I180.cube_interval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.I180.endpoint_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.I180.real_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.I180.pair_bound' depends on axioms: [propext, Classical.choice, Quot.sound]

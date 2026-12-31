@@ -1,0 +1,1825 @@
+-- BBPWeighted.lean
+/-! Nonvanishing of the singletons in §§9–10 of the v13 catalogue.
+The two integer polynomial certificates below are Bézout identities for
+the antisymmetric sine polynomials and X^p − 1. They work at every
+nonidentity p-th root, with no use of numerical sine evaluations. -/
+noncomputable section
+namespace BBP.Stage
+
+def w11 (j : ℕ) : ℤ := (([0,-20,-62,-16,-80,-34] : List ℤ)[j]?).getD 0
+def w13 (j : ℕ) : ℤ := (([0,38,24,62,74,34,72] : List ℤ)[j]?).getD 0
+
+def W (p : ℕ) (w : ℕ → ℤ) (r : ℕ) : ℝ :=
+  ∑ j ∈ Finset.Icc 1 (p/2), (w j : ℝ) * Real.sin (2*Real.pi*r*j/p)
+
+private theorem sine_polynomial (p r : ℕ) (w : ℕ → ℤ) (hp : p ≠ 0)
+    (hr : ¬ p ∣ r) (h : W p w r = 0) :
+    ∃ z : ℂ, z ≠ 1 ∧ z ^ p = 1 ∧
+      ∑ j ∈ Finset.Icc 1 (p/2), (w j : ℂ) * (z^j - z^(p-j)) = 0 := by
+  let ζ := Complex.exp (2 * Real.pi * Complex.I / p)
+  have hζ : IsPrimitiveRoot ζ p := Complex.isPrimitiveRoot_exp p hp
+  have ht : (ζ^r)^p = 1 := by
+    rw [← pow_mul,Nat.mul_comm,pow_mul,hζ.pow_eq_one,one_pow]
+  refine ⟨ζ^r,fun e => hr (hζ.dvd_of_pow_eq_one r e),ht,?_⟩
+  calc
+    _ = (W p w r : ℂ) * (2 * Complex.I) := by
+      unfold W
+      rw [Complex.ofReal_sum,Finset.sum_mul]
+      refine Finset.sum_congr rfl ?_
+      intro j hj
+      have hj' : j ≤ p := (Finset.mem_Icc.mp hj).2.trans (Nat.div_le_self _ _)
+      let θ := 2 * Real.pi * r * j / p
+      have e : (ζ^r)^j = Complex.exp ((θ:ℂ)*Complex.I) := by
+        dsimp only [ζ,θ]
+        rw [← Complex.exp_natCast_mul,← Complex.exp_natCast_mul]
+        push_cast
+        congr 1
+        ring
+      have em : (ζ^r)^(p-j) = Complex.exp (-((θ:ℂ)*Complex.I)) := by
+        apply mul_left_cancel₀ (Complex.exp_ne_zero ((θ:ℂ)*Complex.I))
+        rw [← e, ← pow_add, Nat.add_sub_of_le hj', ht, e,
+          ← Complex.exp_add, add_neg_cancel, Complex.exp_zero]
+      rw [Complex.ofReal_mul,Complex.ofReal_intCast,Complex.ofReal_sin,
+        e,em,← neg_mul,Complex.exp_mul_I,Complex.exp_mul_I,Complex.cos_neg,Complex.sin_neg]
+      dsimp only [θ]
+      ring
+    _ = 0 := by rw [h,Complex.ofReal_zero,zero_mul]
+
+set_option maxHeartbeats 2000000 in
+theorem W11_ne {r : ℕ} (h : ¬ 11 ∣ r) : W 11 w11 r ≠ 0 := by
+  intro hz
+  obtain ⟨z,hne,hp,hw⟩ := sine_polynomial 11 r w11 (by decide) h hz
+  rw [show Finset.Icc 1 (11/2 : ℕ) = {1,2,3,4,5} by decide] at hw
+  norm_num [w11,Finset.sum_insert] at hw
+  have hc : (367862:ℂ) * (z-1) = 0 := by
+    linear_combination
+      (2081 + 2081*z + 2558*z^3 - 1406*z^4 + 1913*z^5 + 3348*z^6 + 1913*z^7 - 1406*z^8 + 2558*z^9)*hw +
+      (367862 - 409482*z - 170642*z^2 - 162318*z^3 - 250936*z^4 - 367710*z^5 + 7984*z^6 - 130476*z^7 - 51160*z^8)*hp
+  exact hne (sub_eq_zero.mp ((mul_eq_zero.mp hc).resolve_left (by norm_num)))
+
+set_option maxHeartbeats 2000000 in
+theorem W13_ne {r : ℕ} (h : ¬ 13 ∣ r) : W 13 w13 r ≠ 0 := by
+  intro hz
+  obtain ⟨z,hne,hp,hw⟩ := sine_polynomial 13 r w13 (by decide) h hz
+  rw [show Finset.Icc 1 (13/2 : ℕ) = {1,2,3,4,5,6} by decide] at hw
+  norm_num [w13,Finset.sum_insert] at hw
+  have hc : (85826:ℂ) * (z-1) = 0 := by
+    linear_combination
+      (- 4935 - 4935*z - 3720*z^3 - 5891*z^4 - 384*z^5 - 1712*z^6 - 7432*z^7 - 1712*z^8 - 384*z^9 - 5891*z^10 - 3720*z^11)*hw +
+      (85826 - 273356*z - 305970*z^2 - 424410*z^3 - 812520*z^4 - 846118*z^5 - 909726*z^6 - 714794*z^7 - 386616*z^8 - 313138*z^9 - 141360*z^10)*hp
+  exact hne (sub_eq_zero.mp ((mul_eq_zero.mp hc).resolve_left (by norm_num)))
+
+#print axioms W11_ne
+#print axioms W13_ne
+
+end BBP.Stage
+end
+
+-- BBPTwist.lean
+/-! A single automorphism for odd-denominator dyadic sectors.
+Complex conjugation inverts every root of unity. Its commutator with σ
+therefore fixes all roots of unity, while still acting on x by a
+primitive eigenvalue. No continuity of σ is used. -/
+
+noncomputable section
+namespace BBP.Stage
+open scoped ComplexConjugate
+
+private def conjQ : ℂ ≃ₐ[ℚ] ℂ :=
+  Complex.conjAe.restrictScalars ℚ
+
+def commTwist (σ : ℂ ≃ₐ[ℚ] ℂ) : ℂ ≃ₐ[ℚ] ℂ :=
+  ((conjQ.trans σ).trans conjQ).trans σ.symm
+
+private theorem comm_apply (σ : ℂ ≃ₐ[ℚ] ℂ) (z : ℂ) :
+    σ (commTwist σ z) = conj (σ (conj z)) := by
+  change σ (σ.symm (conj (σ (conj z)))) = _
+  rw [σ.apply_symm_apply]
+
+private theorem conj_torsion {n : ℕ} (hn : 0 < n) {z : ℂ} (hz : z^n = 1) :
+    conj z = z⁻¹ := by
+  have h : ‖z‖ = 1 := by
+    apply (pow_eq_one_iff_of_nonneg (norm_nonneg z) hn.ne').mp
+    rw [← norm_pow, hz, norm_one]
+  exact (Complex.inv_eq_conj h).symm
+
+theorem comm_root (σ : ℂ ≃ₐ[ℚ] ℂ) {n : ℕ} (hn : 0 < n) {z : ℂ} (hz : z^n = 1) :
+    commTwist σ z = z := by
+  have he : (σ z)^n = 1 := by rw [← map_pow,hz,map_one]
+  apply σ.injective
+  rw [comm_apply, conj_torsion hn hz, map_inv₀, map_inv₀, conj_torsion hn he, inv_inv]
+
+theorem comm_square (σ : ℂ ≃ₐ[ℚ] ℂ) (x : ℝ) (m : ℕ) (he : x^2 = (m:ℝ)) :
+    commTwist σ (x:ℂ) = (x:ℂ) := by
+  have hc : (x:ℂ)^2 = (m:ℂ) := by exact_mod_cast he
+  have eq : (σ (x:ℂ))^2 = (x:ℂ)^2 := by
+    rw [← map_pow, hc, map_natCast]
+  apply σ.injective
+  rw [comm_apply, Complex.conj_ofReal]
+  rcases sq_eq_sq_iff_eq_or_eq_neg.mp eq with h | h
+  · rw [h,Complex.conj_ofReal]
+  · rw [h,map_neg,Complex.conj_ofReal]
+
+theorem comm_sine (σ : ℂ ≃ₐ[ℚ] ℂ) (a b : ℕ) (hb : 0 < b) :
+    commTwist σ ((Real.sin (Real.pi*a/b) : ℝ):ℂ) =
+      ((Real.sin (Real.pi*a/b) : ℝ):ℂ) := by
+  let t : ℂ := ((Real.pi*a/b : ℝ):ℂ)
+  let z := Complex.exp (t * Complex.I)
+  have he : (b:ℂ) * (t * Complex.I) = (a:ℂ) * ((Real.pi:ℂ) * Complex.I) := by
+    have hb' : (b:ℂ) ≠ 0 := by exact_mod_cast hb.ne'
+    unfold t
+    push_cast
+    field_simp
+  have hz : z ^ (b * 2) = 1 := by
+    unfold z
+    rw [pow_mul, ← Complex.exp_natCast_mul, he, Complex.exp_natCast_mul,
+      Complex.exp_pi_mul_I, ← pow_mul, Nat.mul_comm a 2, pow_mul]
+    norm_num
+  have hi : Complex.I ^ 4 = 1 := by
+    rw [show (4:ℕ) = 2*2 by decide, pow_mul, Complex.I_sq]
+    norm_num
+  have hm : (Real.sin (Real.pi*a/b) : ℂ) = (z - z⁻¹) / (2*Complex.I) := by
+    rw [Complex.ofReal_sin]
+    change Complex.sin t = (z - z⁻¹) / (2*Complex.I)
+    apply (eq_div_iff (mul_ne_zero (by norm_num : (2:ℂ) ≠ 0) Complex.I_ne_zero)).mpr
+    unfold z
+    rw [← Complex.exp_neg, ← neg_mul, Complex.exp_mul_I, Complex.exp_mul_I,
+      Complex.cos_neg, Complex.sin_neg]
+    ring
+  rw [hm,map_div₀,map_sub,map_inv₀,map_mul,map_ofNat,
+    comm_root σ (Nat.mul_pos hb (by decide)) hz, comm_root σ (by decide) hi]
+
+theorem twist {D : ℕ} (hD : 0 < D) (hodd : Odd D)
+    (σ : ℂ ≃ₐ[ℚ] ℂ) (x : ℝ) (ζ : ℂ) (hζ : IsPrimitiveRoot ζ D)
+    (hσ : σ (x:ℂ) = ζ*(x:ℂ)) :
+    ∃ (τ : ℂ ≃ₐ[ℚ] ℂ) (ω : ℂ),
+      IsPrimitiveRoot ω D ∧ τ ω = ω ∧ τ (x:ℂ) = ω*(x:ℂ) ∧
+      τ ((Real.sqrt 2:ℝ):ℂ) = ((Real.sqrt 2:ℝ):ℂ) ∧
+      τ ((Real.sqrt 3:ℝ):ℂ) = ((Real.sqrt 3:ℝ):ℂ) ∧
+      ∀ a b : ℕ, 0 < b →
+        τ ((Real.sin (Real.pi*a/b):ℝ):ℂ) = ((Real.sin (Real.pi*a/b):ℝ):ℂ) := by
+  have hω : IsPrimitiveRoot (σ.symm ((ζ^2)⁻¹)) D :=
+    (hζ.pow_of_coprime 2 hodd.coprime_two_left).inv.map_of_injective
+      (f := σ.symm) σ.symm.injective
+  refine ⟨commTwist σ, _, hω, comm_root σ hD hω.pow_eq_one, ?_,
+    comm_square σ _ 2 ?_, comm_square σ _ 3 ?_, comm_sine σ⟩
+  · apply σ.injective
+    rw [comm_apply, Complex.conj_ofReal, map_mul, σ.apply_symm_apply, hσ,
+      map_mul, Complex.conj_ofReal, conj_torsion hD hζ.pow_eq_one]
+    have hcancel : (ζ^2)⁻¹ * ζ = ζ⁻¹ := by
+      rw [← inv_pow, sq, mul_assoc, inv_mul_cancel₀ (hζ.ne_zero hD.ne'), mul_one]
+    rw [← mul_assoc, hcancel]
+  · norm_num [Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 2)]
+  · norm_num [Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 3)]
+
+#print axioms comm_root
+#print axioms comm_square
+#print axioms comm_sine
+#print axioms twist
+
+end BBP.Stage
+end
+
+-- BBPSeparate.lean
+/-! A finite character argument for §10.1. A single automorphism suffices
+when the labels are distinct powers of a fixed primitive root. -/
+
+noncomputable section
+namespace BBP.Stage
+
+theorem separate {ι : Type} (τ : ℂ ≃ₐ[ℚ] ℂ) (e : ι → ℂ)
+    (he : ∀ i, τ (e i) = e i) (hi : Function.Injective e)
+    (s : Finset ι) (v : ι → ℂ)
+    (hv : ∀ i, τ (v i) = e i * v i) (hz : ∑ i ∈ s, v i = 0) :
+    ∀ i ∈ s, v i = 0 := by
+  classical
+  induction s using Finset.induction_on generalizing v with
+  | empty => simp
+  | @insert a t ha ih =>
+    let w (i : ι) := (e i - e a) * v i
+    have hw (i : ι) : τ (w i) = e i * w i := by
+      simp only [w, map_mul, map_sub, he, hv]
+      ring
+    have hwz : ∑ i ∈ t, w i = 0 := by
+      have eq : ∑ i ∈ insert a t, w i = 0 := by
+        calc
+          _ = ∑ i ∈ insert a t, (τ (v i) - e a * v i) := by
+            refine Finset.sum_congr rfl ?_
+            intro i _
+            simp only [hv, w, sub_mul]
+          _ = 0 := by rw [Finset.sum_sub_distrib, ← map_sum, ← Finset.mul_sum, hz,
+                           map_zero, mul_zero, sub_zero]
+      simpa only [Finset.sum_insert ha, w, sub_self, zero_mul, zero_add] using eq
+    have hvt (i : ι) (hit : i ∈ t) : v i = 0 := by
+      have hne : e i ≠ e a := fun h => ha (hi h ▸ hit)
+      exact (mul_eq_zero.mp (ih w hw hwz i hit)).resolve_left (sub_ne_zero.mpr hne)
+    intro i hi'
+    rcases Finset.mem_insert.mp hi' with rfl | hit
+    · rw [Finset.sum_insert ha, Finset.sum_eq_zero hvt, add_zero] at hz
+      exact hz
+    · exact hvt i hit
+
+theorem isolate {D : ℕ} {ω : ℂ} {ι : Type} [Fintype ι]
+    (τ : ℂ ≃ₐ[ℚ] ℂ) (hω : IsPrimitiveRoot ω D) (hfix : τ ω = ω)
+    (m : ι → ℕ) (hm : ∀ i, m i < D) (hi : Function.Injective m)
+    (v : ι → ℝ)
+    (hv : ∀ i, τ (v i : ℂ) = ω ^ m i * (v i : ℂ))
+    (hz : ∑ i, v i = 0) : ∀ i, v i = 0 := by
+  have hin : Function.Injective (fun i => ω ^ m i) := by
+    intro i j e
+    apply hi
+    exact hω.pow_inj (hm i) (hm j) e
+  have eq : ∑ i, (v i : ℂ) = 0 := by rw [← Complex.ofReal_sum, hz, Complex.ofReal_zero]
+  intro i
+  have hc := separate τ (fun j => ω ^ m j) (fun j => by rw [map_pow,hfix])
+    hin Finset.univ (fun j => (v j : ℂ)) hv eq i (Finset.mem_univ i)
+  exact_mod_cast hc
+
+#print axioms separate
+#print axioms isolate
+
+end BBP.Stage
+end
+
+-- BBPGrid.lean
+/-! The odd dyadic grid for R1–R5, R21–R22 and R65–R92.
+The common denominator 1287 is 9 · 11 · 13. The proof constructs
+one automorphism, with the same action on all selected multipliers. -/
+
+noncomputable section
+namespace BBP.Stage
+open Real
+
+def dyad (a d : ℕ) : ℝ := (2:ℝ)^((a:ℝ)/d)
+
+theorem dyad_pos (a d : ℕ) : 0 < dyad a d := by
+  unfold dyad
+  positivity
+
+private theorem fraction_pow {D : ℕ} (h : 0 < D) :
+    (dyad 1 D)^D = 2 := by
+  unfold dyad
+  rw [← Real.rpow_mul_natCast (by norm_num : (0:ℝ) ≤ 2)]
+  rw [div_mul_cancel₀ _ (by positivity : (D:ℝ) ≠ 0)]
+  simp
+
+theorem dyad_expand {D d : ℕ} (hD : 0 < D) (hd : d ∣ D) (a : ℕ) :
+    dyad a d = dyad 1 D ^ (a * (D/d)) := by
+  have hd' := Nat.pos_of_dvd_of_pos hd hD
+  have h : (d:ℝ) * ((D/d:ℕ):ℝ) = (D:ℝ) := by exact_mod_cast Nat.mul_div_cancel' hd
+  unfold dyad
+  rw [← Real.rpow_mul_natCast (by norm_num : (0:ℝ) ≤ 2)]
+  congr 1
+  rw [Nat.cast_mul,Nat.cast_one]
+  field_simp
+  linear_combination -(a:ℝ) * h
+
+def FixedSines (τ : ℂ ≃ₐ[ℚ] ℂ) : Prop :=
+  ∀ a b : ℕ, 0 < b →
+    τ ((Real.sin (Real.pi*a/b):ℝ):ℂ) = ((Real.sin (Real.pi*a/b):ℝ):ℂ)
+
+theorem common_twist {D : ℕ} (hD : 0 < D) (ho : Odd D) :
+    ∃ (τ : ℂ ≃ₐ[ℚ] ℂ) (ω : ℂ), IsPrimitiveRoot ω D ∧ τ ω = ω ∧
+    (∀ a d : ℕ, d ∣ D →
+      τ (dyad a d : ℂ) = ω ^ (a * (D/d)) * (dyad a d : ℂ)) ∧
+    τ ((√2:ℝ):ℂ) = ((√2:ℝ):ℂ) ∧ τ ((√3:ℝ):ℂ) = ((√3:ℝ):ℂ) ∧ FixedSines τ := by
+  let ζ := Complex.exp (2 * Real.pi * Complex.I / D)
+  have hz : IsPrimitiveRoot ζ D := Complex.isPrimitiveRoot_exp D hD.ne'
+  have hx : (dyad 1 D : ℂ)^D = 2 := by
+    rw [← Complex.ofReal_pow, fraction_pow hD]
+    norm_num
+  obtain ⟨σ,hσ⟩ := exists_radical_twist hD hx hz.pow_eq_one
+  obtain ⟨τ,ω,hω,hfix,ht,h2,h3,hs⟩ := twist hD ho σ (dyad 1 D) ζ hz hσ
+  refine ⟨τ,ω,hω,hfix,?_,h2,h3,hs⟩
+  intro a d hd
+  rw [dyad_expand hD hd a,Complex.ofReal_pow,map_pow,ht,mul_pow]
+
+theorem fixes_weight {τ : ℂ ≃ₐ[ℚ] ℂ} (hs : FixedSines τ)
+    (p : ℕ) (hp : 0 < p) (w : ℕ → ℤ) (r : ℕ) :
+    τ (W p w r : ℂ) = (W p w r : ℂ) := by
+  unfold W
+  rw [Complex.ofReal_sum,map_sum]
+  refine Finset.sum_congr rfl ?_
+  intro j _
+  have h : 2*Real.pi*r*j/p = Real.pi*((2*r*j:ℕ):ℝ)/p := by
+    push_cast
+    ring
+  rw [h,Complex.ofReal_mul,Complex.ofReal_intCast,map_mul,map_intCast,hs _ _ hp]
+
+/-- The three lists are in increasing catalogue order R65 through R92. -/
+def num : Fin 28 → ℕ :=
+  ![1,2,4,5,7,8, 1,2,3,4,5,6,7,8,9,10, 1,2,3,4,5,6,7,8,9,10,11,12]
+
+def den : Fin 28 → ℕ :=
+  ![9,9,9,9,9,9, 11,11,11,11,11,11,11,11,11,11, 13,13,13,13,13,13,13,13,13,13,13,13]
+
+def angle : Fin 28 → ℕ :=
+  ![1,2,4,4,2,1, 2,4,6,8,10,1,3,5,7,9, 2,4,6,8,10,12,1,3,5,7,9,11]
+
+def coefficient (i : Fin 28) : ℝ :=
+  if den i = 9 then sin (π * angle i / 9)
+  else if den i = 11 then W 11 w11 (angle i)
+  else W 13 w13 (angle i)
+
+def lastRows (i : Fin 28) : ℝ := dyad (num i) (den i) * coefficient i
+
+def slot (i : Fin 28) : ℕ := num i * (1287 / den i)
+
+def label : Fin 3 ⊕ Fin 28 → ℕ := Sum.elim ![0,429,858] slot
+
+set_option maxRecDepth 8000 in
+theorem positions : ∀ i : Fin 28, den i ∣ 1287 ∧
+    0 < angle i ∧ angle i < den i ∧
+    (den i = 9 ∨ den i = 11 ∨ den i = 13) ∧
+    slot i < 1287 ∧ slot i ≠ 0 ∧ slot i ≠ 429 ∧ slot i ≠ 858 := by
+  decide +kernel
+
+set_option maxRecDepth 8000 in
+set_option maxHeartbeats 2500000 in
+theorem distinctSlots : ∀ i j : Fin 28, slot i = slot j → i = j := by
+  decide +kernel
+
+theorem label_lt (i : Fin 3 ⊕ Fin 28) : label i < 1287 := by
+  cases i with
+  | inl j => fin_cases j <;> decide
+  | inr j => exact (positions j).2.2.2.2.1
+
+private theorem different (i : Fin 28) (j : Fin 3) :
+    label (.inr i) ≠ label (.inl j) := by
+  obtain ⟨h₀,h₁,h₂⟩ := (positions i).2.2.2.2.2
+  fin_cases j
+  · exact h₀
+  · exact h₁
+  · exact h₂
+
+theorem label_injective : Function.Injective label := by
+  rintro (i|i) (j|j) e
+  · have h : ∀ a b : Fin 3, label (.inl a) = label (.inl b) → a = b := by decide
+    exact congrArg Sum.inl (h i j e)
+  · exact False.elim (different j i e.symm)
+  · exact False.elim (different i j e)
+  · exact congrArg Sum.inr (distinctSlots i j e)
+
+theorem coefficient_ne (i : Fin 28) : coefficient i ≠ 0 := by
+  obtain ⟨_,ha,hb,hc,_⟩ := positions i
+  unfold coefficient
+  split
+  · rename_i hd
+    rw [hd] at hb
+    apply ne_of_gt
+    apply Real.sin_pos_of_pos_of_lt_pi (by positivity)
+    rw [div_lt_iff₀ (by norm_num : (0:ℝ) < 9)]
+    exact mul_lt_mul_of_pos_left (by exact_mod_cast hb) Real.pi_pos
+  · rename_i h9
+    split
+    · rename_i h11
+      rw [h11] at hb
+      exact W11_ne (Nat.not_dvd_of_pos_of_lt ha hb)
+    · rename_i h11
+      have h13 := (hc.resolve_left h9).resolve_left h11
+      rw [h13] at hb
+      exact W13_ne (Nat.not_dvd_of_pos_of_lt ha hb)
+
+theorem last_ne (i : Fin 28) : lastRows i ≠ 0 :=
+  mul_ne_zero (dyad_pos _ _).ne' (coefficient_ne i)
+
+theorem fixed_coeff {τ : ℂ ≃ₐ[ℚ] ℂ} (hs : FixedSines τ) (i : Fin 28) :
+    τ (coefficient i : ℂ) = (coefficient i : ℂ) := by
+  unfold coefficient
+  split
+  · simpa using hs (angle i) 9 (by decide)
+  · split
+    · exact fixes_weight hs 11 (by decide) _ _
+    · exact fixes_weight hs 13 (by decide) _ _
+
+#print axioms dyad_expand
+#print axioms common_twist
+#print axioms fixes_weight
+#print axioms positions
+#print axioms distinctSlots
+#print axioms label_lt
+#print axioms label_injective
+#print axioms last_ne
+#print axioms fixed_coeff
+
+end BBP.Stage
+end
+
+-- Fixed.lean
+/-! The coefficients left after removing the radial factors are fixed by
+every commutator of complex conjugation with a rational automorphism. -/
+noncomputable section
+namespace BBP.Full
+open Real BBP.Stage
+
+def Fixed (r : ℝ) : Prop :=
+  ∀ σ : ℂ ≃ₐ[ℚ] ℂ, commTwist σ (r:ℂ) = (r:ℂ)
+
+@[simp] theorem Fixed.zero : Fixed 0 := by
+  intro σ
+  simp
+
+@[simp] theorem Fixed.one : Fixed 1 := by
+  intro σ
+  simp
+
+@[simp] theorem Fixed.natCast (n : ℕ) : Fixed (n:ℝ) := by
+  intro σ
+  rw [Complex.ofReal_natCast, map_natCast]
+
+@[simp] theorem Fixed.num2 : Fixed 2 := by simpa using Fixed.natCast 2
+@[simp] theorem Fixed.num3 : Fixed 3 := by simpa using Fixed.natCast 3
+@[simp] theorem Fixed.num4 : Fixed 4 := by simpa using Fixed.natCast 4
+
+@[simp] theorem Fixed.ratCast (q : ℚ) : Fixed (q:ℝ) := by
+  intro σ
+  rw [Complex.ofReal_ratCast, map_ratCast]
+
+@[simp] theorem Fixed.add {a b : ℝ} (ha : Fixed a) (hb : Fixed b) : Fixed (a+b) := by
+  intro σ
+  rw [Complex.ofReal_add, map_add, ha σ, hb σ]
+
+@[simp] theorem Fixed.sub {a b : ℝ} (ha : Fixed a) (hb : Fixed b) : Fixed (a-b) := by
+  intro σ
+  rw [Complex.ofReal_sub, map_sub, ha σ, hb σ]
+
+@[simp] theorem Fixed.neg {a : ℝ} (ha : Fixed a) : Fixed (-a) := by
+  intro σ
+  rw [Complex.ofReal_neg, map_neg, ha σ]
+
+@[simp] theorem Fixed.mul {a b : ℝ} (ha : Fixed a) (hb : Fixed b) : Fixed (a*b) := by
+  intro σ
+  rw [Complex.ofReal_mul, map_mul, ha σ, hb σ]
+
+@[simp] theorem Fixed.inv {a : ℝ} (ha : Fixed a) : Fixed a⁻¹ := by
+  intro σ
+  rw [Complex.ofReal_inv, map_inv₀, ha σ]
+
+@[simp] theorem Fixed.div {a b : ℝ} (ha : Fixed a) (hb : Fixed b) : Fixed (a/b) := by
+  intro σ
+  rw [Complex.ofReal_div, map_div₀, ha σ, hb σ]
+
+@[simp] theorem Fixed.sqrt_nat (n : ℕ) : Fixed (√(n:ℝ)) := by
+  intro σ
+  exact comm_square σ _ n (Real.sq_sqrt (by positivity))
+
+@[simp] theorem Fixed.sqrt2 : Fixed (√2) := by simpa using Fixed.sqrt_nat 2
+@[simp] theorem Fixed.sqrt3 : Fixed (√3) := by simpa using Fixed.sqrt_nat 3
+@[simp] theorem Fixed.sqrt5 : Fixed (√5) := by simpa using Fixed.sqrt_nat 5
+@[simp] theorem Fixed.sqrt6 : Fixed (√6) := by simpa using Fixed.sqrt_nat 6
+@[simp] theorem Fixed.sqrt7 : Fixed (√7) := by simpa using Fixed.sqrt_nat 7
+
+@[simp] theorem Fixed.angles (a b : ℕ) :
+    Fixed (sin (π*a/b)) ∧ Fixed (cos (π*a/b)) ∧ Fixed (tan (π*a/b)) := by
+  by_cases hb : b = 0
+  · subst b
+    simp
+  have hs : Fixed (sin (π*a/b)) := fun σ => comm_sine σ a b (Nat.pos_of_ne_zero hb)
+  have hc : Fixed (cos (π*a/b)) := by
+    have he : π * ((2*a+b:ℕ):ℝ) / ((2*b:ℕ):ℝ) = π*a/b + π/2 := by
+      have hb' : (b:ℝ) ≠ 0 := by exact_mod_cast hb
+      push_cast
+      field_simp
+    intro σ
+    have hf := comm_sine σ (2*a+b) (2*b) (by positivity)
+    rw [he, Real.sin_add, Real.cos_pi_div_two, Real.sin_pi_div_two, mul_zero,
+      mul_one, zero_add] at hf
+    exact hf
+  refine ⟨hs,hc,?_⟩
+  rw [Real.tan_eq_sin_div_cos]
+  exact hs.div hc
+
+@[simp] theorem Fixed.sin1_5 : Fixed (sin (π / 5)) := by
+  simpa using (Fixed.angles 1 5).1
+@[simp] theorem Fixed.sin2_5 : Fixed (sin (π * 2 / 5)) := by
+  simpa using (Fixed.angles 2 5).1
+@[simp] theorem Fixed.sin1_7 : Fixed (sin (π / 7)) := by
+  simpa using (Fixed.angles 1 7).1
+@[simp] theorem Fixed.sin2_7 : Fixed (sin (π * 2 / 7)) := by
+  simpa using (Fixed.angles 2 7).1
+@[simp] theorem Fixed.sin3_7 : Fixed (sin (π * 3 / 7)) := by
+  simpa using (Fixed.angles 3 7).1
+@[simp] theorem Fixed.sin1_8 : Fixed (sin (π / 8)) := by
+  simpa using (Fixed.angles 1 8).1
+@[simp] theorem Fixed.sin1_9 : Fixed (sin (π / 9)) := by
+  simpa using (Fixed.angles 1 9).1
+@[simp] theorem Fixed.sin2_9 : Fixed (sin (π * 2 / 9)) := by
+  simpa using (Fixed.angles 2 9).1
+@[simp] theorem Fixed.sin1_16 : Fixed (sin (π / 16)) := by
+  simpa using (Fixed.angles 1 16).1
+@[simp] theorem Fixed.sin3_16 : Fixed (sin (π * 3 / 16)) := by
+  simpa using (Fixed.angles 3 16).1
+@[simp] theorem Fixed.cos1_8 : Fixed (cos (π / 8)) := by
+  simpa using (Fixed.angles 1 8).2.1
+@[simp] theorem Fixed.cos1_16 : Fixed (cos (π / 16)) := by
+  simpa using (Fixed.angles 1 16).2.1
+@[simp] theorem Fixed.cos3_16 : Fixed (cos (π * 3 / 16)) := by
+  simpa using (Fixed.angles 3 16).2.1
+@[simp] theorem Fixed.tan1_10 : Fixed (tan (π / 10)) := by
+  simpa using (Fixed.angles 1 10).2.2
+@[simp] theorem Fixed.tan1_5 : Fixed (tan (π / 5)) := by
+  simpa using (Fixed.angles 1 5).2.2
+@[simp] theorem Fixed.tan2_5 : Fixed (tan (π * 2 / 5)) := by
+  simpa using (Fixed.angles 2 5).2.2
+
+@[simp] theorem Fixed.grid (i : Fin 28) : Fixed (coefficient i) :=
+  fun σ => fixed_coeff (τ := commTwist σ) (comm_sine σ) i
+
+macro "prove_fixed" : tactic => `(tactic| simp (config := { maxDischargeDepth := 20 }))
+
+example : Fixed (√2) := by prove_fixed
+example : Fixed (2 * √7 - (sin (π * 1 / 7))⁻¹) := by prove_fixed
+example : Fixed (tan (π * 1 / 10)) := by prove_fixed
+example : Fixed (cos (π * 3 / 16)) := by prove_fixed
+example : Fixed (3 + √5) := by prove_fixed
+example : Fixed 1 := by prove_fixed
+example : Fixed (4 * sin (π * 1 / 5) - 3 * sin (π * 2 / 5)) := by prove_fixed
+example (i : Fin 28) : Fixed (coefficient i) := by prove_fixed
+
+#print axioms Fixed.angles
+#print axioms Fixed.grid
+end BBP.Full
+end
+
+-- CatDescent.lean
+/-! Descent from complex numbers fixed by all rational automorphisms. -/
+noncomputable section
+namespace BBP.Full
+open Polynomial
+
+/-- All complex roots of the minimal polynomial lie in the same orbit.
+If the orbit is a singleton, separability forces the polynomial to be linear. -/
+theorem rational_of_fixed (x : ℂ) (ha : IsAlgebraic ℚ x)
+    (h : ∀ σ : ℂ ≃ₐ[ℚ] ℂ, σ x = x) : ∃ q : ℚ, (q:ℂ) = x := by
+  classical
+  let p := minpoly ℚ x
+  let P := p.map (algebraMap ℚ ℂ)
+  have hm : p.Monic := minpoly.monic ha.isIntegral
+  have hi : Irreducible p := minpoly.irreducible ha.isIntegral
+  have hx : aeval x p = 0 := minpoly.aeval ℚ x
+  have hM : P.Monic := hm.map _
+  have hs : P.Separable := hi.separable.map
+  have hr : P.roots = {x} := by
+    apply (Multiset.Nodup.ext (nodup_roots hs) (show ({x} : Multiset ℂ).Nodup by simp)).mpr
+    intro y
+    rw [mem_roots hM.ne_zero, Multiset.mem_singleton]
+    change eval y (p.map (algebraMap ℚ ℂ)) = 0 ↔ y = x
+    rw [eval_map, ← aeval_def]
+    constructor
+    · intro hy
+      obtain ⟨σ, hσ⟩ := BBP.Stage.roots_conjugate hm hi hx hy
+      exact hσ.symm.trans (h σ)
+    · rintro rfl
+      exact hx
+  have he : P = X - C x := by
+    simpa [hr] using (IsAlgClosed.splits P).eq_prod_roots_of_monic hM
+  have hc := congrArg (fun f : ℂ[X] => f.coeff 0) he
+  have hc' : ((p.coeff 0 : ℚ) : ℂ) = -x := by simpa [P] using hc
+  exact ⟨-p.coeff 0, by rw [Rat.cast_neg, hc', neg_neg]⟩
+
+#print axioms rational_of_fixed
+
+end BBP.Full
+end
+
+-- Valuations.lean
+/-! The two coordinates of a radical sector can be recovered independently
+by taking the multiplicities of 2 and 3 after clearing denominators. -/
+
+namespace BBP.Full
+
+private theorem residues_nat (D a b c d u v : ℕ) (hd : 0 < D) (hv : 0 < v)
+    (h : u ^ D * (2^c * 3^d) = 2^a * 3^b * v^D) :
+    a % D = c % D ∧ b % D = d % D := by
+  have hu : 0 < u := by
+    apply Nat.pos_of_ne_zero
+    intro hz
+    rw [hz, zero_pow hd.ne', zero_mul] at h
+    exact (by positivity : 0 < 2^a * 3^b * v^D).ne h
+  have f := congrArg Nat.factorization h
+  rw [Nat.factorization_mul (by positivity : u^D ≠ 0)
+        (by positivity : (2:ℕ)^c * 3^d ≠ 0),
+      Nat.factorization_mul (by positivity : (2:ℕ)^a * 3^b ≠ 0)
+        (by positivity : v^D ≠ 0),
+      Nat.factorization_mul (by positivity : (2:ℕ)^c ≠ 0)
+        (by positivity : (3:ℕ)^d ≠ 0),
+      Nat.factorization_mul (by positivity : (2:ℕ)^a ≠ 0)
+        (by positivity : (3:ℕ)^b ≠ 0)] at f
+  have p2 : Nat.Prime 2 := by decide
+  have p3 : Nat.Prime 3 := by decide
+  simp only [Nat.factorization_pow, p2.factorization, p3.factorization] at f
+  have h2 : D * u.factorization 2 + c = a + D * v.factorization 2 := by
+    simpa [Finsupp.single_apply] using congrArg (fun t : ℕ →₀ ℕ => t 2) f
+  have h3 : D * u.factorization 3 + d = b + D * v.factorization 3 := by
+    simpa [Finsupp.single_apply] using congrArg (fun t : ℕ →₀ ℕ => t 3) f
+  constructor
+  · simpa [Nat.add_mod] using congrArg (fun n => n % D) h2.symm
+  · simpa [Nat.add_mod] using congrArg (fun n => n % D) h3.symm
+
+theorem separate_nat (D a b c d : ℕ) (hd : 0 < D) (q : ℚ)
+    (h : q ^ D * ((2:ℚ)^c * 3^d) = (2:ℚ)^a * 3^b) :
+    a % D = c % D ∧ b % D = d % D := by
+  have hv : (q.den : ℚ) ≠ 0 := by exact_mod_cast q.den_ne_zero
+  have e : ((q.num : ℚ) / q.den) ^ D * (2^c * 3^d) = (2:ℚ)^a * 3^b := by
+    rw [Rat.num_div_den, h]
+  rw [div_pow, div_mul_eq_mul_div, div_eq_iff (pow_ne_zero _ hv)] at e
+  have z : q.num ^ D * (2^c * 3^d) = (2:ℤ)^a * 3^b * (q.den:ℤ)^D := by
+    exact_mod_cast e
+  apply residues_nat D a b c d q.num.natAbs q.den hd q.den_pos
+  simpa only [Int.natAbs_mul, Int.natAbs_pow, Int.natAbs_natCast,
+    show (2:ℤ).natAbs = 2 from rfl, show (3:ℤ).natAbs = 3 from rfl]
+    using congrArg Int.natAbs z
+
+#print axioms separate_nat
+
+end BBP.Full
+
+-- Radicals.lean
+/-! Positive real radicals with a common power D.
+The denominator exponent c records negative powers of 2. -/
+
+noncomputable section
+namespace BBP.Full
+
+structure Radical (D : ℕ) where
+  x : ℝ
+  a : ℕ
+  b : ℕ
+  c : ℕ
+  pos : 0 < x
+  eq : x^D * 2^c = 2^a * 3^b
+
+theorem radical_power (x : ℝ) (hx : 0 < x) {D : ℕ} (k d : ℕ)
+    (hd : 0 < d) (h : d ∣ D) :
+    (x ^ ((k:ℝ) / d)) ^ D = x ^ (k * (D / d)) := by
+  have hp : (d:ℝ) * ((D / d : ℕ) : ℝ) = (D:ℝ) := by
+    exact_mod_cast Nat.mul_div_cancel' h
+  have he : (k:ℝ) / d * D = ((k * (D / d) : ℕ) : ℝ) := by
+    rw [Nat.cast_mul, ← hp, ← mul_assoc, div_mul_cancel₀ _ (by positivity : (d:ℝ) ≠ 0)]
+  rw [← Real.rpow_mul_natCast hx.le, he, Real.rpow_natCast]
+
+def twoRad {D : ℕ} (k d : ℕ) (hd : 0 < d) (h : d ∣ D) : Radical D where
+  x := (2:ℝ) ^ ((k:ℝ) / d)
+  a := k * (D / d)
+  b := 0
+  c := 0
+  pos := by positivity
+  eq := by
+    rw [radical_power 2 (by norm_num) k d hd h, pow_zero, pow_zero]
+
+def threeRad {D : ℕ} (k d : ℕ) (hd : 0 < d) (h : d ∣ D) : Radical D where
+  x := (3:ℝ) ^ ((k:ℝ) / d)
+  a := 0
+  b := k * (D / d)
+  c := 0
+  pos := by positivity
+  eq := by
+    rw [radical_power 3 (by norm_num) k d hd h, pow_zero, mul_one, one_mul]
+
+def fracRad {D : ℕ} (k d : ℕ) (hd : 0 < d) (h : d ∣ D) : Radical D where
+  x := ((3:ℝ) / 2) ^ ((k:ℝ) / d)
+  a := 0
+  b := k * (D / d)
+  c := k * (D / d)
+  pos := by positivity
+  eq := by
+    rw [radical_power (3 / 2) (by norm_num) k d hd h, div_pow,
+      div_mul_cancel₀ _ (by positivity : (2:ℝ) ^ (k * (D / d)) ≠ 0),
+      pow_zero, one_mul]
+
+def invRad {D : ℕ} (k d : ℕ) (hd : 0 < d) (h : d ∣ D) : Radical D where
+  x := (2:ℝ) ^ (-(k:ℝ) / d)
+  a := 0
+  b := 0
+  c := k * (D / d)
+  pos := by positivity
+  eq := by
+    rw [neg_div, Real.rpow_neg (by norm_num : (0:ℝ) ≤ 2), inv_pow,
+      radical_power 2 (by norm_num) k d hd h,
+      inv_mul_cancel₀ (by positivity : (2:ℝ) ^ (k * (D / d)) ≠ 0),
+      pow_zero, pow_zero, one_mul]
+
+#print axioms radical_power
+#print axioms twoRad
+#print axioms threeRad
+#print axioms fracRad
+#print axioms invRad
+
+end BBP.Full
+end
+
+-- CatSector.lean
+/-! Character separation for arbitrary pairs of rational exponents of 2 and 3.
+The commutators used here need only distinguish each pair of sectors.
+There is no assumption that a single automorphism separates all sectors. -/
+noncomputable section
+namespace BBP.Full
+open BBP.Stage
+open scoped ComplexConjugate
+abbrev Auto := ℂ ≃ₐ[ℚ] ℂ
+variable {D : ℕ}
+
+theorem radical_nonzero (r : Radical D) : (r.x:ℂ) ≠ 0 := by
+  exact_mod_cast r.pos.ne'
+
+def chi (r : Radical D) (σ : Auto) := commTwist σ (r.x:ℂ) / (r.x:ℂ)
+
+theorem action (r : Radical D) (σ : Auto) :
+    commTwist σ (r.x:ℂ) = chi r σ * (r.x:ℂ) :=
+  (div_mul_cancel₀ _ (radical_nonzero r)).symm
+
+private theorem rational_power (r : Radical D) :
+    (r.x:ℂ)^D = ((2:ℂ)^r.a * 3^r.b) / 2^r.c := by
+  apply (eq_div_iff (by positivity : (2:ℂ)^r.c ≠ 0)).mpr
+  exact_mod_cast r.eq
+
+private theorem root_ratio (r : Radical D) (σ : Auto) :
+    (σ (r.x:ℂ) / (r.x:ℂ)) ^ D = 1 := by
+  rw [div_pow, ← map_pow, rational_power r, map_div₀, map_mul, map_pow, map_pow,
+    map_pow, map_ofNat, map_ofNat, div_self (by positivity)]
+
+theorem fix_chi (hd : 0 < D) (r : Radical D) (σ τ : Auto) :
+    commTwist σ (chi r τ) = chi r τ :=
+  comm_root σ hd (root_ratio r (commTwist τ))
+
+private theorem square_fixed (hd : 0 < D) (r s : Radical D)
+    (h : chi r = chi s) (σ : Auto) :
+    σ (((r.x:ℂ) / (s.x:ℂ))^2) = ((r.x:ℂ) / (s.x:ℂ))^2 := by
+  let z := (r.x:ℂ) / (s.x:ℂ)
+  have hz : z ≠ 0 := div_ne_zero (radical_nonzero r) (radical_nonzero s)
+  have ht : (σ z / z)^D = 1 := by
+    unfold z
+    rw [map_div₀,div_div_div_comm,div_pow,root_ratio,root_ratio,div_one]
+  have hfix : commTwist σ z = z := by
+    unfold z
+    rw [map_div₀,action r,action s,h,mul_div_mul_left _ _]
+    exact div_ne_zero ((map_ne_zero (commTwist σ)).mpr (radical_nonzero s)) (radical_nonzero s)
+  have hc : conj (σ z) = σ z := by
+    have t : σ (commTwist σ z) = conj (σ (conj z)) := by
+      change σ (σ.symm (conj (σ (conj z)))) = _
+      rw [σ.apply_symm_apply]
+    rw [hfix, show conj z = z by simp [z]] at t
+    exact t.symm
+  have hu : (σ z / z)^2 = 1 := by
+    have hh : ‖σ z / z‖ = 1 := by
+      apply (pow_eq_one_iff_of_nonneg (norm_nonneg _) hd.ne').mp
+      rw [← norm_pow,ht,norm_one]
+    have he := Complex.inv_eq_conj hh
+    rw [map_div₀ (starRingEnd ℂ) (σ z) z,hc,show conj z = z by simp [z]] at he
+    exact (sq (σ z / z)).trans ((congrArg (fun w : ℂ => (σ z / z) * w) he.symm).trans
+      (mul_inv_cancel₀ (div_ne_zero ((map_ne_zero σ).mpr hz) hz)))
+  rw [div_pow,div_eq_iff (pow_ne_zero _ hz),one_mul] at hu
+  rw [map_pow]
+  exact hu
+
+/-- Equal characters force equality of both doubled exponent residues. -/
+theorem characters (hd : 0 < D) (r s : Radical D) (h : chi r = chi s) :
+    2 * (r.a + s.c) % D = 2 * (s.a + r.c) % D ∧ 2*r.b % D = 2*s.b % D := by
+  let z := ((r.x:ℂ) / (s.x:ℂ))^2
+  let u := 2 * (r.a + s.c)
+  let v := 2 * (s.a + r.c)
+  have he : z ^ D * ((2:ℂ)^v * 3^(2*s.b)) = (2:ℂ)^u * 3^(2*r.b) := by
+    unfold z u v
+    rw [← pow_mul, Nat.mul_comm 2 D, pow_mul, div_pow, rational_power, rational_power]
+    simp only [Nat.mul_comm 2 (s.a + r.c), Nat.mul_comm 2 (r.a + s.c),
+      Nat.mul_comm 2 s.b, Nat.mul_comm 2 r.b, pow_mul, pow_add]
+    field_simp
+  have halg : IsAlgebraic ℚ z := by
+    apply IsAlgebraic.of_pow hd
+    let t := ((2:ℚ)^u * 3^(2*r.b)) / (2^v * 3^(2*s.b))
+    have ht : z^D = (t:ℂ) := by
+      unfold t
+      push_cast
+      exact (eq_div_iff (by positivity)).mpr he
+    rw [ht]
+    exact ⟨Polynomial.X - Polynomial.C t, (Polynomial.monic_X_sub_C t).ne_zero, by simp⟩
+  obtain ⟨q,hq⟩ := rational_of_fixed z halg (square_fixed hd r s h)
+  change (u % D = v % D) ∧ _
+  apply separate_nat D u (2*r.b) v (2*s.b) hd q
+  rw [← hq] at he
+  exact_mod_cast he
+
+theorem separateAll {ι : Type} (r : ι → Radical D) (hd : 0 < D)
+    (hi : Function.Injective (fun i => chi (r i)))
+    (s : Finset ι) (v : ι → ℂ)
+    (hv : ∀ i σ, commTwist σ (v i) = chi (r i) σ * v i)
+    (hz : ∑ i ∈ s, v i = 0) : ∀ i ∈ s, v i = 0 := by
+  classical
+  induction s using Finset.induction_on generalizing v with
+  | empty => simp
+  | @insert a t ha ih =>
+    have hvt (i : ι) (hit : i ∈ t) : v i = 0 := by
+      obtain ⟨τ,hτ⟩ : ∃ τ, chi (r i) τ ≠ chi (r a) τ := by
+        by_contra! h
+        exact ha (hi (funext h) ▸ hit)
+      let w (j : ι) := (chi (r j) τ - chi (r a) τ) * v j
+      have hw (j : ι) (σ : Auto) : commTwist σ (w j) = chi (r j) σ * w j := by
+        simp only [w,map_mul,map_sub,fix_chi hd,hv]
+        ring
+      have hwz : ∑ j ∈ t, w j = 0 := by
+        have eq : ∑ j ∈ insert a t, w j = 0 := by
+          calc
+            _ = ∑ j ∈ insert a t, (commTwist τ (v j) - chi (r a) τ * v j) := by
+              refine Finset.sum_congr rfl ?_
+              intro j _
+              simp only [hv,w,sub_mul]
+            _ = 0 := by
+              rw [Finset.sum_sub_distrib, ← map_sum, ← Finset.mul_sum, hz,
+                  map_zero, mul_zero, sub_zero]
+        simpa only [Finset.sum_insert ha,w,sub_self,zero_mul,zero_add] using eq
+      exact (mul_eq_zero.mp (ih w hw hwz i hit)).resolve_left (sub_ne_zero.mpr hτ)
+    intro i hi'
+    rcases Finset.mem_insert.mp hi' with rfl | hit
+    · rw [Finset.sum_insert ha, Finset.sum_eq_zero hvt, add_zero] at hz
+      exact hz
+    · exact hvt i hit
+
+#print axioms fix_chi
+#print axioms characters
+#print axioms separateAll
+end BBP.Full
+end
+
+-- Families.lean
+/-! Assemble finite families of fixed coefficients over the separate
+radicals. The index is a dependent sum, so no artificial zero entries
+are needed to make all sectors the same size. -/
+noncomputable section
+namespace BBP.Full
+open BBP.Stage
+
+structure Family where
+  width : ℕ
+  ids : Fin width → ℕ
+  coeff : Fin width → ℝ
+  fixed : ∀ i, Fixed (coeff i)
+  free : ∀ f : Fin width → ℚ, ∑ j, (f j : ℝ) * coeff j = 0 → ∀ j, f j = 0
+
+def family1 (id : ℕ) (x : ℝ) (hx : Fixed x) (h : x ≠ 0) : Family where
+  width := 1
+  ids := fun _ => id
+  coeff := fun _ => x
+  fixed := fun _ => hx
+  free := by
+    intro f e i
+    fin_cases i
+    simp [h] at e
+    exact e
+
+def family2 (rows : Fin 2 → ℕ) (x0 x1 : ℝ)
+    (hx0 : Fixed x0) (hx1 : Fixed x1)
+    (h : ∀ a0 a1 : ℚ, (a0:ℝ)*x0 + (a1:ℝ)*x1 = 0 →
+      a0=0 ∧ a1=0) : Family where
+  width := 2
+  ids := rows
+  coeff := ![x0,x1]
+  fixed := by
+    intro i
+    fin_cases i <;> simp [hx0,hx1]
+  free := by
+    intro f e i
+    have he := h (f 0) (f 1) (by
+      simp [Fin.sum_univ_succ] at e
+      simpa [add_assoc] using e)
+    obtain ⟨a0,a1⟩ := he
+    fin_cases i <;> assumption
+
+def family3 (rows : Fin 3 → ℕ) (x0 x1 x2 : ℝ)
+    (hx0 : Fixed x0) (hx1 : Fixed x1) (hx2 : Fixed x2)
+    (h : ∀ a0 a1 a2 : ℚ, (a0:ℝ)*x0 + (a1:ℝ)*x1 + (a2:ℝ)*x2 = 0 →
+      a0=0 ∧ a1=0 ∧ a2=0) : Family where
+  width := 3
+  ids := rows
+  coeff := ![x0,x1,x2]
+  fixed := by
+    intro i
+    fin_cases i <;> simp [hx0,hx1,hx2]
+  free := by
+    intro f e i
+    have he := h (f 0) (f 1) (f 2) (by
+      simp [Fin.sum_univ_succ] at e
+      simpa [add_assoc] using e)
+    obtain ⟨a0,a1,a2⟩ := he
+    fin_cases i <;> assumption
+
+def family4 (rows : Fin 4 → ℕ) (x0 x1 x2 x3 : ℝ)
+    (hx0 : Fixed x0) (hx1 : Fixed x1) (hx2 : Fixed x2) (hx3 : Fixed x3)
+    (h : ∀ a0 a1 a2 a3 : ℚ, (a0:ℝ)*x0 + (a1:ℝ)*x1 + (a2:ℝ)*x2 + (a3:ℝ)*x3 = 0 →
+      a0=0 ∧ a1=0 ∧ a2=0 ∧ a3=0) : Family where
+  width := 4
+  ids := rows
+  coeff := ![x0,x1,x2,x3]
+  fixed := by
+    intro i
+    fin_cases i <;> simp [hx0,hx1,hx2,hx3]
+  free := by
+    intro f e i
+    have he := h (f 0) (f 1) (f 2) (f 3) (by
+      simp [Fin.sum_univ_succ] at e
+      simpa [add_assoc] using e)
+    obtain ⟨a0,a1,a2,a3⟩ := he
+    fin_cases i <;> assumption
+
+def family6 (rows : Fin 6 → ℕ) (x0 x1 x2 x3 x4 x5 : ℝ)
+    (hx0 : Fixed x0) (hx1 : Fixed x1) (hx2 : Fixed x2) (hx3 : Fixed x3) (hx4 : Fixed x4) (hx5 : Fixed x5)
+    (h : ∀ a0 a1 a2 a3 a4 a5 : ℚ, (a0:ℝ)*x0 + (a1:ℝ)*x1 + (a2:ℝ)*x2 + (a3:ℝ)*x3 + (a4:ℝ)*x4 + (a5:ℝ)*x5 = 0 →
+      a0=0 ∧ a1=0 ∧ a2=0 ∧ a3=0 ∧ a4=0 ∧ a5=0) : Family where
+  width := 6
+  ids := rows
+  coeff := ![x0,x1,x2,x3,x4,x5]
+  fixed := by
+    intro i
+    fin_cases i <;> simp [hx0,hx1,hx2,hx3,hx4,hx5]
+  free := by
+    intro f e i
+    have he := h (f 0) (f 1) (f 2) (f 3) (f 4) (f 5) (by
+      simp [Fin.sum_univ_succ] at e
+      simpa [add_assoc] using e)
+    obtain ⟨a0,a1,a2,a3,a4,a5⟩ := he
+    fin_cases i <;> assumption
+
+variable {ι : Type} {D : ℕ} (r : ι → Radical D) (F : ι → Family)
+abbrev Index := Σ i : ι, Fin (F i).width
+
+def entries (k : Index F) : ℝ := (r k.1).x * (F k.1).coeff k.2
+
+theorem joinFamilies [Fintype ι] (hd : 0 < D)
+    (hi : Function.Injective (fun i => chi (r i))) :
+    LinearIndependent ℚ (entries r F) := by
+  classical
+  apply Fintype.linearIndependent_iff.mpr
+  intro f h
+  let t (i : ι) := ∑ j : Fin (F i).width, (f ⟨i,j⟩:ℝ) * (F i).coeff j
+  have ht (i : ι) : Fixed (t i) := by
+    intro σ
+    unfold t
+    rw [Complex.ofReal_sum,map_sum]
+    refine Finset.sum_congr rfl ?_
+    intro j _
+    rw [Complex.ofReal_mul,map_mul,Complex.ofReal_ratCast,map_ratCast,(F i).fixed j σ]
+  have hsum : ∑ i, (r i).x * t i = 0 := by
+    rw [Fintype.sum_sigma] at h
+    refine Eq.trans ?_ h
+    refine Finset.sum_congr rfl ?_
+    intro i _
+    unfold t
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl ?_
+    intro j _
+    simp only [entries,Rat.smul_def]
+    ring
+  let v (i : ι) := ((r i).x:ℂ) * (t i:ℂ)
+  have hv (i : ι) (σ : Auto) : commTwist σ (v i) = chi (r i) σ * v i := by
+    unfold v
+    rw [map_mul,action,ht i σ,mul_assoc]
+  have hz : ∑ i, v i = 0 := by
+    have hh := congrArg Complex.ofReal hsum
+    simpa only [Complex.ofReal_sum,Complex.ofReal_mul,Complex.ofReal_zero,v] using hh
+  rintro ⟨i,j⟩
+  have hvi := separateAll r hd hi Finset.univ v hv hz i (Finset.mem_univ i)
+  have te : (t i:ℂ) = 0 := (mul_eq_zero.mp hvi).resolve_left (radical_nonzero (r i))
+  exact (F i).free (fun k => f ⟨i,k⟩) (show t i = 0 by exact_mod_cast te) j
+
+#print axioms joinFamilies
+end BBP.Full
+end
+
+-- Eighth.lean
+/-!
+Rational independence at the eighth and sixteenth angles.
+For the quartet, squaring a relation gives two rational coordinates
+in ℚ(√2). Their norm forces a rational square to be twice a square.
+For each pair, doubling the angle reduces the question to the quartet.
+-/
+noncomputable section
+namespace BBP.Full
+open Real
+
+private lemma eighth_split (a b : ℚ) (h : (a:ℝ) + b * √2 = 0) :
+    a = 0 ∧ b = 0 := by
+  by_cases hb : b = 0
+  · subst b
+    exact ⟨by exact_mod_cast (show (a:ℝ) = 0 by simpa using h), rfl⟩
+  exfalso
+  apply irrational_sqrt_two
+  refine ⟨-a/b, ?_⟩
+  rw [Rat.cast_div, Rat.cast_neg, div_eq_iff (by exact_mod_cast hb : (b:ℝ) ≠ 0)]
+  linarith
+
+private lemma eighth_sq (a b : ℚ) (h : a^2 = 2*b^2) : a = 0 ∧ b = 0 := by
+  have ht : (a:ℝ)^2 = 2 * (b:ℝ)^2 := by exact_mod_cast h
+  have he : (a:ℝ)^2 = ((b:ℝ) * √2)^2 := by
+    rw [mul_pow, Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 2), mul_comm]
+    exact ht
+  rcases sq_eq_sq_iff_eq_or_eq_neg.mp he with ha | ha
+  · have hz := eighth_split a (-b) (by push_cast; linarith)
+    exact ⟨hz.1, neg_eq_zero.mp hz.2⟩
+  · exact eighth_split a b (by linarith)
+
+private lemma eighth_zero (a b : ℚ) (h : a^2 + b^2 = 0) : a = 0 ∧ b = 0 := by
+  have ha : a*a = 0 := by linarith [sq_nonneg a, sq_nonneg b]
+  have hb : b*b = 0 := by linarith [sq_nonneg a, sq_nonneg b]
+  exact ⟨(mul_eq_zero.mp ha).elim id id, (mul_eq_zero.mp hb).elim id id⟩
+
+private lemma eighth_norm (a b c d : ℚ)
+    (h₀ : 2*(a^2+b^2) - 4*c^2 - 8*d^2 = 0)
+    (h₁ : b^2-a^2+2*a*b-8*c*d = 0) : a=0 ∧ b=0 ∧ c=0 ∧ d=0 := by
+  have hn : (b^2-a^2-2*a*b)^2 = 2 * (2*(c^2-2*d^2))^2 := by
+    linear_combination ((2*(a^2+b^2)+4*c^2+8*d^2)/2) * h₀ -
+      (b^2-a^2+2*a*b+8*c*d) * h₁
+  have hz := (eighth_sq _ _ hn).2
+  obtain ⟨rfl,rfl⟩ := eighth_sq c d (by linarith)
+  have hab := eighth_zero a b (by linarith)
+  exact ⟨hab.1,hab.2,rfl,rfl⟩
+
+theorem eighth (a b c d : ℚ)
+    (h : (a:ℝ) * sin (π * 1 / 8) + b * cos (π * 1 / 8) + c * 1 + d * √2 = 0) :
+    a=0 ∧ b=0 ∧ c=0 ∧ d=0 := by
+  let x := π * 1 / 8
+  change (a:ℝ) * sin x + b * cos x + c * 1 + d * √2 = 0 at h
+  have hx : 2*x = π/4 := by unfold x; ring
+  have ht := Real.cos_two_mul x
+  rw [hx, Real.cos_pi_div_four] at ht
+  have hs : 4 * sin x ^ 2 = 2 - √2 := by linarith [Real.sin_sq_add_cos_sq x]
+  have hc : 4 * cos x ^ 2 = 2 + √2 := by linarith [Real.sin_sq_add_cos_sq x]
+  have hp : 4 * sin x * cos x = √2 := by
+    have hm := Real.sin_two_mul x
+    rw [hx, Real.sin_pi_div_four] at hm
+    linarith
+  have he : ((a:ℝ) * sin x + b * cos x)^2 = ((c:ℝ) + d * √2)^2 := by
+    rw [show (a:ℝ) * sin x + b * cos x = -((c:ℝ) + d * √2) by linarith, neg_sq]
+  have hr := Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 2)
+  have aux := eighth_split (2*(a^2+b^2) - 4*c^2 - 8*d^2) (b^2-a^2+2*a*b-8*c*d) (by
+    push_cast
+    linear_combination 4 * he - (a:ℝ)^2 * hs - (b:ℝ)^2 * hc -
+      (2 * (a:ℝ) * b) * hp + (4 * (d:ℝ)^2) * hr)
+  exact eighth_norm a b c d aux.1 aux.2
+
+private lemma eighth_double (x : ℝ) (a b : ℚ)
+    (h : (a:ℝ) * sin x + b * cos x = 0) :
+    (a:ℝ)^2 - (b:ℝ)^2 = ((a:ℝ)^2 + (b:ℝ)^2) * cos (2*x) := by
+  have he : ((a:ℝ) * sin x)^2 = ((b:ℝ) * cos x)^2 := by
+    rw [show (a:ℝ) * sin x = -((b:ℝ)*cos x) by linarith, neg_sq]
+  have hd : cos (2*x) = 2 * cos x ^ 2 - 1 := by
+    linarith [Real.cos_two_mul x, Real.sin_sq_add_cos_sq x]
+  rw [hd]
+  linear_combination 2 * he - (2 * (a:ℝ)^2) * Real.sin_sq_add_cos_sq x
+
+theorem sixteenthA (a b : ℚ)
+    (h : (a:ℝ) * sin (π * 1 / 16) + b * cos (π * 1 / 16) = 0) :
+    a=0 ∧ b=0 := by
+  have he := eighth_double _ a b h
+  rw [show 2*(π * 1 / 16) = π * 1 / 8 by ring] at he
+  apply eighth_zero
+  exact (eighth 0 (a^2+b^2) (b^2-a^2) 0 (by push_cast; linarith)).2.1
+
+theorem sixteenthB (a b : ℚ)
+    (h : (a:ℝ) * sin (π * 3 / 16) + b * cos (π * 3 / 16) = 0) :
+    a=0 ∧ b=0 := by
+  have he := eighth_double _ a b h
+  rw [show 2*(π * 3 / 16) = π/2 - π * 1 / 8 by ring, Real.cos_pi_div_two_sub] at he
+  apply eighth_zero
+  exact (eighth (a^2+b^2) 0 (b^2-a^2) 0 (by push_cast; linarith)).1
+
+#print axioms eighth
+#print axioms sixteenthA
+#print axioms sixteenthB
+end BBP.Full
+end
+
+-- Seven.lean
+/-! The six seventh-order triples of Appendix A.
+The real cubic is irreducible by reduction modulo 2. Squaring the
+coordinate of √7 avoids any need to choose the sign of a Gauss sum. -/
+
+noncomputable section
+namespace BBP.Full
+open Real
+
+private theorem sevenNoRoot (q : ℚ) : q^3 - q^2 - 2*q + 1 ≠ 0 := by
+  intro h
+  have e : (q.num:ℚ)^3 - (q.num:ℚ)^2*q.den - 2*(q.num:ℚ)*(q.den:ℚ)^2 + (q.den:ℚ)^3 = 0 := by
+    have hd : (q.den:ℚ) ≠ 0 := by exact_mod_cast q.den_ne_zero
+    have ht : ((q.num:ℚ)/q.den)^3 - ((q.num:ℚ)/q.den)^2 - 2*((q.num:ℚ)/q.den) + 1 = 0 := by
+      rw [Rat.num_div_den, h]
+    field_simp at ht
+    linear_combination ht
+  have he : q.num^3 - q.num^2*(q.den:ℤ) - 2*q.num*(q.den:ℤ)^2 + (q.den:ℤ)^3 = 0 := by
+    exact_mod_cast e
+  have hz := congrArg (fun n : ℤ => (n : ZMod 2)) he
+  push_cast at hz
+  have mod2 : ∀ m n : ZMod 2, m^3 - m^2*n - 2*m*n^2 + n^3 = 0 → m = 0 ∧ n = 0 := by
+    decide +kernel
+  obtain ⟨hn,hd⟩ := mod2 (q.num : ZMod 2) (q.den : ZMod 2) hz
+  have hn' : (2:ℤ) ∣ q.num := (ZMod.intCast_zmod_eq_zero_iff_dvd q.num 2).mp hn
+  have hcop := Nat.dvd_gcd (show 2 ∣ q.num.natAbs by omega) ((ZMod.natCast_eq_zero_iff q.den 2).mp hd)
+  rw [show Nat.gcd q.num.natAbs q.den = 1 from q.reduced] at hcop
+  norm_num at hcop
+
+private theorem sevenCoords (x : ℝ) (hx : x^3 - x^2 - 2*x + 1 = 0) (a b c : ℚ)
+    (h : (a:ℝ) + b*x + c*x^2 = 0) : a = 0 ∧ b = 0 ∧ c = 0 := by
+  have split (u v : ℚ) (hu : (u:ℝ) + v*x = 0) : u = 0 ∧ v = 0 := by
+    by_cases hv : v = 0
+    · subst v
+      exact ⟨by exact_mod_cast (show (u:ℝ) = 0 by simpa using hu),rfl⟩
+    exfalso
+    have he : ((-u/v:ℚ):ℝ) = x := by
+      rw [Rat.cast_div, Rat.cast_neg, div_eq_iff (by exact_mod_cast hv : (v:ℝ) ≠ 0)]
+      linarith
+    apply sevenNoRoot (-u/v)
+    rw [← he] at hx
+    exact_mod_cast hx
+  obtain ⟨hu,hv⟩ := split (c^2+a*b+a*c) (b^2+b*c-a*c-2*c^2) (by
+    push_cast
+    linear_combination (c:ℝ)^2*hx + ((b:ℝ)+c-c*x)*h)
+  have hc : c = 0 := by
+    by_contra hn
+    apply sevenNoRoot ((b+c)/c)
+    field_simp
+    linear_combination c*hu + (b+c)*hv
+  subst c
+  obtain ⟨ha,hb⟩ := split a b (by simpa using h)
+  exact ⟨ha,hb,rfl⟩
+
+set_option maxHeartbeats 1000000 in
+private theorem sevenRelation (a b c d : ℚ)
+    (h : (a:ℝ) * (sin (π * 1 / 7))⁻¹ + b * (sin (π * 2 / 7))⁻¹ +
+      c * (sin (π * 3 / 7))⁻¹ + d * √7 = 0) :
+    d = 0 ∧ b = c ∧ a+b = 0 := by
+  let t := π / 7
+  let x := 2 * cos t
+  have ht : 0 < t := by unfold t; positivity
+  have ht' : 3*t < π := by unfold t; linarith [pi_pos]
+  have hs : sin t ≠ 0 := (sin_pos_of_pos_of_lt_pi ht (by linarith)).ne'
+  have hs2 : sin (2*t) ≠ 0 := (sin_pos_of_pos_of_lt_pi (by linarith) (by linarith)).ne'
+  have hs3 : sin (3*t) ≠ 0 := (sin_pos_of_pos_of_lt_pi (by linarith) ht').ne'
+  have step (u : ℝ) : sin (u+t) + sin (u-t) = x * sin u := by
+    rw [sin_add,sin_sub]
+    unfold x
+    ring
+  have s2 : sin (2*t) = sin t * x := by
+    rw [sin_two_mul]
+    unfold x
+    ring
+  have s3 : sin (3*t) = sin t * (x^2-1) := by
+    have p := step (2*t)
+    rw [show 2*t+t = 3*t by ring,show 2*t-t = t by ring,s2] at p
+    linear_combination p
+  have hx : x^3 - x^2 - 2*x + 1 = 0 := by
+    have p := step (3*t)
+    rw [show 3*t+t = π - 3*t by unfold t; ring, sin_pi_sub,
+      show 3*t-t = 2*t by ring,s2,s3] at p
+    apply mul_left_cancel₀ hs
+    rw [mul_zero]
+    linear_combination -p
+  have c2 : (sin (2*t))⁻¹ * sin t = 2+x-x^2 := by
+    rw [mul_comm,← div_eq_mul_inv,div_eq_iff hs2,s2]
+    linear_combination sin t * hx
+  have c3 : (sin (3*t))⁻¹ * sin t = x^2-x-1 := by
+    rw [mul_comm,← div_eq_mul_inv,div_eq_iff hs3,s3]
+    linear_combination -(sin t * x) * hx
+  have hg : (√7 * sin t)^2 = (x^2+x/2-3)^2 := by
+    have e : sin t ^ 2 + x^2/4 = 1 := by
+      unfold x
+      linear_combination sin_sq_add_cos_sq t
+    rw [mul_pow,sq_sqrt (by norm_num : (0:ℝ) ≤ 7)]
+    linear_combination 7*e - (x+2)*hx
+  obtain ⟨k,hk,hk'⟩ : ∃ k : ℚ, k ≠ 0 ∧ √7 * sin t = (k:ℝ) * (x^2+x/2-3) := by
+    rcases sq_eq_sq_iff_eq_or_eq_neg.mp hg with hp|hn
+    · exact ⟨1,by norm_num,by simpa using hp⟩
+    · exact ⟨-1,by norm_num,by simpa using hn⟩
+  rw [show π * 1 / 7 = t by unfold t; ring, show π * 2 / 7 = 2*t by unfold t; ring,
+    show π * 3 / 7 = 3*t by unfold t; ring] at h
+  have hh := congrArg (fun u : ℝ => u * sin t) h
+  simp only [add_mul,mul_assoc,inv_mul_cancel₀ hs,c2,c3,hk',zero_mul] at hh
+  obtain ⟨h0,h1,h2⟩ := sevenCoords x hx (a+2*b-c-3*d*k) (b-c+d*k/2) (-b+c+d*k) (by
+    push_cast
+    linear_combination hh)
+  have hd : d = 0 := (mul_eq_zero.mp (show d*k = 0 by linarith only [h1,h2])).resolve_right hk
+  subst d
+  exact ⟨rfl,by linarith only [h1],by linarith only [h0,h1]⟩
+
+theorem sevenA (a b c : ℚ)
+    (h : (a:ℝ) * (sin (π * 3 / 7))⁻¹ + b * (2 * √7 - (sin (π * 1 / 7))⁻¹) +
+      c * (sin (π * 1 / 7))⁻¹ = 0) : a=0 ∧ b=0 ∧ c=0 := by
+  obtain ⟨hd,he,hf⟩ := sevenRelation (c-b) 0 a (2*b) (by push_cast; linear_combination h)
+  exact ⟨by linarith,by linarith,by linarith⟩
+
+theorem sevenB (a b c : ℚ)
+    (h : (a:ℝ) * (sin (π * 1 / 7))⁻¹ + b * (2 * √7 + (sin (π * 2 / 7))⁻¹) +
+      c * (sin (π * 2 / 7))⁻¹ = 0) : a=0 ∧ b=0 ∧ c=0 := by
+  obtain ⟨hd,he,hf⟩ := sevenRelation a (b+c) 0 (2*b) (by push_cast; linear_combination h)
+  exact ⟨by linarith,by linarith,by linarith⟩
+
+theorem sevenC (a b c : ℚ)
+    (h : (a:ℝ) * (sin (π * 2 / 7))⁻¹ + b * (2 * √7 + (sin (π * 3 / 7))⁻¹) +
+      c * (sin (π * 3 / 7))⁻¹ = 0) : a=0 ∧ b=0 ∧ c=0 := by
+  obtain ⟨hd,he,hf⟩ := sevenRelation 0 a (b+c) (2*b) (by push_cast; linear_combination h)
+  exact ⟨by linarith,by linarith,by linarith⟩
+
+#print axioms sevenA
+#print axioms sevenB
+#print axioms sevenC
+
+end BBP.Full
+end
+
+-- Nine.lean
+/-! The two cubic sectors have the same four coefficients. We express
+them in the first twelve powers of a primitive 36th root of unity. -/
+noncomputable section
+namespace BBP.Full
+open Real Polynomial
+
+private def nu36 : ℂ := Complex.exp (2 * Real.pi * Complex.I / 36)
+
+private theorem primitive36 : IsPrimitiveRoot nu36 36 := by
+  exact Complex.isPrimitiveRoot_exp 36 (by decide)
+
+private theorem coords36 :
+    ((√3 : ℝ) : ℂ) = 2 * nu36^3 - nu36^9 ∧
+    2 * (sin (π * 1 / 9) : ℂ) = nu36^7 - nu36^11 ∧
+    2 * (sin (π * 2 / 9) : ℂ) = nu36^5 + nu36 - nu36^7 := by
+  let z := nu36
+  have hz : z ≠ 0 := primitive36.ne_zero (by decide)
+  have coord (k : ℕ) (t : ℝ) (ht : π * k / 18 = t) :
+      2 * (cos t : ℂ) = z^k + (z^k)⁻¹ := by
+    have hpow : z^k = Complex.exp ((t:ℂ) * Complex.I) := by
+      unfold z nu36
+      rw [← Complex.exp_natCast_mul, ← ht]
+      push_cast
+      congr 1
+      ring
+    rw [hpow, ← Complex.exp_neg, ← neg_mul, Complex.exp_mul_I, Complex.exp_mul_I,
+      Complex.cos_neg, Complex.sin_neg, Complex.ofReal_cos]
+    ring
+  have h6 := coord 6 (π/3) (by norm_num; ring)
+  rw [cos_pi_div_three] at h6
+  have h6' : z^6 + (z^6)⁻¹ = 1 := by rw [← h6]; norm_num
+  have rel : z^12 - z^6 + 1 = 0 := by
+    linear_combination z^6 * h6' - (mul_inv_cancel₀ (pow_ne_zero 6 hz))
+  have reduce (n : ℕ) (x : ℂ) (hx : x * z^n = 1) : (z^n)⁻¹ = x := by
+    apply mul_right_cancel₀ (pow_ne_zero n hz)
+    rw [inv_mul_cancel₀ (pow_ne_zero n hz), hx]
+  have h3 := coord 3 (π/6) (by norm_num; ring)
+  have h7 := coord 7 (π/2 - π*1/9) (by norm_num; ring)
+  have h5 := coord 5 (π/2 - π*2/9) (by norm_num; ring)
+  rw [cos_pi_div_six, reduce 3 (z^3-z^9) (by linear_combination -rel)] at h3
+  rw [cos_pi_div_two_sub, reduce 7 (-z^11)
+    (by linear_combination -(z^6+1)*rel)] at h7
+  rw [cos_pi_div_two_sub, reduce 5 (z-z^7) (by linear_combination -rel)] at h5
+  push_cast at h3
+  change ((√3 : ℝ) : ℂ) = 2 * z^3 - z^9 ∧
+    2 * (sin (π * 1 / 9) : ℂ) = z^7 - z^11 ∧
+    2 * (sin (π * 2 / 9) : ℂ) = z^5 + z - z^7
+  exact ⟨by linear_combination h3, by linear_combination h7, by linear_combination h5⟩
+
+private def ninthPoly (a b c d : ℚ) : ℚ[X] :=
+  C (4*a) * X^3 - C (2*a) * X^9 + C (2*b) + C c * X^7 -
+    C c * X^11 + C d * X^5 + C d * X^1 - C d * X^7
+
+set_option maxHeartbeats 800000 in
+theorem ninth (a b c d : ℚ)
+    (h : (a:ℝ) * √3 + b * 1 + c * sin (π * 1 / 9) + d * sin (π * 2 / 9) = 0) :
+    a = 0 ∧ b = 0 ∧ c = 0 ∧ d = 0 := by
+  obtain ⟨h3,h7,h5⟩ := coords36
+  have hc := congrArg Complex.ofReal h
+  simp only [Complex.ofReal_mul, Complex.ofReal_add, Complex.ofReal_one,
+    Complex.ofReal_zero, Complex.ofReal_ratCast] at hc
+  have he : aeval nu36 (ninthPoly a b c d) = 0 := by
+    simp [ninthPoly]
+    linear_combination 2 * hc - 2 * (a:ℂ) * h3 - (c:ℂ) * h7 - (d:ℂ) * h5
+  have deg : (minpoly ℚ nu36).natDegree = 12 := by
+    rw [← primitive36.minpoly_eq_cyclotomic_of_irreducible (K := ℚ)
+      (cyclotomic.irreducible_rat (by decide)), natDegree_cyclotomic]
+    decide +kernel
+  have hp : ninthPoly a b c d = 0 := by
+    by_contra hn
+    have hsmall : (ninthPoly a b c d).natDegree ≤ 11 := by
+      unfold ninthPoly
+      compute_degree!
+    have hd := natDegree_le_of_dvd (minpoly.dvd ℚ nu36 he) hn
+    omega
+  have ha := congrArg (fun p : ℚ[X] => p.coeff 3) hp
+  have hb := congrArg (fun p : ℚ[X] => p.coeff 0) hp
+  have hcc := congrArg (fun p : ℚ[X] => p.coeff 11) hp
+  have hd := congrArg (fun p : ℚ[X] => p.coeff 5) hp
+  simp only [ninthPoly, coeff_sub, coeff_add, coeff_C_mul, coeff_X_pow, coeff_C,
+    coeff_zero] at ha hb hcc hd
+  norm_num at ha hb hcc hd
+  exact ⟨by linarith, by linarith, by linarith, by linarith⟩
+
+#print axioms ninth
+
+end BBP.Full
+end
+
+-- BBPBase.lean
+/-! Standalone copy of the elementary radical argument of checkpoint 1,
+BBPRankThree.lean. The public theorem has a new name so both modules
+can be imported in one project. -/
+noncomputable section
+namespace BBP.Stage
+open Real
+
+private lemma split_irr {x : ℝ} (h : Irrational x) (a b : ℚ)
+    (e : (a:ℝ) + (b:ℝ)*x = 0) : a = 0 ∧ b = 0 := by
+  by_cases hb : b = 0
+  · subst b
+    exact ⟨by exact_mod_cast (show (a:ℝ) = 0 by simpa using e), rfl⟩
+  exfalso
+  apply h
+  refine ⟨-a/b, ?_⟩
+  rw [Rat.cast_div,Rat.cast_neg,div_eq_iff (by exact_mod_cast hb : (b:ℝ) ≠ 0)]
+  linarith
+
+theorem base_coordinates (a b c : ℚ)
+    (h : (a:ℝ) + b*√2 + c*√3 = 0) : a=0 ∧ b=0 ∧ c=0 := by
+  have h₂ : Irrational (√2) := irrational_sqrt_two
+  have h₃ : Irrational (√3) := by
+    simpa using (Nat.Prime.irrational_sqrt (by decide : Nat.Prime 3))
+  have h₆ : Irrational (√6) := by
+    have t := (irrational_sqrt_natCast_iff).2 (by norm_num : ¬ IsSquare (6:ℕ))
+    simpa using t
+  have eq : (a:ℝ) + b*√2 = -((c:ℝ)*√3) := by linarith
+  have e := congrArg (fun x : ℝ => x^2) eq
+  change ((a:ℝ) + b*√2)^2 = (-((c:ℝ)*√3))^2 at e
+  rw [add_sq,neg_sq,mul_pow,mul_pow,Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 2),
+    Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 3)] at e
+  have hprod := (split_irr h₂ (a^2+2*b^2-3*c^2) (2*a*b) (by push_cast; linarith)).2
+  rcases mul_eq_zero.mp hprod with ha|hb
+  · have ha' := (mul_eq_zero.mp ha).resolve_left (by norm_num)
+    subst a
+    have e' := congrArg (fun y : ℝ => y * √2) h
+    have hc := split_irr h₆ (2*b) c (by
+      rw [show (6:ℝ) = 2*3 by norm_num, Real.sqrt_mul (by norm_num : (0:ℝ) ≤ 2)]
+      push_cast
+      simp only [Rat.cast_zero,zero_add,add_mul,mul_assoc,zero_mul,
+        Real.mul_self_sqrt (by norm_num : (0:ℝ) ≤ 2)] at e'
+      linarith)
+    exact ⟨rfl,(mul_eq_zero.mp hc.1).resolve_left (by norm_num),hc.2⟩
+  · subst b
+    have t := split_irr h₃ a c (by simpa using h)
+    exact ⟨t.1,rfl,t.2⟩
+
+#print axioms base_coordinates
+end BBP.Stage
+end
+
+-- Fifth.lean
+/-!
+The fifth-angle sectors. An automorphism negating √5 has square fixing
+all rational square roots and negating sin(π/5). This separates the
+two trigonometric coordinates in each of the three tests below.
+-/
+noncomputable section
+namespace BBP.Full
+open Real
+
+private lemma five_split {x : ℝ} (hx : Irrational x) (a b : ℚ)
+    (h : (a:ℝ) + b*x = 0) : a=0 ∧ b=0 := by
+  by_cases hb : b = 0
+  · subst b
+    exact ⟨by exact_mod_cast (show (a:ℝ) = 0 by simpa using h), rfl⟩
+  exfalso
+  apply hx
+  refine ⟨-a/b, ?_⟩
+  rw [Rat.cast_div, Rat.cast_neg, div_eq_iff (by exact_mod_cast hb : (b:ℝ) ≠ 0)]
+  linarith
+
+private lemma five_irr : Irrational (√5) := by
+  simpa using (Nat.Prime.irrational_sqrt (by decide : Nat.Prime 5))
+
+private lemma five_sign (σ : ℂ ≃ₐ[ℚ] ℂ) (x : ℂ) (m : ℕ) (h : x^2 = m) :
+    σ x = x ∨ σ x = -x := by
+  apply sq_eq_sq_iff_eq_or_eq_neg.mp
+  rw [← map_pow, h, map_natCast]
+
+private lemma five_auto : ∃ σ : ℂ ≃ₐ[ℚ] ℂ, σ ((√5:ℝ):ℂ) = -((√5:ℝ):ℂ) := by
+  have hv : ((√5:ℝ):ℂ)^2 = 5 := by
+    exact_mod_cast Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 5)
+  by_contra! h
+  have ha : IsAlgebraic ℚ ((√5:ℝ):ℂ) := by
+    refine ⟨Polynomial.X^2 - Polynomial.C (5:ℚ),
+      (Polynomial.monic_X_pow_sub_C (5:ℚ) (by decide : (2:ℕ) ≠ 0)).ne_zero, ?_⟩
+    norm_num [hv]
+  obtain ⟨q,hq⟩ := rational_of_fixed _ ha
+    (fun σ => (five_sign σ _ 5 (by simpa using hv)).resolve_right (h σ))
+  exact five_irr ⟨q, by exact_mod_cast hq⟩
+
+private lemma five_fix (σ : ℂ ≃ₐ[ℚ] ℂ) (x : ℂ) (m : ℕ) (h : x^2 = m) :
+    σ (σ x) = x ∧ ∀ a : ℚ, ∃ j : ℚ, σ ((a:ℂ)*x) = (j:ℂ)*x := by
+  rcases five_sign σ x m h with he|he
+  · exact ⟨by rw [he,he],fun a => ⟨a, by rw [map_mul,map_ratCast,he]⟩⟩
+  · exact ⟨by rw [he,map_neg,he,neg_neg],
+      fun a => ⟨-a,by rw [map_mul,map_ratCast,he,Rat.cast_neg,mul_neg,neg_mul]⟩⟩
+
+private lemma five_flip_sine (σ : ℂ ≃ₐ[ℚ] ℂ) (u v : ℂ)
+    (hv : v^2 = 5) (hs : σ v = -v) (hu : u^2 = (5-v)/8) :
+    σ (σ u) = -u := by
+  have ht : (σ u)^2 = (u * (1+v) / 2)^2 := by
+    rw [← map_pow, hu, map_div₀, map_sub, map_ofNat, hs, map_ofNat, div_pow, mul_pow, hu]
+    linear_combination ((v-3)/32) * hv
+  rcases sq_eq_sq_iff_eq_or_eq_neg.mp ht with h|h
+  · rw [h,map_div₀,map_mul,map_add,map_one,hs,map_ofNat,h]
+    linear_combination (-u/4) * hv
+  · rw [h,map_neg,map_div₀,map_mul,map_add,map_one,hs,map_ofNat,h]
+    linear_combination (-u/4) * hv
+
+private lemma three_roots (a c d : ℚ) (h : (a:ℝ)*√3 + c*√2 + d*√5 = 0) :
+    a=0 ∧ c=0 ∧ d=0 := by
+  have h6 : Irrational (√6) := by
+    simpa using (irrational_sqrt_natCast_iff).2 (by norm_num : ¬ IsSquare (6:ℕ))
+  have e : ((a:ℝ)*√3 + c*√2)^2 = (-((d:ℝ)*√5))^2 :=
+    congrArg (fun z : ℝ => z^2) (show (a:ℝ)*√3 + c*√2 = -((d:ℝ)*√5) by linarith)
+  rw [add_sq,neg_sq,mul_pow,mul_pow,mul_pow,Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 2),
+    Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 3), Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 5)] at e
+  have hp := (five_split h6 (3*a^2+2*c^2-5*d^2) (2*a*c) (by
+    rw [show (6:ℝ) = 2*3 by norm_num,Real.sqrt_mul (by norm_num : (0:ℝ) ≤ 2)]
+    push_cast
+    linarith)).2
+  rcases mul_eq_zero.mp hp with ha|hc
+  · have ha' := (mul_eq_zero.mp ha).resolve_left (by norm_num)
+    subst a
+    have h10 : Irrational (√10) := by
+      simpa using (irrational_sqrt_natCast_iff).2 (by norm_num : ¬ IsSquare (10:ℕ))
+    have he := five_split h10 (2*c) d (by
+      rw [show (10:ℝ) = 2*5 by norm_num,Real.sqrt_mul (by norm_num : (0:ℝ) ≤ 2)]
+      push_cast
+      simp only [Rat.cast_zero,zero_mul,zero_add] at h
+      linear_combination √2 * h - (c:ℝ) * Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 2))
+    exact ⟨rfl,(mul_eq_zero.mp he.1).resolve_left (by norm_num),he.2⟩
+  · subst c
+    have h15 : Irrational (√15) := by
+      simpa using (irrational_sqrt_natCast_iff).2 (by norm_num : ¬ IsSquare (15:ℕ))
+    have he := five_split h15 (3*a) d (by
+      rw [show (15:ℝ) = 3*5 by norm_num,Real.sqrt_mul (by norm_num : (0:ℝ) ≤ 3)]
+      push_cast
+      simp only [Rat.cast_zero,zero_mul,add_zero] at h
+      linear_combination √3 * h - (a:ℝ) * Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 3))
+    exact ⟨(mul_eq_zero.mp he.1).resolve_left (by norm_num),rfl,he.2⟩
+
+private lemma five_core (a b c d e f : ℚ) (u : ℝ) (hpos : 0 < u)
+    (hu : u^2 = (5-√5)/8)
+    (h : (a:ℝ)*√3 + b + c*√2 + d*√5 + (e + (f:ℝ)*√5)*u = 0) :
+    a=0 ∧ b=0 ∧ c=0 ∧ d=0 ∧ e=0 ∧ f=0 := by
+  obtain ⟨σ,hσ⟩ := five_auto
+  obtain ⟨h₂,k₂⟩ := five_fix σ ((√2:ℝ):ℂ) 2
+    (by exact_mod_cast Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 2))
+  obtain ⟨h₃,k₃⟩ := five_fix σ ((√3:ℝ):ℂ) 3
+    (by exact_mod_cast Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 3))
+  have hs := five_flip_sine σ (u:ℂ) ((√5:ℝ):ℂ)
+    (by exact_mod_cast Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 5)) hσ (by exact_mod_cast hu)
+  have hh := congrArg (fun z : ℝ => (z:ℂ)) h
+  push_cast at hh
+  have hi := congrArg (fun z : ℂ => σ (σ z)) hh
+  simp only [map_add,map_mul,map_ratCast,map_zero,h₂,h₃,hσ,map_neg,neg_neg,hs] at hi
+  have hback : (a:ℝ)*√3 + b + c*√2 + d*√5 + (e + (f:ℝ)*√5)*(-u) = 0 := by
+    exact_mod_cast hi
+  have hef := five_split five_irr e f
+    ((mul_eq_zero.mp (show ((e:ℝ) + f*√5)*u = 0 by linarith)).resolve_right hpos.ne')
+  have hc : (a:ℝ)*√3 + b + c*√2 + d*√5 = 0 := by linarith
+  obtain ⟨j,hj⟩ := k₃ a
+  obtain ⟨k,hk⟩ := k₂ c
+  have he := congrArg (fun z : ℝ => (z:ℂ)) hc
+  push_cast at he
+  have hjk := congrArg σ he
+  simp only [map_add,map_zero,hj,hk,map_ratCast] at hjk
+  rw [map_mul,map_ratCast,hσ] at hjk
+  have ht : (j:ℝ)*√3 + b + k*√2 + d*(-√5) = 0 := by exact_mod_cast hjk
+  have hb := (BBP.Stage.base_coordinates (b+b) (c+k) (a+j) (by push_cast; linarith)).1
+  have hb' : b=0 := by linarith
+  subst b
+  obtain ⟨ha,hc',hd⟩ := three_roots a c d (by simpa using hc)
+  exact ⟨ha,rfl,hc',hd,hef.1,hef.2⟩
+
+private lemma five_pos : 0 < sin (π/5) := by
+  exact Real.sin_pos_of_pos_of_lt_pi (by positivity) (by linarith [Real.pi_pos])
+
+private lemma five_sq : sin (π/5)^2 = (5-√5)/8 := by
+  have e := Real.sin_sq_add_cos_sq (π/5)
+  rw [Real.cos_pi_div_five] at e
+  linear_combination e - Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 5)/16
+
+private lemma five_double : sin (π*2/5) = sin (π/5) * (1+√5) / 2 := by
+  rw [show π*2/5 = 2*(π/5) by ring,Real.sin_two_mul,Real.cos_pi_div_five]
+  ring
+
+private lemma five_tan : tan (π/5) = (√5-1) * sin (π/5) := by
+  rw [Real.tan_eq_sin_div_cos,Real.cos_pi_div_five,div_eq_iff (by positivity)]
+  linear_combination (-sin (π/5)/4) * Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 5)
+
+private lemma ten_tan : tan (π/10) = (1-√5/5) * sin (π/5) := by
+  have hc : cos (2*(π/5)) = (√5-1)/4 := by
+    rw [Real.cos_two_mul,Real.cos_pi_div_five]
+    linear_combination Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 5)/8
+  have hs : sin (2*(π/5)) = sin (π/5) * (1+√5) / 2 := by
+    rw [← five_double,show 2*(π/5) = π*2/5 by ring]
+  have hp := five_pos
+  rw [Real.tan_eq_sin_div_cos, show π/10 = π/2-2*(π/5) by ring,
+    Real.sin_pi_div_two_sub, Real.cos_pi_div_two_sub, hc, hs, div_eq_iff (by positivity)]
+  calc
+    _ = (1-√5/5) * ((5-√5)/8) * (1+√5)/2 := by
+      linear_combination ((9-√5)/80) * Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 5)
+    _ = _ := by rw [← five_sq]; ring
+
+theorem fifthA (a b c : ℚ) (h : (a:ℝ) * (4 * sin (π * 1 / 5) - 3 * sin (π * 2 / 5)) +
+    b * (3 + √5) + c * sin (π * 2 / 5) = 0) : a=0 ∧ b=0 ∧ c=0 := by
+  rw [mul_one,five_double] at h
+  obtain ⟨_,_,_,hb,he,hf⟩ := five_core 0 (3*b) 0 b ((5*a+c)/2) ((c-3*a)/2)
+    _ five_pos five_sq (by push_cast; linarith)
+  exact ⟨by linarith, hb, by linarith⟩
+
+theorem fifthB (a b c : ℚ) (h : (a:ℝ) * (3 * sin (π * 1 / 5) + 4 * sin (π * 2 / 5)) +
+    b * (3 - √5) + c * sin (π * 1 / 5) = 0) : a=0 ∧ b=0 ∧ c=0 := by
+  rw [mul_one,five_double] at h
+  obtain ⟨_,_,_,hb,he,hf⟩ := five_core 0 (3*b) 0 (-b) (5*a+c) (2*a)
+    _ five_pos five_sq (by push_cast; linarith)
+  exact ⟨by linarith, by linarith, by linarith⟩
+
+theorem mainSix (a b c d e f : ℚ) (h : (a:ℝ) * √3 + b * 1 + c * √2 + d * √5 +
+    e * tan (π * 1 / 10) + f * tan (π * 1 / 5) = 0) :
+    a=0 ∧ b=0 ∧ c=0 ∧ d=0 ∧ e=0 ∧ f=0 := by
+  simp only [mul_one,ten_tan,five_tan] at h
+  obtain ⟨ha,hb,hc,hd,he,hf⟩ := five_core a b c d (e-f) (f-e/5)
+    _ five_pos five_sq (by push_cast; linarith)
+  exact ⟨ha,hb,hc,hd,by linarith,by linarith⟩
+
+#print axioms fifthA
+#print axioms fifthB
+#print axioms mainSix
+
+end BBP.Full
+end
+
+-- LocalBlocks.lean
+
+
+-- Catalogue.lean
+/-! The v13 catalogue in sector order. The common denominator is
+8 · 9 · 5 · 7 · 11 · 13. Only R20 needs a change of radical factor.
+The final 28 coefficients use the order of the three tables in BBPGrid. -/
+noncomputable section
+namespace BBP.Full
+open Real BBP.Stage
+
+theorem pair236 (a b : ℚ) (h : (a:ℝ)*√2 + b*√6 = 0) : a = 0 ∧ b = 0 := by
+  have h' : ((a:ℝ) + b*√3)*√2 = 0 := by
+    rw [show (6:ℝ) = 3 * 2 by norm_num,Real.sqrt_mul (by norm_num : (0:ℝ) ≤ 3)] at h
+    linear_combination h
+  have t := (mul_eq_zero.mp h').resolve_right (by positivity)
+  have v := base_coordinates a 0 b (by simpa using t)
+  exact ⟨v.1,v.2.2⟩
+
+private theorem sin1_ne : sin (π * 1 / 5) ≠ 0 :=
+  (sin_pos_of_pos_of_lt_pi (by positivity) (by linarith [pi_pos])).ne'
+
+private theorem tan1_ne : tan (π * 1 / 5) ≠ 0 := by
+  rw [tan_eq_sin_div_cos]
+  exact div_ne_zero sin1_ne (cos_pos_of_mem_Ioo ⟨by linarith [pi_pos],by linarith [pi_pos]⟩).ne'
+
+private theorem sin2_ne : sin (π * 2 / 5) ≠ 0 :=
+  (sin_pos_of_pos_of_lt_pi (by positivity) (by linarith [pi_pos])).ne'
+
+private theorem tan2_ne : tan (π * 2 / 5) ≠ 0 := by
+  rw [tan_eq_sin_div_cos]
+  exact div_ne_zero sin2_ne (cos_pos_of_mem_Ioo ⟨by linarith [pi_pos],by linarith [pi_pos]⟩).ne'
+
+abbrev common : ℕ := 360360
+abbrev GroupIndex := Fin 27 ⊕ Fin 28
+
+def firstRad : Fin 27 → Radical common :=
+  ![
+    twoRad 0 1 (by decide) (by decide),
+    twoRad 1 3 (by decide) (by decide),
+    twoRad 2 3 (by decide) (by decide),
+    threeRad 1 4 (by decide) (by decide),
+    threeRad 1 6 (by decide) (by decide),
+    threeRad 5 6 (by decide) (by decide),
+    twoRad 1 5 (by decide) (by decide),
+    twoRad 2 5 (by decide) (by decide),
+    twoRad 3 5 (by decide) (by decide),
+    twoRad 4 5 (by decide) (by decide),
+    twoRad 1 4 (by decide) (by decide),
+    threeRad 1 5 (by decide) (by decide),
+    threeRad 2 5 (by decide) (by decide),
+    threeRad 3 5 (by decide) (by decide),
+    threeRad 4 5 (by decide) (by decide),
+    fracRad 1 5 (by decide) (by decide),
+    fracRad 2 5 (by decide) (by decide),
+    fracRad 3 5 (by decide) (by decide),
+    fracRad 4 5 (by decide) (by decide),
+    twoRad 1 7 (by decide) (by decide),
+    twoRad 2 7 (by decide) (by decide),
+    twoRad 3 7 (by decide) (by decide),
+    twoRad 4 7 (by decide) (by decide),
+    twoRad 5 7 (by decide) (by decide),
+    twoRad 6 7 (by decide) (by decide),
+    invRad 3 8 (by decide) (by decide),
+    invRad 1 8 (by decide) (by decide)]
+
+def firstFamily : Fin 27 → Family :=
+  ![
+    family6 ![1,2,3,10,11,12] (√3) (1) (√2) (√5) (tan (π * 1 / 10)) (tan (π * 1 / 5))
+      (by prove_fixed) (by prove_fixed) (by prove_fixed) (by prove_fixed) (by prove_fixed) (by prove_fixed) mainSix,
+    family4 ![4,21,31,32] (√3) (1) (sin (π * 1 / 9)) (sin (π * 2 / 9))
+      (by prove_fixed) (by prove_fixed) (by prove_fixed) (by prove_fixed) ninth,
+    family4 ![5,22,33,34] (√3) (1) (sin (π * 1 / 9)) (sin (π * 2 / 9))
+      (by prove_fixed) (by prove_fixed) (by prove_fixed) (by prove_fixed) ninth,
+    family2 ![6,7] (√2) (√6)
+      (by prove_fixed) (by prove_fixed) pair236,
+    family1 8 (1)
+      (by prove_fixed) (by norm_num),
+    family1 9 (1)
+      (by prove_fixed) (by norm_num),
+    family3 ![13,23,27] (4 * sin (π * 1 / 5) - 3 * sin (π * 2 / 5)) (3 + √5) (sin (π * 2 / 5))
+      (by prove_fixed) (by prove_fixed) (by prove_fixed) fifthA,
+    family3 ![14,24,28] (3 * sin (π * 1 / 5) + 4 * sin (π * 2 / 5)) (3 - √5) (sin (π * 1 / 5))
+      (by prove_fixed) (by prove_fixed) (by prove_fixed) fifthB,
+    family3 ![15,25,29] (3 * sin (π * 1 / 5) + 4 * sin (π * 2 / 5)) (3 - √5) (sin (π * 1 / 5))
+      (by prove_fixed) (by prove_fixed) (by prove_fixed) fifthB,
+    family3 ![16,26,30] (4 * sin (π * 1 / 5) - 3 * sin (π * 2 / 5)) (3 + √5) (sin (π * 2 / 5))
+      (by prove_fixed) (by prove_fixed) (by prove_fixed) fifthA,
+    family4 ![17,18,19,20] (sin (π * 1 / 8)) (cos (π * 1 / 8)) (1) (√2)
+      (by rw [mul_one]; exact Fixed.sin1_8) (by rw [mul_one]; exact Fixed.cos1_8)
+      (by prove_fixed) (by prove_fixed) eighth,
+    family1 35 (tan (π * 1 / 5))
+      (by prove_fixed) tan1_ne,
+    family1 36 (tan (π * 2 / 5))
+      (by prove_fixed) tan2_ne,
+    family1 37 (tan (π * 2 / 5))
+      (by prove_fixed) tan2_ne,
+    family1 38 (tan (π * 1 / 5))
+      (by prove_fixed) tan1_ne,
+    family1 39 (sin (π * 1 / 5))
+      (by prove_fixed) sin1_ne,
+    family1 40 (sin (π * 2 / 5))
+      (by prove_fixed) sin2_ne,
+    family1 41 (sin (π * 2 / 5))
+      (by prove_fixed) sin2_ne,
+    family1 42 (sin (π * 1 / 5))
+      (by prove_fixed) sin1_ne,
+    family3 ![43,44,59] ((sin (π * 3 / 7))⁻¹) (2 * √7 - (sin (π * 1 / 7))⁻¹) ((sin (π * 1 / 7))⁻¹)
+      (by prove_fixed) (by prove_fixed) (by prove_fixed) sevenA,
+    family3 ![45,46,60] ((sin (π * 1 / 7))⁻¹) (2 * √7 + (sin (π * 2 / 7))⁻¹) ((sin (π * 2 / 7))⁻¹)
+      (by prove_fixed) (by prove_fixed) (by prove_fixed) sevenB,
+    family3 ![47,48,61] ((sin (π * 2 / 7))⁻¹) (2 * √7 + (sin (π * 3 / 7))⁻¹) ((sin (π * 3 / 7))⁻¹)
+      (by prove_fixed) (by prove_fixed) (by prove_fixed) sevenC,
+    family3 ![49,50,62] ((sin (π * 2 / 7))⁻¹) (2 * √7 + (sin (π * 3 / 7))⁻¹) ((sin (π * 3 / 7))⁻¹)
+      (by prove_fixed) (by prove_fixed) (by prove_fixed) sevenC,
+    family3 ![51,52,63] ((sin (π * 1 / 7))⁻¹) (2 * √7 + (sin (π * 2 / 7))⁻¹) ((sin (π * 2 / 7))⁻¹)
+      (by prove_fixed) (by prove_fixed) (by prove_fixed) sevenB,
+    family3 ![53,54,64] ((sin (π * 3 / 7))⁻¹) (2 * √7 - (sin (π * 1 / 7))⁻¹) ((sin (π * 1 / 7))⁻¹)
+      (by prove_fixed) (by prove_fixed) (by prove_fixed) sevenA,
+    family2 ![55,56] (sin (π * 1 / 16)) (cos (π * 1 / 16))
+      (by rw [mul_one]; exact Fixed.sin1_16) (by rw [mul_one]; exact Fixed.cos1_16) sixteenthA,
+    family2 ![57,58] (sin (π * 3 / 16)) (cos (π * 3 / 16))
+      (by prove_fixed) (by prove_fixed) sixteenthB]
+
+def endRad (i : Fin 28) : Radical common :=
+  twoRad (num i) (den i) (lt_trans (positions i).2.1 (positions i).2.2.1)
+    (dvd_trans (positions i).1 (by decide : 1287 ∣ common))
+
+def endFamily (i : Fin 28) : Family :=
+  family1 (65+i.val) (coefficient i) (Fixed.grid i) (coefficient_ne i)
+
+def radical : GroupIndex → Radical common := Sum.elim firstRad endRad
+def family : GroupIndex → Family := Sum.elim firstFamily endFamily
+
+def compatible (r s : Radical common) : Prop :=
+  2 * (r.a + s.c) % common = 2 * (s.a + r.c) % common ∧
+  2*r.b % common = 2*s.b % common
+
+instance (r s : Radical common) : Decidable (compatible r s) := by
+  unfold compatible
+  infer_instance
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 4500000 in
+theorem first_separated : ∀ i j : Fin 27, compatible (firstRad i) (firstRad j) → i = j := by
+  decide +kernel
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 4500000 in
+theorem cross_separated : ∀ (i : Fin 27) (j : Fin 28), ¬ compatible (firstRad i) (endRad j) := by
+  decide +kernel
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 4500000 in
+theorem end_separated : ∀ i j : Fin 28, compatible (endRad i) (endRad j) → i = j := by
+  decide +kernel
+
+theorem different : Function.Injective (fun i => chi (radical i)) := by
+  rintro (i|i) (j|j) h
+  · exact congrArg Sum.inl (first_separated i j (characters (by decide) (firstRad i) (firstRad j) h))
+  · exact False.elim (cross_separated i j (characters (by decide) (firstRad i) (endRad j) h))
+  · exact False.elim (cross_separated j i (characters (by decide) (firstRad j) (endRad i) h.symm))
+  · exact congrArg Sum.inr (end_separated i j (characters (by decide) (endRad i) (endRad j) h))
+
+theorem bySector : LinearIndependent ℚ (entries radical family) :=
+  joinFamilies radical family (by decide) different
+
+theorem r20_factor :
+    (2:ℝ)^((1:ℝ)/4) * √2 = 2^((3:ℝ)/4) := by
+  rw [Real.sqrt_eq_rpow, ← Real.rpow_add (by norm_num : (0:ℝ) < 2)]
+  norm_num
+
+#print axioms pair236
+#print axioms first_separated
+#print axioms cross_separated
+#print axioms end_separated
+#print axioms different
+#print axioms bySector
+#print axioms r20_factor
+end BBP.Full
+end
+
+-- Rank92.lean
+/-! All principal rows in the order of Appendix A.
+Index i of Fin 92 is the entry called R(i+1) in the manuscript. -/
+noncomputable section
+namespace BBP.Full
+open Module Real
+
+abbrev Location := Index family
+def rowNumber (k : Location) : ℕ := (family k.1).ids k.2
+
+def pick (i : Fin 27) (j : ℕ) (hj : j < (firstFamily i).width) : Location :=
+  ⟨Sum.inl i, ⟨j,hj⟩⟩
+
+def lastPick (i : Fin 28) : Location :=
+  ⟨Sum.inr i, ⟨0,by change 0 < 1; decide⟩⟩
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 3000000 in
+def position : Fin 92 → Location :=
+  ![
+    pick 0 0 (by decide), pick 0 1 (by decide), pick 0 2 (by decide), pick 1 0 (by decide),
+    pick 2 0 (by decide), pick 3 0 (by decide), pick 3 1 (by decide), pick 4 0 (by decide),
+    pick 5 0 (by decide), pick 0 3 (by decide), pick 0 4 (by decide), pick 0 5 (by decide),
+    pick 6 0 (by decide), pick 7 0 (by decide), pick 8 0 (by decide), pick 9 0 (by decide),
+    pick 10 0 (by decide), pick 10 1 (by decide), pick 10 2 (by decide), pick 10 3 (by decide),
+    pick 1 1 (by decide), pick 2 1 (by decide), pick 6 1 (by decide), pick 7 1 (by decide),
+    pick 8 1 (by decide), pick 9 1 (by decide), pick 6 2 (by decide), pick 7 2 (by decide),
+    pick 8 2 (by decide), pick 9 2 (by decide), pick 1 2 (by decide), pick 1 3 (by decide),
+    pick 2 2 (by decide), pick 2 3 (by decide), pick 11 0 (by decide), pick 12 0 (by decide),
+    pick 13 0 (by decide), pick 14 0 (by decide), pick 15 0 (by decide), pick 16 0 (by decide),
+    pick 17 0 (by decide), pick 18 0 (by decide), pick 19 0 (by decide), pick 19 1 (by decide),
+    pick 20 0 (by decide), pick 20 1 (by decide), pick 21 0 (by decide), pick 21 1 (by decide),
+    pick 22 0 (by decide), pick 22 1 (by decide), pick 23 0 (by decide), pick 23 1 (by decide),
+    pick 24 0 (by decide), pick 24 1 (by decide), pick 25 0 (by decide), pick 25 1 (by decide),
+    pick 26 0 (by decide), pick 26 1 (by decide), pick 19 2 (by decide), pick 20 2 (by decide),
+    pick 21 2 (by decide), pick 22 2 (by decide), pick 23 2 (by decide), pick 24 2 (by decide),
+    lastPick 0, lastPick 1, lastPick 2, lastPick 3,
+    lastPick 4, lastPick 5, lastPick 6, lastPick 7,
+    lastPick 8, lastPick 9, lastPick 10, lastPick 11,
+    lastPick 12, lastPick 13, lastPick 14, lastPick 15,
+    lastPick 16, lastPick 17, lastPick 18, lastPick 19,
+    lastPick 20, lastPick 21, lastPick 22, lastPick 23,
+    lastPick 24, lastPick 25, lastPick 26, lastPick 27]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 5000000 in
+theorem ordered : ∀ i : Fin 92, rowNumber (position i) = i.val + 1 := by
+  decide +kernel
+
+theorem distinct : Function.Injective position := by
+  intro i j eq
+  have h := congrArg rowNumber eq
+  rw [ordered,ordered] at h
+  exact Fin.ext (Nat.add_right_cancel h)
+
+def rows (i : Fin 92) : ℝ := entries radical family (position i)
+
+/-- The principal multipliers in the v13 catalogue are jointly independent. -/
+theorem independent92 : LinearIndependent ℚ rows :=
+  bySector.comp position distinct
+
+theorem rank92 : finrank ℚ ↥(Submodule.span ℚ (Set.range rows)) = 92 := by
+  rw [finrank_span_eq_card independent92]
+  simp
+
+def piRows (i : Fin 92) : ℝ := rows i * π
+
+theorem independentPi92 : LinearIndependent ℚ piRows := by
+  apply Fintype.linearIndependent_iff.mpr
+  intro f h
+  have h' : (∑ i, f i • rows i) * π = 0 := by
+    rw [Finset.sum_mul]
+    simpa only [piRows,smul_mul_assoc] using h
+  exact Fintype.linearIndependent_iff.mp independent92 f
+    ((mul_eq_zero.mp h').resolve_right pi_pos.ne')
+
+theorem rankPi92 : finrank ℚ ↥(Submodule.span ℚ (Set.range piRows)) = 92 := by
+  rw [finrank_span_eq_card independentPi92]
+  simp
+
+#print axioms ordered
+#print axioms distinct
+#print axioms independent92
+#print axioms rank92
+#print axioms independentPi92
+#print axioms rankPi92
+end BBP.Full
+end
+

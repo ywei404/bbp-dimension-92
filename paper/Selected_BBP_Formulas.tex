@@ -1,0 +1,278 @@
+
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,graphicx}
+\usepackage[margin=16mm,top=20mm,bottom=20mm,headheight=14pt,headsep=8pt,footskip=24pt]{geometry}
+\usepackage{xcolor,fancyhdr,hyperref,microtype}
+\definecolor{ink}{HTML}{142D42}
+\definecolor{muted}{HTML}{55707D}
+\definecolor{linegray}{HTML}{C1CED3}
+\hypersetup{hidelinks,pdfauthor={},pdftitle={Ten Selected BBP-Type Formulas},pdfsubject={Algebraic multiples of pi and pi squared, with two length-40 series for zeta(3) and beta(2)}}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\sffamily\color{muted} Selected BBP-type formulas}
+\fancyhead[R]{\footnotesize\sffamily\color{muted} \ifnum\value{page}=4 Supplement\else Formulas 1--10\fi}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+\fancyfoot[L]{\footnotesize\sffamily\color{muted} The 92-dimensional BBP space \enspace\textbar\enspace Companion note}
+\fancyfoot[R]{\footnotesize\sffamily\color{muted}\thepage}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\abovedisplayskip}{6pt}
+\setlength{\belowdisplayskip}{6pt}
+\setlength{\abovedisplayshortskip}{6pt}
+\setlength{\belowdisplayshortskip}{6pt}
+\allowdisplaybreaks[0]
+% The equation is boxed without forcing a fixed width. Scale only if required.
+\newsavebox{\formulabox}
+\newcommand{\formulaPadding}{7pt}
+\newcommand{\formulaRowGap}{3pt}
+\newcommand{\FormulaBlock}[1]{%
+  \par\vspace{4pt}\noindent\makebox[\linewidth][c]{%
+  \sbox{\formulabox}{\setlength{\fboxsep}{\formulaPadding}\setlength{\fboxrule}{0.4pt}%
+  \fbox{$\displaystyle\begin{gathered}#1\end{gathered}$}}%
+  \ifdim\wd\formulabox>\linewidth
+    \resizebox{\linewidth}{!}{\usebox{\formulabox}}%
+  \else\usebox{\formulabox}\fi
+  }\par\vspace{4pt}}
+\newcommand{\division}[1]{\par\vspace{3pt}{\large\sffamily\bfseries\color{ink} #1}\par\vspace{2pt}{\color{linegray}\hrule height .6pt}\vspace{5pt}}
+\newcommand{\entry}[4]{\par\vspace{5pt}\noindent{\bfseries\color{ink} #1. #2}\hfill{\footnotesize\sffamily\color{muted} #3\enspace\textbar\enspace #4}\par\vspace{-2pt}}
+\begin{document}
+\thispagestyle{fancy}
+{\sffamily\small\bfseries\color{muted} FORMULA SELECTION \hfill 22 DECEMBER 2026}\par
+\vspace{6pt}
+{\fontsize{23}{28}\selectfont\bfseries\color{ink} Ten Selected BBP-Type Formulas\par}
+\vspace{2pt}
+{\large Algebraic multiples of $\pi$ and $\pi^2$\par}
+\vspace{7pt}
+This note collects seven degree-one and three degree-two single-block evaluations with rational coefficients and rational bases. We display all nonzero terms. The length is $L$ and the signed base is $b$. Row labels refer to the accompanying manuscript.
+
+The supplement gives two length-40 series for $\zeta(3)$ and $G=\beta(2)$.
+\division{I. Degree one}
+\entry{1}{Nested radicals}{R93}{$L=24,\ b=-64$}
+\FormulaBlock{
+\sqrt{1+\sqrt{2}}\,\pi=\frac{1}{16}\sum_{n=0}^{\infty}\frac{(-1)^n}{64^n}\Biggl[\frac{64}{24n+1}
++\frac{32}{24n+3}
++\frac{16}{24n+7}
++\frac{8}{24n+9}\\[\formulaRowGap]{}-\frac{8}{24n+11}
++\frac{8}{24n+15}
++\frac{4}{24n+17}
++\frac{2}{24n+19}
++\frac{3}{24n+21}
++\frac{1}{24n+23}\Biggr].
+}
+\entry{2}{Sixth root of three}{R8}{$L=12,\ b=9$}
+\FormulaBlock{
+\sqrt[6]{3}\,\pi=\frac{3}{2}\sum_{n=0}^{\infty}\frac{1}{9^n}\Biggl[\frac{3}{12n+1}
+-\frac{1}{12n+4}
+-\frac{1}{12n+7}
+-\frac{1}{12n+10}\Biggr].
+}
+\entry{3}{A compact square-root-of-five formula}{R10}{$L=20,\ b=-1024$}
+\FormulaBlock{
+\sqrt5\,\pi=\frac{5}{128}\sum_{n=0}^{\infty}\frac{(-1)^n}{1024^n}\Biggl[\frac{512}{20n+2}
+-\frac{128}{20n+3}
+-\frac{128}{20n+5}\\[\formulaRowGap]{}-\frac{64}{20n+6}
++\frac{32}{20n+7}
+-\frac{16}{20n+10}
++\frac{4}{20n+13}\\[\formulaRowGap]{}-\frac{4}{20n+14}
+-\frac{4}{20n+15}
+-\frac{1}{20n+17}
++\frac{2}{20n+18}\Biggr].
+}
+\vspace{2pt}{\small\color{muted} Formula 1 (R93) is the single-block form of the opening two-base identity. Formula 3 uses eleven nonzero terms.}
+\entry{4}{Tenth-angle tangent}{R11}{$L=20,\ b=-1024$}
+\FormulaBlock{
+\pi\tan\frac{\pi}{10}=\frac{5}{256}\sum_{n=0}^{\infty}\frac{(-1)^n}{1024^n}\Biggl[\frac{128}{20n+3}
++\frac{32}{20n+7}\\[\formulaRowGap]{}+\frac{32}{20n+8}
++\frac{8}{20n+12}
++\frac{4}{20n+13}
++\frac{1}{20n+17}\Biggr].
+}
+\clearpage
+\division{I. Degree one (continued)}
+\entry{5}{Pure fourth root}{R19}{$L=24,\ b=64$}
+\FormulaBlock{
+\sqrt[4]{2}\,\pi=\frac{1}{8}\sum_{n=0}^{\infty}\frac{1}{64^n}\Biggl[\frac{32}{24n+1}
+-\frac{16}{24n+3}
++\frac{16}{24n+5}\\[\formulaRowGap]{}-\frac{16}{24n+7}
++\frac{8}{24n+9}
++\frac{8}{24n+11}
++\frac{4}{24n+13}
++\frac{2}{24n+15}\\[\formulaRowGap]{}+\frac{2}{24n+17}
++\frac{2}{24n+19}
++\frac{1}{24n+21}
+-\frac{1}{24n+23}\Biggr].
+}
+\entry{6}{Pure cube root}{R21}{$L=60,\ b=-1024$}
+\FormulaBlock{
+\sqrt[3]{2}\,\pi=\frac{3}{512}\sum_{n=0}^{\infty}\frac{(-1)^n}{1024^n}\Biggl[\frac{1024}{60n+2}
++\frac{768}{60n+5}
++\frac{256}{60n+11}\\[\formulaRowGap]{}-\frac{256}{60n+14}
++\frac{128}{60n+17}
+-\frac{64}{60n+23}
++\frac{64}{60n+26}\\[\formulaRowGap]{}-\frac{32}{60n+29}
+-\frac{24}{60n+35}
+-\frac{16}{60n+38}
++\frac{8}{60n+41}\\[\formulaRowGap]{}-\frac{4}{60n+47}
+-\frac{6}{60n+50}
+-\frac{2}{60n+53}
++\frac{1}{60n+59}\Biggr].
+}
+\entry{7}{Fifth root and the golden ratio}{R23}{$L=60,\ b=-64$}
+\FormulaBlock{
+\sqrt[5]{2}\,\varphi^2\pi=\frac{5}{16}\sum_{n=0}^{\infty}\frac{(-1)^n}{64^n}\Biggl[\frac{64}{60n+2}
+-\frac{16}{60n+7}
++\frac{8}{60n+17}
+-\frac{16}{60n+22}\\[\formulaRowGap]{}+\frac{16}{60n+27}
+-\frac{2}{60n+37}
++\frac{10}{60n+42}
+-\frac{1}{60n+47}
++\frac{2}{60n+57}\Biggr].
+}
+{\small Here $\varphi=(1+\sqrt5)/2$. The normalization is half of row R23, using $3+\sqrt5=2\varphi^2$.}
+\division{II. Degree two}
+\entry{8}{A signed base of magnitude 1024}{D7}{$L=20,\ b=-1024$}
+\FormulaBlock{
+\pi^2=\frac{5}{192}\sum_{n=0}^{\infty}\frac{(-1)^n}{1024^n}\Biggl[\frac{512}{(20n+1)^2}
+-\frac{256}{(20n+3)^2}\\[\formulaRowGap]{}-\frac{1280}{(20n+4)^2}
+-\frac{768}{(20n+5)^2}
++\frac{64}{(20n+7)^2}
++\frac{320}{(20n+8)^2}\\[\formulaRowGap]{}+\frac{32}{(20n+9)^2}
+-\frac{16}{(20n+11)^2}
+-\frac{80}{(20n+12)^2}
+-\frac{8}{(20n+13)^2}\\[\formulaRowGap]{}+\frac{24}{(20n+15)^2}
++\frac{20}{(20n+16)^2}
++\frac{2}{(20n+17)^2}
+-\frac{1}{(20n+19)^2}\Biggr].
+}
+\clearpage
+\division{II. Degree two (continued)}
+\entry{9}{A rational base}{D5}{$L=24,\ b=\frac{531441}{4096}$}
+\FormulaBlock{
+\pi^2=\frac{16}{177147}\sum_{n=0}^{\infty}\left(\frac{4096}{531441}\right)^n\Biggl[\frac{177147}{(24n+1)^2}
+-\frac{236196}{(24n+2)^2}
+-\frac{78732}{(24n+4)^2}\\[\formulaRowGap]{}+\frac{78732}{(24n+5)^2}
+-\frac{104976}{(24n+6)^2}
+-\frac{52488}{(24n+7)^2}
+-\frac{104976}{(24n+8)^2}\\[\formulaRowGap]{}-\frac{46656}{(24n+10)^2}
+-\frac{23328}{(24n+11)^2}
+-\frac{62208}{(24n+12)^2}
+-\frac{15552}{(24n+13)^2}\\[\formulaRowGap]{}-\frac{20736}{(24n+14)^2}
+-\frac{20736}{(24n+16)^2}
+-\frac{6912}{(24n+17)^2}
+-\frac{9216}{(24n+18)^2}\\[\formulaRowGap]{}+\frac{4608}{(24n+19)^2}
+-\frac{3072}{(24n+20)^2}
+-\frac{4096}{(24n+22)^2}
++\frac{2048}{(24n+23)^2}\Biggr].
+}
+\renewcommand{\formulaRowGap}{2pt}
+\entry{10}{A cubic irrational multiple of pi squared}{D9}{$L=120,\ b=1048576$}
+\FormulaBlock{
+\sqrt[3]{2}\,\pi^2=\frac{9}{458752}\sum_{n=0}^{\infty}\frac{1}{1048576^n}\Biggl[\frac{3670016}{(120n+2)^2}
+-\frac{3801088}{(120n+5)^2}
+-\frac{8388608}{(120n+8)^2}\\[\formulaRowGap]{}-\frac{262144}{(120n+11)^2}
++\frac{917504}{(120n+14)^2}
++\frac{131072}{(120n+17)^2}
+-\frac{1343488}{(120n+20)^2}
++\frac{65536}{(120n+23)^2}\\[\formulaRowGap]{}+\frac{229376}{(120n+26)^2}
+-\frac{32768}{(120n+29)^2}
+-\frac{524288}{(120n+32)^2}
+-\frac{118784}{(120n+35)^2}
++\frac{57344}{(120n+38)^2}\\[\formulaRowGap]{}+\frac{8192}{(120n+41)^2}
+-\frac{32768}{(120n+44)^2}
++\frac{4096}{(120n+47)^2}
++\frac{14336}{(120n+50)^2}
+-\frac{2048}{(120n+53)^2}\\[\formulaRowGap]{}-\frac{32768}{(120n+56)^2}
+-\frac{1024}{(120n+59)^2}
++\frac{3584}{(120n+62)^2}
++\frac{3712}{(120n+65)^2}
+-\frac{2048}{(120n+68)^2}\\[\formulaRowGap]{}+\frac{256}{(120n+71)^2}
++\frac{896}{(120n+74)^2}
+-\frac{128}{(120n+77)^2}
+-\frac{1248}{(120n+80)^2}
+-\frac{64}{(120n+83)^2}\\[\formulaRowGap]{}+\frac{224}{(120n+86)^2}
++\frac{32}{(120n+89)^2}
+-\frac{128}{(120n+92)^2}
++\frac{116}{(120n+95)^2}
++\frac{56}{(120n+98)^2}\\[\formulaRowGap]{}-\frac{8}{(120n+101)^2}
+-\frac{128}{(120n+104)^2}
+-\frac{4}{(120n+107)^2}
++\frac{14}{(120n+110)^2}\\[\formulaRowGap]{}+\frac{2}{(120n+113)^2}
+-\frac{8}{(120n+116)^2}
++\frac{1}{(120n+119)^2}\Biggr].
+}
+
+\vspace{8pt}
+{\color{linegray}\hrule height .6pt}
+\small
+\textbf{Source and verification.} The row labels refer to \textit{The 92-Dimensional BBP Space of Algebraic Multiples of $\pi$}, version~13 (21 December 2026). The identities were developed with AI assistance. For formulas 1--10, direct summation of 500 terms at 180-digit working precision gave discrepancies below $10^{-170}$ and truncation bounds below $10^{-479}$. Independent quadrature at 100-digit working precision gave discrepancies below $10^{-90}$. These checks do not constitute proofs or establish priority. The accompanying manuscript gives derivations and discusses formal verification.
+\clearpage
+\normalsize
+{\sffamily\small\bfseries\color{muted} SUPPLEMENT \hfill 30 DECEMBER 2026}\par
+\vspace{6pt}
+{\fontsize{20}{25}\selectfont\bfseries\color{ink} Two length-40 BBP-type formulas\par}
+\vspace{4pt}
+{\color{linegray}\hrule height .6pt}
+\vspace{5pt}
+We found these two formulas through a numerical search guided by intuition.
+Both follow from the polylogarithmic ladder identities in~[1]. Equation~(45) gives S1 and equation~(44) gives S2 after regrouping the series. We omit the derivations here.
+
+\vspace{13pt}
+\renewcommand{\formulaPadding}{10pt}
+\entry{S1}{The zeta value $\zeta(3)$}{Degree three}{$L=40,\ b=2^{20}$}
+{\large
+\FormulaBlock{
+\zeta(3)=\frac{160}{49}
+\sum_{n=0}^{\infty}\frac{1}{2^{20n}}
+\sum_{j=1}^{40}
+\frac{a_j}{2^{\lfloor j/2\rfloor}(40n+j)^3}
+}
+\[
+\setlength{\arraycolsep}{4.7pt}
+\renewcommand{\arraystretch}{1.32}
+\begin{array}{@{}rrrrrrrr@{}}
+  \llap{$\mathbf{a} = \bigl(\,$}1, & -12, & -1, & 26, & 24, & -12, & 1, & -50, \\
+  1, & -12, & -1, & 26, & -1, & -12, & -24, & -50, \\
+  1, & -12, & -1, & -24, & -1, & -12, & 1, & -50, \\
+  -24, & -12, & -1, & 26, & -1, & -12, & 1, & -50, \\
+  1, & -12, & 24, & 26, & -1, & -12, & 1, & 0\rlap{$\bigr).$}
+\end{array}
+\]\par}
+
+\vspace{11pt}
+{\color{linegray}\hrule height .6pt}
+\vspace{12pt}
+\entry{S2}{The beta value $G=\beta(2)$}{Degree two}{$L=40,\ b=2^{20}$}
+{\large
+\FormulaBlock{
+G=\frac{5}{2}
+\sum_{n=0}^{\infty}\frac{1}{2^{20n}}
+\sum_{j=1}^{40}
+\frac{b_j}{2^{\lfloor j/2\rfloor}(40n+j)^2}
+}
+\[
+\setlength{\arraycolsep}{4.7pt}
+\renewcommand{\arraystretch}{1.32}
+\begin{array}{@{}rrrrrrrr@{}}
+  \llap{$\mathbf{b} = \bigl(\,$}1, & -6, & 1, & 0, & 4, & 6, & -1, & 0, \\
+  1, & 4, & 1, & 0, & -1, & 6, & 4, & 0, \\
+  1, & -6, & 1, & 0, & -1, & 6, & -1, & 0, \\
+  -4, & -6, & 1, & 0, & -1, & -4, & -1, & 0, \\
+  1, & -6, & -4, & 0, & -1, & 6, & -1, & 0\rlap{$\bigr).$}
+\end{array}
+\]\par}
+
+\vspace{15pt}
+\noindent Here $G=\sum_{k=0}^{\infty}(-1)^k/(2k+1)^2$. Each vector lists the coefficients in order of increasing $j$, read from left to right across successive rows.
+\vfill
+{\color{linegray}\hrule height .6pt}
+\vspace{3pt}
+\small
+\textbf{Numerical check.} We summed the first 40 blocks ($0\le n<40$) at 220-digit working precision.
+For each formula, the absolute difference from an independently computed value of the constant was below $10^{-210}$.
+
+\noindent\hangindent=1.6em\hangafter=1
+[1]\enspace \textit{Polylogarithmic ladders, hypergeometric series and the ten millionth digits of $\zeta(3)$ and $\zeta(5)$} (1998), \S\S\,2.2--2.3.
+\href{https://arxiv.org/abs/math/9803067}{\textcolor{muted}{arXiv:math/9803067}}.
+\end{document}

@@ -1,0 +1,3 @@
+'BBP.Geometry.contracts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Geometry.local_data' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Geometry.smooth_pair' depends on axioms: [propext, Classical.choice, Quot.sound]

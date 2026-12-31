@@ -1,0 +1,40 @@
+{
+  "status": "PASS",
+  "platform": "Windows x86-64",
+  "proofRevision": "5d156a6098a48834989b99550a4236c1b49d7f49",
+  "proofTree": "4a79dde57a5e8bfaed11e3510fd7b712fc1fc4e0",
+  "scope": "Exact expanded Lean source bytes, fresh project objects and previously cached dependencies",
+  "toolchain": "Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)",
+  "threads": 4,
+  "started": "2026-12-30T18:29:52+13:00",
+  "finished": "2026-12-30T22:47:32+13:00",
+  "seconds": 15460,
+  "modules": 282,
+  "baselineModules": 272,
+  "additionalModules": 10,
+  "axiomReports": 3007,
+  "kernelReplays": [
+    {
+      "runner": "ReplayFinal",
+      "source": "40f1675115ad32085e86dad992e37d5729ea980968dd9efafb54b5b6f9fea688",
+      "log": "251ba2ab35d4df2bd5b92d35db9740a69e0ef2045f51ac108abfa0fede800799"
+    },
+    {
+      "runner": "Replay",
+      "source": "5df03ca72a3365602f89ba101a8c832a21191550836469bef61221915b1e0e29",
+      "log": "ef2f964e560e314851045764b7b0e289579cc648a2e9d4709b7f6d139580e84f"
+    },
+    {
+      "runner": "Replay180",
+      "source": "208beab4174027f2a76b2ec3fe970ae2fee5a7997fa1067c52bc169045e43359",
+      "log": "ea0e0f03dfaf315eb14059da79b891634fb7142d6c4d2985b9aa2e52b0c2386f"
+    },
+    {
+      "runner": "ReplayReview",
+      "source": "bc709eefa7254e8dc70223cecc913fdedeb5d54a7c9816483ef1deb68ff8e20b",
+      "log": "a0c7c9be24665842f836d076d48b186d7ebf051b9ae4a2c3b18a913a4fae37d2"
+    }
+  ],
+  "expandedManifest": "aedd14c8892d3620e4dea87f4b69169e4071ea990fca9e51152e85cedb5e3c95",
+  "compactManifest": "961e00188af44c1fe92e4778359c4702981c15412774ec954a9ec2158054892b"
+}

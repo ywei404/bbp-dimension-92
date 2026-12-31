@@ -1,0 +1,4 @@
+'BBP.Summand.cross_onto' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Summand.contract_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Summand.away_bijective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Summand.cofinal_iso' depends on axioms: [propext, Classical.choice, Quot.sound]

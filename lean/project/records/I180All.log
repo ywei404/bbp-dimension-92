@@ -1,0 +1,27 @@
+BBP.I180.tailG {x : ℂ} (hx : x ^ 3 = 1 / 2) : ‖BBP.Abel.G 1 x - BBP.I180.sumG x‖ ≤ 288 * BBP.I180.err 1
+BBP.I180.tailT {x : ℂ} (hx : x ^ 3 = 1 / 2) : ‖BBP.Abel.orbitT x - BBP.I180.sumT x‖ ≤ 1340 * BBP.I180.err 2
+BBP.I180.pi_bounds : ↑BBP.I180.pl ≤ Real.pi ∧ Real.pi ≤ ↑BBP.I180.pu
+BBP.I180.finiteChecks :
+  BBP.I180.testG BBP.I180.g1 BBP.I180.g2 ∧
+    BBP.I180.testT BBP.I180.t0 BBP.I180.t1 BBP.I180.t2 false 28 ∧
+      BBP.I180.testT BBP.I180.t0 BBP.I180.t1 BBP.I180.t2 true (-14)
+BBP.I180.G_interval {x : ℂ} (hx : x ^ 3 = 1 / 2) : |(BBP.Abel.G 1 x).im| < 1 / 1000
+BBP.I180.three_intervals {q : ℝ} (hq : 0 < q) (hq3 : q ^ 3 = 1 / 2) :
+  |(BBP.Abel.orbitT ↑q).re / Real.pi ^ 2 - 28| < 1 / 1000 ∧
+    |(BBP.Abel.orbitT (↑q * BBP.Evaluations.Cube.w)).re / Real.pi ^ 2 - -14| < 1 / 1000 ∧
+      |(BBP.Abel.orbitT (↑q * BBP.Evaluations.Cube.w ^ 2)).re / Real.pi ^ 2 - -14| < 1 / 1000
+BBP.I180.branch_zero {x : ℂ} (hx : x ^ 3 = 1 / 2) : (BBP.Abel.G 1 x).im = 0
+BBP.I180.orbit_lattice {x : ℂ} (hx : x ^ 3 = 1 / 2) : ∃ n, BBP.Abel.orbitT x = ↑n * (↑Real.pi ^ 2 / 96)
+BBP.I180.selected_values {q : ℝ} (hq : 0 < q) (hq3 : q ^ 3 = 1 / 2) :
+  BBP.Abel.orbitT ↑q = 28 * ↑Real.pi ^ 2 ∧
+    BBP.Abel.orbitT (↑q * BBP.Evaluations.Cube.w) = -14 * ↑Real.pi ^ 2 ∧
+      BBP.Abel.orbitT (↑q * BBP.Evaluations.Cube.w ^ 2) = -14 * ↑Real.pi ^ 2
+BBP.I180.cubic_difference {q : ℝ} (hq : 0 < q) (hq3 : q ^ 3 = 1 / 2) :
+  BBP.Evaluations.Nine.H9 (↑q * BBP.Evaluations.Cube.w) = BBP.Evaluations.Nine.H9 (↑q * BBP.Evaluations.Cube.w ^ 2) ∧
+    BBP.Evaluations.Nine.H9 ↑q - BBP.Evaluations.Nine.H9 (↑q * BBP.Evaluations.Cube.w) = 14 * ↑Real.pi ^ 2 / 3
+'BBP.I180.G_interval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.I180.three_intervals' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.I180.branch_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.I180.orbit_lattice' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.I180.selected_values' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.I180.cubic_difference' depends on axioms: [propext, Classical.choice, Quot.sound]

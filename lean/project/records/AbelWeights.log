@@ -1,0 +1,2 @@
+'BBP.Abel.logs_weighted' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Abel.cancellation' depends on axioms: [propext, Classical.choice, Quot.sound]

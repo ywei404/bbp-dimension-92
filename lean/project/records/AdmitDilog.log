@@ -1,0 +1,8 @@
+'BBP.Evaluations.pairLog' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Evaluations.li2_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Evaluations.li2_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Evaluations.li2_cont' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Evaluations.li2_deriv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Evaluations.endpoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Evaluations.paired' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Evaluations.pairedHalf' depends on axioms: [propext, Classical.choice, Quot.sound]

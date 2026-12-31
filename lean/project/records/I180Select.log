@@ -1,0 +1,6 @@
+'BBP.I180.principal180' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.I180.im_zero180' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.I180.third180' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.I180.cancellation180' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.I180.lattice180' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.I180.select180' depends on axioms: [propext, Classical.choice, Quot.sound]

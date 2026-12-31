@@ -1,0 +1,6 @@
+import Mathlib
+import GroupedDyadic
+-- @projection 21 63 125
+
+#eval Lean.versionString
+#check True.intro

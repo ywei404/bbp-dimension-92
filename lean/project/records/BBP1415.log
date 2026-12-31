@@ -1,0 +1,7 @@
+'BBP.Pairs.complete_pairs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Pairs.paired_classification' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Pairs.six_explicit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Grid.two_lengths' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Grid.classes_independent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Grid.bbp_diff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Grid.bellard_diff' depends on axioms: [propext, Classical.choice, Quot.sound]

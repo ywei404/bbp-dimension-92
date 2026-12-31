@@ -1,0 +1,2540 @@
+[
+  {
+    "module": "SharpBasis",
+    "threads": 4,
+    "source": "353e3447feea7f6d2951ddb2e3fca7f5a640883868dbd9c3e8e948601fa9c65f",
+    "obj": "a2ddfccda7cf96d5c8a918505d9adb24193b1c19095911ea1356166101bcba30",
+    "checks": 1299,
+    "seconds": 1463.05,
+    "log": "203dad265557be93809efcbcdc9c840954f60902868bb6525a80c60aa4839b08"
+  },
+  {
+    "module": "AdmitDefs",
+    "threads": 4,
+    "source": "f58c7b8c43146e4a483976188322049afaebead3b2c70acb1e46b805a7a9c627",
+    "obj": "94eb3216a71d6340ed3e3d17b7ea2011be5470cf9fd7259fd6a668fb305e3a7d",
+    "checks": 0,
+    "seconds": 217.57,
+    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "module": "AdmitPhase",
+    "threads": 4,
+    "source": "55e9e701dfab166565fbed355895f056504838473ce385975c224db93a8579bb",
+    "obj": "9bcab0ce9e8ab73c61f6361266ebc2470ba96487539a2589f0582b904fb3b563",
+    "checks": 1,
+    "seconds": 7.33,
+    "log": "e51b51efe405255e23a09ace523252124b812fb7f79482415f15585c112ed004"
+  },
+  {
+    "module": "Admit",
+    "threads": 4,
+    "source": "180f3dc5850a901dca8fce851c36923d148a4432d6cacf38aeccbdcae5cb4982",
+    "obj": "4d042e8b42adc03a1e8636b8ad940f07e473447670210aa1ec1280423378763f",
+    "checks": 5,
+    "seconds": 7.7,
+    "log": "ac068821c39e61c5b46eefaa9afa3f6c228e50340957cd0fee6d9a0d213a623a"
+  },
+  {
+    "module": "AdmitTrace",
+    "threads": 4,
+    "source": "be845c6b04db5cd1f1d0c0edd8eac19f40aaf9dfd7a79c58290a6490f74e4015",
+    "obj": "698c604cd98c8fc73ace49c09e0a5ab3ebf1211fd25710f3bb5c565c656bd28f",
+    "checks": 2,
+    "seconds": 7.21,
+    "log": "96c6884f2dad21b68ee033fbc6d37884f2fe2fc819e31362403fc733a86c3415"
+  },
+  {
+    "module": "MixRows",
+    "threads": 4,
+    "source": "ccb08953956a44c4c801380e813324a8e0ad9720b5b8401b151eb79c4988b15d",
+    "obj": "1fff132a94f722a564bfaef78a60f90963066c80daf27391e8e0260fe1a22aa2",
+    "checks": 1,
+    "seconds": 6.79,
+    "log": "092baf0ba43ff3930dbb40754db0288cd3efba4595e309b9c696e9c5fd1cf24c"
+  },
+  {
+    "module": "MixPeriod",
+    "threads": 4,
+    "source": "f4461d707ef37ea7db4ad5f29470d89a8c4774a326dd91ef5e1ffa5570c1666f",
+    "obj": "37cee7607db35b168561992f3ec38f60f365e70cbc709375118e90c8c3c09a82",
+    "checks": 1,
+    "seconds": 7.05,
+    "log": "8f04a0d3aee94801b7ab290da90097e19525487db849a44fd931d9e7f1f26d18"
+  },
+  {
+    "module": "AdmitTable",
+    "threads": 4,
+    "source": "7803beb5b9acd3749cd7d03ffcfb605f4effa3035c37e4fcdf0ff923de10aecb",
+    "obj": "49e78342614296aa79d173328ec4bbecfe4de483331a09abcd54eaa773c7b28f",
+    "checks": 7,
+    "seconds": 8.8,
+    "log": "e49ede11f000ac1b34568df697a0935804af0d31300d16eb5ec251f660476636"
+  },
+  {
+    "module": "AdmitRows",
+    "threads": 4,
+    "source": "1ad5c4583281c6fdd7e1569bc8deffda799719aaed8148b1dc59b639dbd9c3c1",
+    "obj": "2a792458b77238b4f188a50ec8f809969fbc85addc766b2fe6eb758e604e0b93",
+    "checks": 5,
+    "seconds": 8.13,
+    "log": "1154ed8ab9e6001cc759989b114d4e328f8813f8a31af809d4fa4f43b2926aad"
+  },
+  {
+    "module": "AdmitBridge",
+    "threads": 4,
+    "source": "3586855a1f49606d7e3a3938c2d1190be329295fac6169dd63d2090c2ae93ab1",
+    "obj": "7253f138cf288c57e4493733abb0245a8c20b4936ec38703705837dcfca1c715",
+    "checks": 3,
+    "seconds": 7.08,
+    "log": "17a06a7b5247edfd0d7f551589bf9861d083c005843aeb584bfe462d84b42ae1"
+  },
+  {
+    "module": "MixSingle",
+    "threads": 4,
+    "source": "5458bdbc274cf8e99db585a73c53bdf3999817dc061f892d9d97da12df5f585b",
+    "obj": "26b4c9adc1e3fd6257863c905831c02927071c6d454e2ab1548c41308554213c",
+    "checks": 2,
+    "seconds": 7.02,
+    "log": "5a04ab4c7b4cae204742b795a0a7ab200e60d5056cc5754f26bf8b1980574eaa"
+  },
+  {
+    "module": "MixDet",
+    "threads": 4,
+    "source": "76015d755cede8560a799f0249fdffa552932f4e0961fa6bb8afb13c747b4c73",
+    "obj": "0bb2fc340d191cb1311e23b38a72ac959358400ed77b58fbe48b41a653cb552d",
+    "checks": 2,
+    "seconds": 7.3,
+    "log": "b6c75231dfc3f11033c7443e4c76ae6a452c486d04ed8b0130d9fbcf49faa2b9"
+  },
+  {
+    "module": "MixDyadic",
+    "threads": 4,
+    "source": "35a5b6a1818e0cbf274c8d569bf4a8dbb49eb21afe1d8a33a253fea94857e1f4",
+    "obj": "4851d6049c1719725299275bf1f88bdaad643e5f03192b5b6f4aa6caf2655bdd",
+    "checks": 1,
+    "seconds": 7.15,
+    "log": "494ca97689e18bf2bcd223445d8e6c05d9b172c71ad26ce5a624abc171d50ed4"
+  },
+  {
+    "module": "MixMain",
+    "threads": 4,
+    "source": "7b929985c2be264d6fecfd3bd9e7e95774a92e5cfa2030d2a16d05a262d87c8f",
+    "obj": "37724ba3723a0e2e5aeae69a9aa3f7bcd16c25e0a83792d033e4fcaa5b3b69c0",
+    "checks": 11,
+    "seconds": 8.19,
+    "log": "78128cf1979b65211fb1caaff2f7de163ff83cf5127377dd0a5b99e5d764724d"
+  },
+  {
+    "module": "Section14",
+    "threads": 4,
+    "source": "8b3fd193bf07d26aeea273ee034f59472cd4d8f0c2b1a7bd2833d26687d29d75",
+    "obj": "524655b9a2b75755be0561fa1273ff6ac9517e18d83194d984253aded9e99dd3",
+    "checks": 3,
+    "seconds": 6.94,
+    "log": "98eb9e660d9899397f5bdd39eac69ad891e80b82cfb9b96ddb66fe2a6787c1c2"
+  },
+  {
+    "module": "ShortRows",
+    "threads": 4,
+    "source": "d6b66e4b3c58df599d4b7f1f78e15110a256473ec95b88fcad4beb3f05d7d862",
+    "obj": "39ae4772e920186fb0df4a3057dfa594cd7753fe6fd000832583d6cf1f0c2d4d",
+    "checks": 0,
+    "seconds": 6.84,
+    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "module": "ShortLog",
+    "threads": 4,
+    "source": "1eda45d224670357c59ad06a2e49bbb67846284523925b31bb6b52b5d0a2e1d4",
+    "obj": "dd01b9658cb41cafe3ec3c6a346829e77fa72331dac0a29006060d284116a12b",
+    "checks": 1,
+    "seconds": 7.58,
+    "log": "799e39d9a9069da90cb89ffc2aeda52b22a3e96cb59aaa3df007adf924c23515"
+  },
+  {
+    "module": "ShortCert",
+    "threads": 4,
+    "source": "27bb9bcadcc09626d4713f2578ceeabf1ef8612c39c41944b9d9248a1bde0267",
+    "obj": "67c116fdce117fe1c2e968bdee0f26a8afa9d4f6ad74eed93545e37fb146e9ef",
+    "checks": 8,
+    "seconds": 11.23,
+    "log": "5d070281ec909163760dd1b967b01d870d01943583a8a08c38f3bf79c7737899"
+  },
+  {
+    "module": "ShortBranch",
+    "threads": 4,
+    "source": "1556f1a64c611f546224c037da561cbb9a4830ca93878c39b434e2dae68c77ad",
+    "obj": "602df24d1a72e934a30bdc0bfb80f2dfa5fb61c8e1ff27357ba5d01414b2bdfc",
+    "checks": 5,
+    "seconds": 9.55,
+    "log": "cb00d7e074cb6ad401b869141c5aa4c594e5c62f88ad4843228c0b9090ea839c"
+  },
+  {
+    "module": "ShortSums",
+    "threads": 4,
+    "source": "2c7bc2417a6c9527c4f7193ce0b19e489bcbf052c8983cc9a0dceb206349e055",
+    "obj": "acccef59dba84c447600fb68aea6b5cbbef0826ffc59c6910c653e50efe59c4f",
+    "checks": 8,
+    "seconds": 7.42,
+    "log": "5b23b4cf3ad56ac97e325ca860e5a59d6847b0ba120c7c15ecc387c81392cbff"
+  },
+  {
+    "module": "PrincipalData",
+    "threads": 4,
+    "source": "b80e302f79d894add16bee495a10958a51b7d3dc90eb0c2ac4398bf98f0efb33",
+    "obj": "1defc32073cc04980e8617a298dd546afd7afcffd5ca22cba4d29ebba31ac010",
+    "checks": 4,
+    "seconds": 7.85,
+    "log": "41a9c62177c0efdd58a35968ffd9b4efc3487b152a094d78461e4375c589e0e5"
+  },
+  {
+    "module": "Germ",
+    "threads": 4,
+    "source": "4266637cebe3347ea6f771fcb1f0ad45de96fc67772a4f594a98f8b20ba43ef5",
+    "obj": "e7764ca9e8afc90f4f7dd82ca855e7875a221478c409d2f98f9ef54d1ffab634",
+    "checks": 2,
+    "seconds": 6.81,
+    "log": "cb4b11eb72c3600aa4eee24162aa49a0467d402e2a2715a62a2f98bba140fa87"
+  },
+  {
+    "module": "Regroup",
+    "threads": 4,
+    "source": "dff952a741a985c66e75e79b88546fb763f66e2eca85b2c9a8751df2562274c4",
+    "obj": "9d33bc89eda99a821cfe655069fc07dddb058474dbe3f58947c731f3c20015bb",
+    "checks": 2,
+    "seconds": 6.96,
+    "log": "6d8567e58a8eecb45ebcf558d3a767e892fca9919ad6ad20ecac932a674a3904"
+  },
+  {
+    "module": "Catalogue",
+    "threads": 4,
+    "source": "20054aa3fd99cad23edd3cd5b314759173a98c09a9dadf87e2a6899bdaa430e7",
+    "obj": "0f974950d649e2bd9e8f29360f0ab295d2363bff4c8c660f77ab2c5803f78026",
+    "checks": 12,
+    "seconds": 7.32,
+    "log": "2dbdf23875325e7918ebb4175ac90c2160610d4688140690af2883ebb52677f7"
+  },
+  {
+    "module": "Evaluation",
+    "threads": 4,
+    "source": "735441e72ec7599d500d7d1608fb38da6395ec9a554ee7026838b740ab2d69ec",
+    "obj": "c5f2f6208a959ed2ef5b64285ae0d5c49a05d45b139e3e57a8f6c94369a58407",
+    "checks": 2,
+    "seconds": 7.15,
+    "log": "80c470fc29a848883ac35a21522fee096e1a05f1d4e3f3a134725e72e87f3d84"
+  },
+  {
+    "module": "Witness",
+    "threads": 4,
+    "source": "b976dd116ee119b5a00eac023fded4514bc0574ac3e3bcc745fc7d4ae2d3a05a",
+    "obj": "aca01e1b7149eea943f7138b52a0196ef8e579dfd71993e26bb199c1a1242c94",
+    "checks": 6,
+    "seconds": 7.15,
+    "log": "456a51127847cf489b1314830e5ba4294f40316d71c06eabcf6c6fbfa60acced"
+  },
+  {
+    "module": "Rank94",
+    "threads": 4,
+    "source": "e56aaaf88f95aef29ed9a3bc2964dfb1c0302bf0ff42679cd5e97b737018bda8",
+    "obj": "4b317bc33bfb49d1f6e03af7cbadee822f643ac18132bb69f1a6d4f7ce8186d4",
+    "checks": 1,
+    "seconds": 8.28,
+    "log": "9b7a7d383c8e08be71cd0786420e29bba5df9e1d46580849c942fff5e6c7bd11"
+  },
+  {
+    "module": "Dimension94",
+    "threads": 4,
+    "source": "edbc268dd9c148ebfcbcb127877c4ce6047b19a2ddee68950542380fa409c425",
+    "obj": "b29a2c1feccb0aa9d62092f056be6993d7abfb1beafe9aa98422b0e6c24de837",
+    "checks": 7,
+    "seconds": 7.05,
+    "log": "1d6399fee2cd7fff60ae319f2eb071946d6a51ebb25770e8c38a18c2720b1822"
+  },
+  {
+    "module": "Radices94",
+    "threads": 4,
+    "source": "6d12c49442ec82ffda931d11b159b943f0272b1d8453cc0ebd7933822c297ffc",
+    "obj": "4236b7db63b35a5b9402d3b408a8ea15039c0a54c68539ad2b2b4ed669837359",
+    "checks": 2,
+    "seconds": 6.92,
+    "log": "166a0c5ae320d6345927bae6222d6cb567c85a3e3307e2d083539b05f06dc1e3"
+  },
+  {
+    "module": "StarIrred",
+    "threads": 4,
+    "source": "84ec23267f7ad52867ffb1b7ea4cfc7f42975fa150d3fa2bcd82bf929c963d79",
+    "obj": "c652619da2622a4e8527d2d9a5ff77f1551a8d9c689f5a059b308f688d8ad301",
+    "checks": 3,
+    "seconds": 8.36,
+    "log": "15ecda90b3d031714dd2f947b51bf8cab8466a2798682fbe2665c40cdb0ce948"
+  },
+  {
+    "module": "Padding",
+    "threads": 4,
+    "source": "16288fea4d0b641f722de00cf14a488b5490e8446b1a9e0bdb8a1cee22ac76fd",
+    "obj": "f741d71b3a800d5a7a4a0dbe5b8e2b217c07b50ec4ccc8eb5918d16816adb119",
+    "checks": 1,
+    "seconds": 7.01,
+    "log": "6222e9f5384414b367997ffb01368f0871725636e291bfd6b4b92592dd3bfeef"
+  },
+  {
+    "module": "LiftExact",
+    "threads": 4,
+    "source": "c0f54c292a9d915432a7a49e196fcb29dd727191852294d53241633406623967",
+    "obj": "8015188927cec10f311a9ff4a7253ce29cd2a7b3bf1c7e95969003e6641935ca",
+    "checks": 2,
+    "seconds": 6.91,
+    "log": "979e80769f0d872808862a6852f615ebb0838a3c256b49c5676c70986e9eec01"
+  },
+  {
+    "module": "Presentation",
+    "threads": 4,
+    "source": "336b44342f9deab902796de305e6f2d879e0aa56a53b0ed51d24a423b0cda188",
+    "obj": "65039604654e77a453708c4c0d48d0d2bff00a1d5507c89389c12adaf863a147",
+    "checks": 6,
+    "seconds": 7.3,
+    "log": "eb6775b2381359d32233421e41736b4bea0190252d62ead193da67f9190548f4"
+  },
+  {
+    "module": "ClassicalRows",
+    "threads": 4,
+    "source": "257b7b00c502445366cec3f17c4a45a5d066a3f78582060a357ee83b0c4daeac",
+    "obj": "b38de675dfa336d0a7a1bc12d52072cd3713ef0dff97177145e30fd01c06f333",
+    "checks": 6,
+    "seconds": 7.15,
+    "log": "a13b776c184067bb9911ed5465e8072c205ed94061e417c3c8054363c331b271"
+  },
+  {
+    "module": "KernelArray",
+    "threads": 4,
+    "source": "283795e80586037e3b3b47062b0cb84be6d4a8e1e4969b989df8fb891a0cb529",
+    "obj": "e77649f1c771602e55a379d9c4d09bc178721eac1cf84e37d835c78daf72830a",
+    "checks": 3,
+    "seconds": 7.02,
+    "log": "0dc8bda30d52f299e4b44f8babcbe4188b490a1b54c86dcfb4838ddb6d8ec6ff"
+  },
+  {
+    "module": "KernelBasis",
+    "threads": 4,
+    "source": "f02467ee246d3638dcda32dadbd555b862a678608ba4761b8ac4726667152aa6",
+    "obj": "5ff8b9d24c1553820a971e3748694aafa0d000ae6b8b17b3dca6ba69677819d6",
+    "checks": 0,
+    "seconds": 6.98,
+    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "module": "KernelTests",
+    "threads": 4,
+    "source": "47143c6b576281f9a976025638a6baded6940daec5fe5e744d23235bc7399c95",
+    "obj": "026c63f8de1a27b397639a0fe2697791354cf2e4d02e0ef88fcd2403bc61e3e3",
+    "checks": 3,
+    "seconds": 7.31,
+    "log": "ac62ed4679bc02e6e1997fa27cf86482f24831cdecc96bb6896ad35e1f7078e6"
+  },
+  {
+    "module": "KernelValues",
+    "threads": 4,
+    "source": "4d6a073f8afb63404299103173f9888e524a25645833343f16eac133f6247eb5",
+    "obj": "153c94bd4c79c77da0a272ce400ac5897da27d2c2bce5009e2c24f7465508568",
+    "checks": 3,
+    "seconds": 7.1,
+    "log": "bb4fcbf47396fab500217d39d6ff9cc23ecbca2dbc653d7738d20be0c683bcba"
+  },
+  {
+    "module": "SharpData",
+    "threads": 4,
+    "source": "18663205aac598f7ebfc172c3d0a8b65ea5c4de8e49546c40437488fd8353804",
+    "obj": "3257dbe2d99516b01617297d11505d820f70d15e351f985f240708242d4b99c4",
+    "checks": 28,
+    "seconds": 17.4,
+    "log": "34d6e4ce29da24c641338d1eb9f5210ff659d46a24475295e9be99e4ed2af9bf"
+  },
+  {
+    "module": "SharpThree",
+    "threads": 4,
+    "source": "fdbd118ccfb3b7523dc20dd2a46c26473ab825658b02dd69e2b2a2366103be4e",
+    "obj": "f161bb8b7d93f9549d1aaaa40fc7898b7128e5dbb4f58bd96359b9f653ec5dbf",
+    "checks": 37,
+    "seconds": 166.67,
+    "log": "72f1f6f6417ecd53d9856220f9e22f8a0e255384740c2bfa3c0e78817886f1bd"
+  },
+  {
+    "module": "GroupedRanks21",
+    "threads": 4,
+    "source": "6b32fe9f1a958a7fd5a55a2904f4aeee2c23e379c9db784e0b09ee8ccfb83928",
+    "obj": "2c732ca2e0119bd428b28469dbbf03ff30818e82560c1287a1a5b2a7884db544",
+    "checks": 107,
+    "seconds": 112.4,
+    "log": "a30d236fbf6e5bd11b08cb31450eedc0d40ddd11501d3acefad2b0b69f048330"
+  },
+  {
+    "module": "GroupedDyadic",
+    "threads": 4,
+    "source": "600d570ccb246f84a118ea773c0db2b8faa9f5009ccc8208540f2582d6513d2c",
+    "obj": "47e9ad5fda1d7f01e85cfb8a7ef44541962d791a24411dec01b23416c44fb824",
+    "checks": 50,
+    "seconds": 76.92,
+    "log": "b16b346e6987859f2e01884433df5236dbcd98ff42e6e4abf53f33e44f55f9de"
+  },
+  {
+    "module": "GroupedProjection21A",
+    "threads": 4,
+    "source": "aa825fc8a413ea5ee4eb1be34390ed933bc10024d9727a1c566194013ec90c0a",
+    "obj": "2a426ab2031fb99dc5ffbc9887f44b0f856eee7ab78b2fe15850e755b6e23235",
+    "checks": 63,
+    "seconds": 1070.29,
+    "log": "06595635ac739c2a2aacb8221b9d757793ccae80ec13207160f491559afd8559"
+  },
+  {
+    "module": "GroupedProjection21B",
+    "threads": 4,
+    "source": "7ab91f2d9b2caa968f5210e4293fa2c9d50813dc7d198fec7d34dbe43e0fa5e7",
+    "obj": "20925c733d4c62555f1ebfadf4ff41669dc3e921f3422dc4a653b971fc970893",
+    "checks": 63,
+    "seconds": 1659.33,
+    "log": "a80686e6ae9639ca82188001e12e620f59c6da66b53e1aa2d4f8501e4318536f"
+  },
+  {
+    "module": "GroupedProjection21C",
+    "threads": 4,
+    "source": "ec10774b24a31c4cf4f9b3e42aa10cf007067ff456a3b1bfba7df5fecc7f2722",
+    "obj": "6a1bbd177b8afcebea443f39800b6689872716b076f40f251a0386a24bd5abad",
+    "checks": 43,
+    "seconds": 1756.5,
+    "log": "fc5b13789382ba8096b1da31baf08eeeb0c5a5ffb7d7ff2b49070363c025c2dd"
+  },
+  {
+    "module": "GroupedProjection21D",
+    "threads": 4,
+    "source": "792448cbcd41b04eff9f403b456f18c785e1071e3345d7d7d63355183159a026",
+    "obj": "b96dbe6d819a818caedbdfc21b88c3cc99576af30aec968f20805e2eb90eede6",
+    "checks": 12,
+    "seconds": 1274.64,
+    "log": "b5b5ccdb3fc5c541b1a9da1c1eb575d72afc7443717f96fc5cd297600c482a87"
+  },
+  {
+    "module": "GroupedProjection21E",
+    "threads": 4,
+    "source": "2e593fb1301ae1147fddebfbe660a7ec8cc2cec69e040acc041ff56435c2f0d7",
+    "obj": "84766f2ff83a0a2087e27961fa772a60b95aa608c18138d0112998d4e94f81ec",
+    "checks": 4,
+    "seconds": 1619.4,
+    "log": "30885b880b64f1c9f87d20f157740dcac392b4368638928b10f2883ad01996b3"
+  },
+  {
+    "module": "GroupedProjection21F",
+    "threads": 4,
+    "source": "8426a2f9afd37ad62a5113c7de31e3ce13fab6829bba9b121ed41607adb0a04b",
+    "obj": "7e3a2ab37211ef25b0752700769ee310839a3857a627591d364a9255e8d963af",
+    "checks": 2,
+    "seconds": 1269.47,
+    "log": "7ef416605db25e61b11b2b4f7b6ca3e59230ce7512aaff12f5eb1b6ac4a42e77"
+  },
+  {
+    "module": "GroupedProjection21G",
+    "threads": 4,
+    "source": "1e06e4dd5a475f7d110b782f68ad4d27dddc2a695e17b5ad7f1814d352245e1d",
+    "obj": "f51f7de6225d9ccb8818aee849647f685825f35049edb69033de084783ddf1f4",
+    "checks": 2,
+    "seconds": 2004.13,
+    "log": "64357f3c12ce9d48f9741a7a8f65a214fd3828c3461e114297aee00f3a65cedd"
+  },
+  {
+    "module": "ProjectionFamily21",
+    "threads": 4,
+    "source": "1722223c108e2da175594d32f36533f534e82bbb8293249ba934107929ffb7b2",
+    "obj": "18d5a798e5f1e12964c7371025d3fc8f996ccaed7d1b681535adb1405479a982",
+    "checks": 3,
+    "seconds": 23.77,
+    "log": "d4019e10c027375fc7665dbe39f345886844ef3445886dbc35c4337eea93f9d0"
+  },
+  {
+    "module": "SharpConclusion",
+    "threads": 4,
+    "source": "81227d5cffc0d3bf791827b9b79d445dd64fb1767d75e6f86bf2d63dde7f7787",
+    "obj": "c20594968cf3839c0cbda4ec0accdd6bf8d09cc50cb35ca6d5900363bd1f1471",
+    "checks": 5,
+    "seconds": 7.25,
+    "log": "f073b465714d440defb59edaa0d9487a9c724b360a19d24f037081c1c6136510"
+  },
+  {
+    "module": "KernelModel",
+    "threads": 4,
+    "source": "419ac5191230db61e619d78ac8bfcec2dc68c9e0522f07cdcceae490a2581878",
+    "obj": "0071bf46b5509b577ff7515af79cc08874a715d9015afafc7ab9cc57131c6e8f",
+    "checks": 1,
+    "seconds": 7.84,
+    "log": "6d7bf369d6810ebbea20a1eec87de7cb20b8928573b947e9a82a4953f9d87186"
+  },
+  {
+    "module": "KernelBound",
+    "threads": 4,
+    "source": "539f382cd5a193fdef92d00f9f114bf0d269f67671a8abb5b98c4892d7e2e515",
+    "obj": "139598d3b9ed4ace701b9bfe909e5b3ed805c923c8f6c9cf27cf887cdaaf100b",
+    "checks": 1,
+    "seconds": 7.44,
+    "log": "d887740db8921a6fc84be4b4577f55e96f87557359abc7d7444f24d405a38f55"
+  },
+  {
+    "module": "KernelSpan",
+    "threads": 4,
+    "source": "83971169fe1b55ad97aa74baceda46d65e474edccb4c066713c868f8dc67b70f",
+    "obj": "4704cfa00228fd181b179a74c0d0624b64293d042631593d1298bad18460f60a",
+    "checks": 6,
+    "seconds": 7.18,
+    "log": "778b5b6eed23e3cce1d101db9f309dff6ca7b5dd0929fd2dea41e633b90cd349"
+  },
+  {
+    "module": "KernelRestrict",
+    "threads": 4,
+    "source": "2c69c2d88dc4ef3105b5d28339e16f538186885ecfddb33e3a89b3a304399c13",
+    "obj": "96e2c2c20960bbef7cb5154d418176908572125629b6bfa35da47629ee479428",
+    "checks": 4,
+    "seconds": 7.27,
+    "log": "7062cafca7d7c805a2b22c7d0afa52dfca94323acf62d6800a0752568b0da3bf"
+  },
+  {
+    "module": "Kernel",
+    "threads": 4,
+    "source": "3ae60406d49e64a09c5e94e42798bd4d0e8b16144760ca6fbbfd747899ca5e9a",
+    "obj": "118c77ada4ddbd443f58277d6d44ea631451ab657e26ebbc36d89bc87fbde523",
+    "checks": 8,
+    "seconds": 7.16,
+    "log": "83f103cff9368c012b6ec780018117e07888094d993b7f0e6c47dee268e4c990"
+  },
+  {
+    "module": "GridProjection",
+    "threads": 4,
+    "source": "5775f059503ebeb2fda668c53d6a3d48df2598d7c1e050fe54c333d11997c78d",
+    "obj": "3661e2ed16708b189a41fa5f3a6818a556b785235a32f746980538fd10983ed8",
+    "checks": 6,
+    "seconds": 7.3,
+    "log": "2e2684cbdcb291b769f7c7ebb5b329ed4e12d5792ba99931bdb0ccd633a476b7"
+  },
+  {
+    "module": "GridReduce",
+    "threads": 4,
+    "source": "15731b0eedc52e9ae97a0cb17097bb63b349cbebc5a920517dff861d13c2d422",
+    "obj": "3d656864ecd7da38bef0a54659db9b6193834d6b33f5554c30dac8dff62b8289",
+    "checks": 3,
+    "seconds": 7.21,
+    "log": "309bdd4621ac4e9f30b38c51daf69c66c8abc74fc3508add3f11cfe98ca9c2cc"
+  },
+  {
+    "module": "GridInputs",
+    "threads": 4,
+    "source": "dc46416a21c45a00af331fdb7e8d067ec073e38c42a484cb6d057b5184fb7772",
+    "obj": "4dbddc9bb5b47af27084f49005c368b4d8b99f93e7bb332436f0b84f40319117",
+    "checks": 2,
+    "seconds": 7.16,
+    "log": "289b176cd54628fd20ac05fd780cc15832823250805a7ef9e8bf7957ae8f18eb"
+  },
+  {
+    "module": "GridPeriods",
+    "threads": 4,
+    "source": "bf01895114402add1a528ebf4640621d3ed38c689a74387ae261f041a95dbf46",
+    "obj": "884179cec2b2e00b74698b4797e680d0bdeb262294f67fee8bccb8547cf01223",
+    "checks": 2,
+    "seconds": 7.17,
+    "log": "9cccd05840417eb5ef6d1fac8233b4b54dff4683d49bf6803e161078ae8bdf29"
+  },
+  {
+    "module": "GridDual",
+    "threads": 4,
+    "source": "74a4e45c95efbaf9ca248789927b23966849f1a1eab9b02a1bde670c00496af3",
+    "obj": "ef41612fd6c8952a6d16048a2c99b3334c047911dbf1608c872bdf9326006a03",
+    "checks": 0,
+    "seconds": 7.32,
+    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "module": "GridChecks",
+    "threads": 4,
+    "source": "a792af6ebc2a9262cfd766df229e87ea6db381fb6d39297ef409334c8047b91a",
+    "obj": "4ff1ee79c1e37e757ad587d63a57e36f9ab99c64ae699775cb1487481af5fb81",
+    "checks": 15,
+    "seconds": 11.33,
+    "log": "3c2376e1a9e98bdab4398ac7e2ec198b1c427d7dd44dc41f827887db38df69a9"
+  },
+  {
+    "module": "GridSeparate",
+    "threads": 4,
+    "source": "d4a49ef765d682b7cf713288006b1543a58aeee6bdf69f3b5f2111989f5ba369",
+    "obj": "9655362c960c18ffe37fc3e1eb114752cad0c3c65b4455c9eda98127d4a71beb",
+    "checks": 2,
+    "seconds": 7.9,
+    "log": "34280a342aa4a87e6607842c4984ea49b6aae83c480c0d130f24fb54281de50f"
+  },
+  {
+    "module": "Primitive15",
+    "threads": 4,
+    "source": "e29a0242397997bec3a9cef340c40cf9b622e30d364ce64e8b2f5b951f9c5b7b",
+    "obj": "ac4f856700fb97b3cee13b39d72cc4cabf27b434fdc6cbff08478ee0c4f1addf",
+    "checks": 9,
+    "seconds": 8.1,
+    "log": "9b9a812a3b021288e32c42fa9e6079d251c98c39554e7ae747fe0ec0a2f08dae"
+  },
+  {
+    "module": "Section15",
+    "threads": 4,
+    "source": "5ef17fefb72bc5d50798595148645af1e3cd1e575b10933663929934cf7f2c45",
+    "obj": "7649c02f15edd7aebd2aeab275bcaf8786525cea5db3c899033e9f44dc931762",
+    "checks": 2,
+    "seconds": 7.53,
+    "log": "446e0dcd5738acf11e349ca3517f205491f5231ebab332146e80669e8b5f2e53"
+  },
+  {
+    "module": "AdmitDilog",
+    "threads": 4,
+    "source": "5f09f73c0a218ea58eff93ada0c51b23b341927082da719fda89f54a296764e4",
+    "obj": "74be0710fc45e100d7a8dbd50fdc3bd1d1959fac8238ced8a19f5150279bc276",
+    "checks": 8,
+    "seconds": 9.14,
+    "log": "dbcc1946ff00b4057f6e1d34841c1e4498f6c7f6808a0ae89088072b57042426"
+  },
+  {
+    "module": "AdmitAnalytic",
+    "threads": 4,
+    "source": "344f03dc9faedd26c46f0c9e7072b0863c960916c55ca025cc4d783204be781a",
+    "obj": "903d46efe89f5d4f1eb0292ff602607a115e02b0b999bf987f24f2796cfa429c",
+    "checks": 1,
+    "seconds": 23.37,
+    "log": "ca2481410b22bcd3b036f561499dd83f6f11942a8d45cea398397d54bd00c164"
+  },
+  {
+    "module": "AdmitSums",
+    "threads": 4,
+    "source": "56ff66a6e95f0be4fcd85748df607df3e0e98dfc9d4ca127919e78d877b1d395",
+    "obj": "4f217d9d10046f93765bccd41a7b655aaad50f73334a4ec34430d187b9ebdce0",
+    "checks": 5,
+    "seconds": 28.32,
+    "log": "bf7bcd01813c0fa255605fcbf7c77eb16e05d7f22d5dbd2807d9d2f8e924ba54"
+  },
+  {
+    "module": "BBP1415",
+    "threads": 4,
+    "source": "079a79f0c105535a815e14ed3391836f4ef9cef3df0900cb1f47dac46a5fba28",
+    "obj": "4b9b1d0a0d52088b23848d70542c730829600692c5f452ef8c2a072afe208ca3",
+    "checks": 7,
+    "seconds": 7.32,
+    "log": "35539c927862ff2692f5d2bff0de53332955794a3787e08138ca4cd347455e56"
+  },
+  {
+    "module": "SevenTypes",
+    "threads": 4,
+    "source": "f08ab7f32c7485ff183f1bfe07a81217d45bd51a5cf545fa4219006a271fe298",
+    "obj": "3d00a19c5dc3b0161fa6b16ca18c84edde422c5c15c3b8da8653fd4db09ebe31",
+    "checks": 3,
+    "seconds": 7.7,
+    "log": "3540a0ffe6faabbb5b95045450d4dd91bf278368891ef85b8b1abd1bc062268a"
+  },
+  {
+    "module": "SevenPeriod",
+    "threads": 4,
+    "source": "efdcc0b45d0d1ca04daaef262a0e376b84d45993b322f55a2de8d6eba9833249",
+    "obj": "d650f689fb2a3b4d8e980c913c6f2f1f56dcfd631d582cf6a8c33cc2f3cf4d74",
+    "checks": 2,
+    "seconds": 7.45,
+    "log": "4b674271073a83721a0b7b4f70bc824b78a2e48183674ac695939e0d212cf5d0"
+  },
+  {
+    "module": "CubicBasis",
+    "threads": 4,
+    "source": "e74fdf420995c60619a6697c2f832ec98ec2ddcd91dcbaeab26184e0b252cbdd",
+    "obj": "449ceef6869ede4ef4e1d308c4ae1bb595126f2bfd2ed9c34836c8eb49190171",
+    "checks": 14,
+    "seconds": 9.61,
+    "log": "03d90d250a791bc6af1a2513eaa20777d8eee28c45fdc63e06fd627b280f8f4e"
+  },
+  {
+    "module": "CubicProjections",
+    "threads": 4,
+    "source": "4574a06c67f9f603b688a560bfd5ef2ea6613f56ee4382e68f649cad7c7f8152",
+    "obj": "95034aff7f8969f14abf9517b8be3e6b7df33600656a1ea35a9eb4230460ca48",
+    "checks": 16,
+    "seconds": 10.84,
+    "log": "7d24384adce58f545b0a384c374fc318625c4f1e7a6b25cc2d220228e632dbe4"
+  },
+  {
+    "module": "CubicArc",
+    "threads": 4,
+    "source": "000685bb5e0614b5449a728bd8d18e95bc635f7890ad69fc09ecaf8b40476c73",
+    "obj": "93d3da4576d8b57a03e6850c346383951ed04e842bfcbe2cbc7a1bb988013ca6",
+    "checks": 16,
+    "seconds": 13.53,
+    "log": "d02b8feede1b4b900d4b7192b92c2ff2694fd2e06d659d62697fa3613802245d"
+  },
+  {
+    "module": "CubicSeven",
+    "threads": 4,
+    "source": "923200bcaa84fb591f1591e2e0a8fcbe33cbb91c9a3ff3589aa801ac4540084e",
+    "obj": "06623d72e4449f363232bb6c3efd00b7bdf936ea9eb1065d2ccf709905f4dbe5",
+    "checks": 25,
+    "seconds": 36.94,
+    "log": "1afba06ab410daba35d7bf1f5b423c73440273f5e56d1a9317d45cb42a3ff15a"
+  },
+  {
+    "module": "CubicTen",
+    "threads": 4,
+    "source": "de7b0d0a1881c5216f07a51d92dd76a89612b80b507f7d22712be823ade6329f",
+    "obj": "7b9ceaf68880285fe6a74843d29bff528fca17e49a3c174dade9bf4c28958579",
+    "checks": 17,
+    "seconds": 12.83,
+    "log": "37646abe92568891f388bc48693b59a575f8a61774ea809c5912edae237ce36d"
+  },
+  {
+    "module": "CubicAttain",
+    "threads": 4,
+    "source": "a3c1cd2f749063424f23eed25aed354c9c14a301cf1c7ac7551f96fdc1cd5665",
+    "obj": "0e73bcd39e705ee96f11b67d4331592096bb66f26730b446859748a79702ba7f",
+    "checks": 5,
+    "seconds": 8.32,
+    "log": "ddd19ce902f612415a3808efab66306bdb0ee0096c4efb9f9ed8d189f8884fa2"
+  },
+  {
+    "module": "CubicTable",
+    "threads": 4,
+    "source": "abb80a27c3a243b1c255ac83296ce6c25709c1fa9e9ed6102079244b6a4e6278",
+    "obj": "57b14d5ae5a64422c8b0f10c6a72da9d71ce4392598169ddfa54dc3f158a77d0",
+    "checks": 3,
+    "seconds": 10.11,
+    "log": "4c245b87ead6ff2a82353abb49317e5a0a799f674c35be377fb45156d8a1ad19"
+  },
+  {
+    "module": "CubicParallel",
+    "threads": 4,
+    "source": "30c125429b3585af76a169b258e6abcc0b524b3e25585a1a21220cce95f84e2f",
+    "obj": "aa55743ef2de3f124ff5d5f63829bd2c3f1c19593eb6122ea211860fc44d5d57",
+    "checks": 2,
+    "seconds": 8.23,
+    "log": "1b35a5aa4b197aa1f45e4cd25451e8a4dc93222817b35ec248bc5135db5008fe"
+  },
+  {
+    "module": "SevenCubic",
+    "threads": 4,
+    "source": "69af76b6318884236d9c32551fa04c025a62a955ea51de234141650cc908080b",
+    "obj": "123e4a67a474f008654b74bbc6914c7a075e9e9234fcbf9a5b7340e3807f174f",
+    "checks": 1,
+    "seconds": 8.8,
+    "log": "b38600382a5344c00c24605761582868cd89c48771e66c1cc4c761c1fd85dc33"
+  },
+  {
+    "module": "CubicAngle",
+    "threads": 4,
+    "source": "c52e567b0833c6d4be5a096a9f5adadfb00d71329d2f881399fe8b8c230e88ab",
+    "obj": "ba3b492ab1782ad1fcb1698d030a0a1aaab1636e851e030eb649f53d81eef205",
+    "checks": 1,
+    "seconds": 7.68,
+    "log": "4fe771f3f6f8b37cfa349f1cf238f6288b87b8b64453250ae8cbab36c6c6903d"
+  },
+  {
+    "module": "Coord",
+    "threads": 4,
+    "source": "5aaeb1a11fae31ea636e5edae14d643266955cea745020681063b1f50b005beb",
+    "obj": "dca4a7529126598a63906195e8721433ac9a811740a71f7172382a304e574f63",
+    "checks": 3,
+    "seconds": 7.7,
+    "log": "40520992e49d5545090278a593f8668eb39521799f81096413332fbc2a905ae3"
+  },
+  {
+    "module": "CubicAtoms",
+    "threads": 4,
+    "source": "c58956ee3594e6fd5bff055f3ac592035786eefe439711cc6d65fdb8d3d529eb",
+    "obj": "d2f61515d05170b268f8a0108b2b6384d154347e50bd61f365be82af2c02def0",
+    "checks": 3,
+    "seconds": 7.31,
+    "log": "85a8d288ab8aa57966036cc90a96779ca301ad0799861d087d3e22df9a9f18bb"
+  },
+  {
+    "module": "CubicMoments",
+    "threads": 4,
+    "source": "f018ec589b2821755026e2c5f34629a3b770f800a1350eee08e4991af2cd23a3",
+    "obj": "a9d3ef4eeac08909b10102d1949c9e2203f763bc6cda802a2c9b48bcd785cb50",
+    "checks": 2,
+    "seconds": 7.81,
+    "log": "13fababaca1c1d496a7d98ada11acc3f33952e6a48a4b4f3015f37bdde322cab"
+  },
+  {
+    "module": "CubicKernel",
+    "threads": 4,
+    "source": "ebd03160f5d43ae66342601b3427be5d6d6e3b663c8de0a61033f022740dd699",
+    "obj": "9f476325745e7befe30b8eb2ca4a7b5229647fb1155e819805238540078151ef",
+    "checks": 1,
+    "seconds": 7.6,
+    "log": "bcb7630b32f953df3740a1779d6de21be5a2ce9bdfdab2fb18cde8a026fef503"
+  },
+  {
+    "module": "CubicResidues",
+    "threads": 4,
+    "source": "64e3a60997b99bff13e5f7ea484ef2e19a240de42e1197342a4bf43ed8613319",
+    "obj": "0189da6a89b5cc7e5a74e70a3a668ed0902012838ec0e0de3f8f4e6e3cc3b9b2",
+    "checks": 3,
+    "seconds": 7.41,
+    "log": "b5519247a7296295930e6809db462991aca6eab96a085ee0ff39cade26d7db4a"
+  },
+  {
+    "module": "CubicUnpacked",
+    "threads": 4,
+    "source": "5a7bd9cfa04cbbffc2ec29f57b21f8781b5f9755b834ee085a7bd8c7ee91b63b",
+    "obj": "6ef3ba8871eda4e2f2db752fddf62ee055a6d5d596df8930142d70129517e975",
+    "checks": 2,
+    "seconds": 7.16,
+    "log": "b96800685a288625cebfe111b1f8de853ecef0f5bc6becb7a16eac0f9c231b09"
+  },
+  {
+    "module": "CubicCertificate",
+    "threads": 4,
+    "source": "b1c7c2ae82c63377fd3a701643b98d209050083f0e262d4ee25951c769ccc1c4",
+    "obj": "5d90e7871a55501a05ac86c55637c1945acbf3697b4304a3eb50e8f8c4991e1f",
+    "checks": 4,
+    "seconds": 7.31,
+    "log": "49f0e6f4a1efd88d786137fd64543d1369450c24d469b456e86da60071dec851"
+  },
+  {
+    "module": "ZeroFibre",
+    "threads": 4,
+    "source": "333db799efef966a6dbb305a98aa31bd46af3c55ffc026d50eae37eaa7adc9bb",
+    "obj": "dc4d71984d015882f5a412b3eeb1988fd7607dcbd96e1bc9f97191269998c757",
+    "checks": 6,
+    "seconds": 8.49,
+    "log": "c0b9fc74725ce4128f2456dfd5ed41a4d2748de7e158923d7a877466f4df1313"
+  },
+  {
+    "module": "ZeroBound",
+    "threads": 4,
+    "source": "a1607268a60ad0cc6d6b88131557bbe000424a43194dec25899fe64bcaee571b",
+    "obj": "7bf84b24a039cdcbd8eebcbb443fde0dcbc18fb25cc536ff385c685715847702",
+    "checks": 2,
+    "seconds": 8.02,
+    "log": "181ac8da671ff90fe7840c56c044416d8ba41b0681eb6dd0a038b0d7cfcdece5"
+  },
+  {
+    "module": "ZeroLarge",
+    "threads": 4,
+    "source": "6504fa6a9022ac6438bc41d2b3eca122968c880c8455960b182d9cb7c0c351ad",
+    "obj": "37f7c0282b63fe38f0f122deeb3d9f4ea5a0979643aadb69b02049ca8f6e31e2",
+    "checks": 13,
+    "seconds": 8.05,
+    "log": "cc363e0a9200f4368b8010bb70eee85f60fdcd7010c03b05403ab42b789da20a"
+  },
+  {
+    "module": "ZeroOrders",
+    "threads": 4,
+    "source": "0c5c36882116bfc6d129c5c9852f4923deb86cb1f3d8a4164e99d1a85724536f",
+    "obj": "de6cb784c924b7e9893043b6dce80927ebcc60d7f2afeb8d4c010af9904a2517",
+    "checks": 8,
+    "seconds": 8.75,
+    "log": "88a25f2c29007b4148eaf709dfa5aebb41390c6d729089d53b98f227ce3bfb7e"
+  },
+  {
+    "module": "ZeroExclude",
+    "threads": 4,
+    "source": "a7e80b322916d32cf158e20aa753a1cb0ff3be3d567d7f807f66698cf2a2537c",
+    "obj": "1118a90f659937547c3bd619b28e30e6238f5790478e721fc7fbdd6cba190647",
+    "checks": 4,
+    "seconds": 7.97,
+    "log": "a6a630778183c90c85a56f7e4f4036b9ac67d683126330a5b149f97187525c8e"
+  },
+  {
+    "module": "SpectrumCoord",
+    "threads": 4,
+    "source": "25d511d33fcca0c17adb89a5120e2fc4c9ec4df8cff9a269dc6f3d79c72cbde9",
+    "obj": "77def86891663224f6f55bbd9860d476208f3cc823491cf656c31464dc413854",
+    "checks": 2,
+    "seconds": 7.82,
+    "log": "30c7fd744135eb65e0d9267c5780f855c8832977a0194b35711226c98dae694f"
+  },
+  {
+    "module": "LogGridTable",
+    "threads": 4,
+    "source": "4c43a081e1a757b7aea6200f92157f58e6ed15773a9566c2e9e47952d714b321",
+    "obj": "79762cc262a76c420a3b8b9d541abf39984df2b4e12b627988055e13472d9c14",
+    "checks": 1,
+    "seconds": 7.76,
+    "log": "d432bafadfb5e232d3825995354abcffb17734541cc7b6cb114b89d52c6c72c2"
+  },
+  {
+    "module": "LogGridMaps",
+    "threads": 4,
+    "source": "2aa4214e14fd6020f5048e043726b314ab846818155e26d3f1bd35e680ee80e3",
+    "obj": "38f621141ace1c96cddbcf09376fde845f1ddc947b04cc7b64ea0374c76266fe",
+    "checks": 2,
+    "seconds": 10.27,
+    "log": "8e6efd5a61aa0ad99a168473bf711eadacc69ee3c80ae89d5943f0c25a7b8904"
+  },
+  {
+    "module": "LogGridBound",
+    "threads": 4,
+    "source": "78dba88d3e9452882491b700ecad608db669a500bc02c1cc9245621fe5c77458",
+    "obj": "2461d4a87c02905f763125955ad7a7eb74141ea0c4feaf909ae141cd41462c8e",
+    "checks": 2,
+    "seconds": 8.08,
+    "log": "a7c986813b9731ebb913b8edae21508e60a7b004cb791ea6c12760f7da4293fd"
+  },
+  {
+    "module": "ZeroRefine",
+    "threads": 4,
+    "source": "d21117d8e65d3a761fef17b18016aecce659e38d85dce2ea8b744f1703b3e22b",
+    "obj": "a00c3d155d53a3fcc7416721c4f4423eda63b1dca283c9d2363fb19dda289673",
+    "checks": 4,
+    "seconds": 13.24,
+    "log": "4744e649b89521467a99df06e3ce87890c87ab0b519866655d96cfb8b2f1152a"
+  },
+  {
+    "module": "Normalize",
+    "threads": 4,
+    "source": "62d9b6a99b2c57e23bdf7044c2416e44a767a1f55e9bd14db0ba708ccdca8f42",
+    "obj": "a3fd54acaae5abfa93273120a02f64e1ebd61ad5193bfd3cdb5546966c24eeae",
+    "checks": 1,
+    "seconds": 7.66,
+    "log": "cc22ea137a98dbffd3b641d565db37c4a7e922b950a812d985790791e3f3bd7a"
+  },
+  {
+    "module": "CoordProject",
+    "threads": 4,
+    "source": "c7abf531f19b1a36bb8e948b77d522abaa439cebfaa0afa72e0c8475748e0567",
+    "obj": "f8763efa8c66c7c5739d061ed62888cbf40328297d6414ccdc967214f7e4f872",
+    "checks": 1,
+    "seconds": 8.44,
+    "log": "ef4b2a6aea8190e66f2c1f0bbd0e6209ba4d3d03bb1edc6e8864b3917ba21a46"
+  },
+  {
+    "module": "ZeroPad",
+    "threads": 4,
+    "source": "75b426ca6e276c272353a8bb9073546e63644c38e484a495a884dcc83539e5be",
+    "obj": "b09ef3b29e51e528327c846e804398943cc7f2b0411d1c07c03d08d351ce8f2c",
+    "checks": 2,
+    "seconds": 7.66,
+    "log": "2235bfdfa608e2a3786dce319ce7f8ab199f900b3b4f22397d10bee2f78546b5"
+  },
+  {
+    "module": "CoordPad",
+    "threads": 4,
+    "source": "87a5e1afde2bcc19e0cb7ba1100c4467ab5527c26fe3f4eb7e3dafbedf14c8b5",
+    "obj": "09105051db61706c581ac140105504b7ec159abaff26bc89c2ea13ea4618332b",
+    "checks": 1,
+    "seconds": 7.68,
+    "log": "4b061191b67621ec2e401de51160ff4935905ec6993a328696e7dbc5b59ebb12"
+  },
+  {
+    "module": "Split",
+    "threads": 4,
+    "source": "6d8dfafba5b33f7440556b470031222081db50de52df623800f9c1b8867d6993",
+    "obj": "ab4bb1c856a12f9d00f0c75e35c6a8f2afb06a2e287a50b20165cb99aa25e60f",
+    "checks": 3,
+    "seconds": 7.85,
+    "log": "838103c8a3efe792160192b37db5baf885fcd5f2f04226fd2c21bd10b4865fa4"
+  },
+  {
+    "module": "OddCert",
+    "threads": 4,
+    "source": "8f1dbad5166a9fe35db425744769eee7b48cea323fd988734c744a945ecf0869",
+    "obj": "fcbfb3bcf04b9c21567a8e9eda750f92ad796f9a6864fdc6961b4856786244b3",
+    "checks": 1,
+    "seconds": 8.04,
+    "log": "c482881386abb187c222a4f413d170a04f832deb2748ca16d42d1001bae67348"
+  },
+  {
+    "module": "SevenDual",
+    "threads": 4,
+    "source": "4b551cd23a557b3374823a35a1cb862f913cb6249119087dd77135099e44214f",
+    "obj": "6e4a04b408a64fb7eabad1615f4cbf25a6b9cb7a5399d9ebaa4d4fa4b6135e6b",
+    "checks": 7,
+    "seconds": 9.66,
+    "log": "8bfab0c69e3234ee35e96582b3c1129329f59d828c6039e14ddc29990b88223b"
+  },
+  {
+    "module": "SevenDyadic",
+    "threads": 4,
+    "source": "39603f48672e6ef661086089448984288fa5f9c9d69c7de2f90f7332384b4403",
+    "obj": "ba6e663774ff4d3a9f9be645c4a5eee83fa0f89d86d0b7d16dfe59195bde1339",
+    "checks": 1,
+    "seconds": 7.61,
+    "log": "86e78236ad2749b3ed456fff5666b039fdaebc18018a14acd3a382b81a0acba5"
+  },
+  {
+    "module": "LogGridRows",
+    "threads": 4,
+    "source": "68ab4246c04426e334b7000728076116455d70860760864ee2c4adab64c70e8b",
+    "obj": "8ead9cec6beb9e50a2cb637a6b830a4bc2dd819bd8dbd3b4d8fda009e8e8aa68",
+    "checks": 2,
+    "seconds": 8.93,
+    "log": "ea615edee91f228ef1178d803cf051093ce522f138b9b748f744d9dc03454987"
+  },
+  {
+    "module": "SevenOther",
+    "threads": 4,
+    "source": "0cc000bd2f773a0f8d785188171a723ae61f3c7506aff46b250a57c00ceb87a1",
+    "obj": "0c37c75e72d539e41570fef09c63a778c2ce5ec32ef617859a25509399eb6896",
+    "checks": 3,
+    "seconds": 10.12,
+    "log": "6a87ad946f1f6f73882c33ce58fd2d4e4286257b7bbc9ae939ad008df1e2ed48"
+  },
+  {
+    "module": "LogGridSums",
+    "threads": 4,
+    "source": "1b695759fe454065a22a072ed14e88c57f65cf7f825163cc5e7467fa1a1663d8",
+    "obj": "76893483178845aa1a677481ae6a91f56f988959c31ec778399b00087eff1a5a",
+    "checks": 5,
+    "seconds": 11.13,
+    "log": "41812bdbac09cca0db1dbdb68ab1f2c98fc20a15b10e8046effb919531e7f94e"
+  },
+  {
+    "module": "LogGridSpan",
+    "threads": 4,
+    "source": "e479de7a8d14d75ba31696d341e3a0e589775482234c8dc49b525c0ba714f113",
+    "obj": "cef7301acf81f46aba36dd4946727f09cff82a2f84c3509e4c0b93ed39373382",
+    "checks": 3,
+    "seconds": 8.08,
+    "log": "21100b16d0cd49f1feee02efe20faf882b9649782128788565b88bdb237893fb"
+  },
+  {
+    "module": "SevenCover",
+    "threads": 4,
+    "source": "7b5e6ebdd3d6fc31cb09cf6f382a21090156f76da167fded0841473492938ae4",
+    "obj": "33624bb5b1a41ad3a27f4e76fe9c6258e63ba39a6188ee36be010e234146b068",
+    "checks": 1,
+    "seconds": 8.16,
+    "log": "b9e67213f3857e8cbc6d8d1ad498f88a880a68ed4cdb09ad39aa6474e024e94b"
+  },
+  {
+    "module": "SevenCarried",
+    "threads": 4,
+    "source": "9c4f2e8703108aaf92ce95cc7b47c9afadea621b55699c8450cd27903a03f1b4",
+    "obj": "adb20092417f6cff8b2933339e1242eb36f062f3b9859fd2fe5e574658d6b565",
+    "checks": 0,
+    "seconds": 8.27,
+    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "module": "RationalProjection",
+    "threads": 4,
+    "source": "497ad9a04b9dadb1097363a4d7c1cff2c18b5c7891e63c9ee5ba63a87702e176",
+    "obj": "40eb914ef7f8eb215198d6b26b668918d9da444add0d054e31e00331bb358675",
+    "checks": 3,
+    "seconds": 9.55,
+    "log": "c9bcc8c4357a3d336c8a16b62e2240d29704950c65f0d3979815436ad15b4661"
+  },
+  {
+    "module": "CubicReference",
+    "threads": 4,
+    "source": "5abd15557cd2244253995d4054173e305481e045bc51db43297e368256d66229",
+    "obj": "22a2f8e09796632f7395ab8a02e20d08f76ab07cbc65805853198a0c4964e2ef",
+    "checks": 1,
+    "seconds": 7.92,
+    "log": "2291f92e36aa0f3f2d9a4d2dab47e0600fe0bd4d817c749c78888eadf96fd2e9"
+  },
+  {
+    "module": "LogGridCRT",
+    "threads": 4,
+    "source": "3d35effe0a2ebd6cdd1c5aefb3623fd389ac54bee291dd30d011148269caac5b",
+    "obj": "8383c77134c05bd6b03e3975428b7539e8e1ea0c8802efb34b6132d8f6962b63",
+    "checks": 2,
+    "seconds": 8.31,
+    "log": "9695308934396547201f49c0bd66298e1256c46040a1c7656c02906d05e5b341"
+  },
+  {
+    "module": "LogGridBridge",
+    "threads": 4,
+    "source": "cfe8fcc7ea26ac9fa3be671a3c0f24fedc3c9f3ed1ca9b6750fc0880c13cb435",
+    "obj": "190be4f0241ff9415f965400ff54f1ba2d9cc46345d329e5b8cb9d588179a81b",
+    "checks": 2,
+    "seconds": 8.2,
+    "log": "962c6a0549e29b029b7f721732ce2e94bfd22b7c098eff87c85c7e5262a22a5d"
+  },
+  {
+    "module": "LogGridAtoms",
+    "threads": 4,
+    "source": "22eb1dfd40f690ba97445c3363539320eb3711405e699289c044a01cf8d2924e",
+    "obj": "c3f4d86649b5e4b14583b78c8f241b0f9d9f266af34b2f96a56f28de8b74b133",
+    "checks": 3,
+    "seconds": 11.71,
+    "log": "4738531553aaca35269f6aa94e4f1a44c17d16ec44fe578f0aa852f28943d2ef"
+  },
+  {
+    "module": "LogGridHigh",
+    "threads": 4,
+    "source": "a647860a2dd7ae39bebae8e1591228a5868c92c814b5a2b211263cc43d054de0",
+    "obj": "ff87f05d5b595f47b903abe153dc1c3f1a5b8ea8954ced32fc5ca959c2d73b73",
+    "checks": 8,
+    "seconds": 15.97,
+    "log": "921972c91259fa62e4db2fd57e0a4895421ccb7d24e13b4d2b283e1a79b681b6"
+  },
+  {
+    "module": "LogGridOdd",
+    "threads": 4,
+    "source": "1a3eddad27b47b772683d57ff620984c102aa3dab9f4c1d6c1d6da6c4b398858",
+    "obj": "b8dc4403bef5a9f9fc00e6ea46ab14449dd86567fb8d069bc3bdfc52637efc61",
+    "checks": 0,
+    "seconds": 10.46,
+    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "module": "LogGridTest",
+    "threads": 4,
+    "source": "201464017c5949cfc379cd5cdcce495923c936cf28818d7a7fa22f12c4af3df1",
+    "obj": "69b759671e806949107ca590c92c501f305cb8f473429254a865fd68e5b91da5",
+    "checks": 1,
+    "seconds": 8.46,
+    "log": "cdb94727ff05b556c185c72fce064aa32bb954a446e234cf8740ed28bda6a6e4"
+  },
+  {
+    "module": "LogGridLinear",
+    "threads": 4,
+    "source": "44b29cadd5a3c4b36b95ecaf5a305c78ecbf2658b16cb5edd759f019fcea330e",
+    "obj": "3e12e354600ec96d11206760d33451c907292fc103ffcbd2de6520f278edcc06",
+    "checks": 1,
+    "seconds": 7.72,
+    "log": "1ae911e8dc756ab0fab5fd3cccb8e9d6d621fc53d7eac672b0364526e85851c2"
+  },
+  {
+    "module": "LogGridIntervals",
+    "threads": 4,
+    "source": "b4a6c5537fcea38e78d2ef08201ee418756528bae7a718271fabc2db3fa6d0d4",
+    "obj": "2f2545465137d977d69485662b83a4208df4862523c553be188a1cb91fe42a4b",
+    "checks": 6,
+    "seconds": 61.47,
+    "log": "d2f55c1739d2e1cb9ac075aa881d20b12b6a776bcc6f2352ad63764ea93baf19"
+  },
+  {
+    "module": "LogGridEliminate",
+    "threads": 4,
+    "source": "66b00b67ee0b04d0b96c0ac4cdcceab00f9acb645d80493179ada0fa1ad9b052",
+    "obj": "98427ef1844c3974e154497718b81a664478efa5404f334bc13c3054b2c57c9b",
+    "checks": 4,
+    "seconds": 58.73,
+    "log": "d9b005e9e69027b92ecf7b7f05261c607aa37f94f01c7d8d3de4508f12e7cab0"
+  },
+  {
+    "module": "LogGridSigma",
+    "threads": 4,
+    "source": "a9cc9f09a1521ac347983fccca8bfae6c242c7d9f0c68aa968827f2031f621be",
+    "obj": "2df7f1d2356a002a22d2b57818869cefbd65e36072f59d6ba0ad7825285f41a3",
+    "checks": 1,
+    "seconds": 7.71,
+    "log": "e24aef4a3ac2c38eed4fda9f0ecd96e458f7d422d485435cab4d6cdd3c03896b"
+  },
+  {
+    "module": "LogGridAction",
+    "threads": 4,
+    "source": "ce4782b07a6e67d1dc8ded7cad98418cfb23e6babb6f156de6068d077b3e94b3",
+    "obj": "8402897aaf9e7977068f9d142ce5768ef7ff72a43f242c38a724d62dbcbd9f0e",
+    "checks": 1,
+    "seconds": 8.27,
+    "log": "fc1adfdd2032e241ffa32c078ecae41d3487bdab0b25e46b7f2147f2755bd508"
+  },
+  {
+    "module": "LogGridFourier",
+    "threads": 4,
+    "source": "4cd463cd0230696b1a2bedd5a4c83ed01f43353e5f9d7b9cef51f6cbe79302d7",
+    "obj": "233146d3f77c71d318624b806069c88f712c4004a84a90a47288dbc1789b4bb3",
+    "checks": 1,
+    "seconds": 8.01,
+    "log": "5feb694b9e8e0cddd6fbbafc4c47b7f53f66893a4f298048dae961d6fbdc9781"
+  },
+  {
+    "module": "LogGridLink",
+    "threads": 4,
+    "source": "f020943bc22c36fca235cfe93a5abda0b7ca6db01c2835b21924055b2825b5bb",
+    "obj": "6ae82abdf3debad090ad24975883c4da4cec5a77ca3dfb85955081318f80eb16",
+    "checks": 1,
+    "seconds": 15.44,
+    "log": "e6c661257aca439c51b7fdc50cca1dab25614feb1f6d69a173c675aefab774e3"
+  },
+  {
+    "module": "SevenZero",
+    "threads": 4,
+    "source": "806d7233c76a1838be34ffbee8254fec151929a63dae442f2331cb667966129e",
+    "obj": "14d9054928e82e88b487a7fc158e316def423dffacaba0071f0290bbcb5f193e",
+    "checks": 1,
+    "seconds": 8.31,
+    "log": "24e4037948ae58f619e6f04ce4ef8309d69f23f44a502031c4f458d0663124e6"
+  },
+  {
+    "module": "SevenPowers",
+    "threads": 4,
+    "source": "decd52964f01b99dd2cf2cdf7735bcd13309a2a397314c718140f7fd891900be",
+    "obj": "6d621608ce5d5181d31c606b02336c57df1bdd25aedeca92e707fa338ebe397a",
+    "checks": 1,
+    "seconds": 7.68,
+    "log": "afa3f39789252fec7d06cb2bd7bc20e9209e3b837932bd38411dcfc148cb0997"
+  },
+  {
+    "module": "SevenCert",
+    "threads": 4,
+    "source": "ef72ff1d6751663c49ac43a1c37cc290c0e90e9421e16e538816952f542b07f7",
+    "obj": "34d9cd579a90397d145b1e3b921a18956aa6cc9ee8f71d74a09b1be6566c5d4a",
+    "checks": 1,
+    "seconds": 8.02,
+    "log": "42d98b8d336537f81903ae74ca97946c51a4ddfe4b6410bd093937f57870b156"
+  },
+  {
+    "module": "SevenEven",
+    "threads": 4,
+    "source": "69c779cd5cf2b00f6d100dcb0d5f020c18512ad2f64c87bf978191409acc423c",
+    "obj": "9cb497ae36eff1fd35dcd0e14763e98fabe879b3351bcd67a063f5d2a50315d7",
+    "checks": 4,
+    "seconds": 7.85,
+    "log": "dbb68d62bfaa7e555c0f1f80606e25bf9ce8debd0929024a5ac377091123130d"
+  },
+  {
+    "module": "SevenDyadicSpan",
+    "threads": 4,
+    "source": "101050be2532b3134bc43a18d04cbf4afb493ac2bdbd55d800bac15dc4670bac",
+    "obj": "b61f45a83c4a7e28f75d36b4a5e1ac512e7377e4d69b11fc19ab0b2b02171901",
+    "checks": 1,
+    "seconds": 8.22,
+    "log": "8a44fad59ea5545009f51ccba602dc62615bba33a0959837af82f26fc5c67e32"
+  },
+  {
+    "module": "SevenDyadicRat",
+    "threads": 4,
+    "source": "0df37543c1283cc6261633cdf2dfb80dd5556a23084704b18eded4748858c37e",
+    "obj": "0800ca778a1fee81553f8a2e963a801ebd312ce908e45e3632492eaf2ff2c404",
+    "checks": 1,
+    "seconds": 8.47,
+    "log": "7952cf49564b1a08dd392711cda26c8efe66655c4e77da966fbcde7827cd5679"
+  },
+  {
+    "module": "SevenLift",
+    "threads": 4,
+    "source": "0d3f3bdeb87b09b2036ea73d26088101b1c25334e6fba97e07c1f5c71c4ed4f6",
+    "obj": "63f7bdbf00f5e8a706cdd31c649596010bcb92c2a628a955a849b9a7d9ad2b1d",
+    "checks": 3,
+    "seconds": 7.81,
+    "log": "fb86a75ed8650fd0f507b32dec0e626f6849878fa53831d182340a04b75f03f8"
+  },
+  {
+    "module": "UnitRat",
+    "threads": 4,
+    "source": "7f21512623d93aaa703e9e90278efa9ea8a27f1e460b34d52a0c18d61a7d890c",
+    "obj": "2d77c5dcf199fe38006eb8e7220560a3c6f424d1543b16b367fecb9cc99ce1fc",
+    "checks": 1,
+    "seconds": 12.18,
+    "log": "0e5c548cfbd2b8cd8d12aa028e8c57129699939c0a67ef85c2bb8ead7de660c8"
+  },
+  {
+    "module": "High",
+    "threads": 4,
+    "source": "12dd35a42b71615ef9560ec2bb2e7b89553eb296050c3122d7bd40c4649bf093",
+    "obj": "9400dc66a637a45a3f33e651c3391b126876636cb12845341d46fad300290a44",
+    "checks": 1,
+    "seconds": 9.18,
+    "log": "17daa3f42ff6ea8c330d013a4a5d0968c734836d0fd10e9638e383c54ec64abf"
+  },
+  {
+    "module": "SevenTheorem",
+    "threads": 4,
+    "source": "d65fde594a2ae1ae2c3d7f64d8ae08a1f7fcabc2dfb9946c66ec922307707b54",
+    "obj": "72598c5c964a46d93424341f5b6c63f4adc864c3f999bbfc0328b8d20791bd9a",
+    "checks": 2,
+    "seconds": 7.84,
+    "log": "c7254b274a403cb24121881324de6c61dfe904f298e5abc27875138e72bec3dc"
+  },
+  {
+    "module": "FullReduction",
+    "threads": 4,
+    "source": "10f76d750152968972ed8bb6489a23c8fb0be6babe5e0d5ba4c3c6c83599d605",
+    "obj": "65b283d55226211c16d20cf87b2e3483bb4d2c9eedbc624fc71459669a132914",
+    "checks": 1,
+    "seconds": 8.21,
+    "log": "c530963dc0291a5d2c0b1614a5fb4cb2a54e81a17de1e84f4e84609ea6f6d879"
+  },
+  {
+    "module": "Classified",
+    "threads": 4,
+    "source": "3ef7807bd28e8132d875b1f202e252cad90c2c1cb6da32d7ed36aac547a42d05",
+    "obj": "b39bffe1387ad0ce1044e5aa7a19ab8c9d4c93c9db7b366edd2851b065483d66",
+    "checks": 2,
+    "seconds": 7.67,
+    "log": "7942aed996b6ead67a48f18f12ec73c330c2429f1a2c8ae7338c2f06bc945e80"
+  },
+  {
+    "module": "SevenProfile",
+    "threads": 4,
+    "source": "52fd8b5ff484493d11a5bb04296776469e3f7efc8c5050e208f0af20d8ec9e5a",
+    "obj": "f31fa58dcfab0eb83a09b605bd1a0820c276fff3c1d20d8b4fd2cf0d07646199",
+    "checks": 1,
+    "seconds": 8.25,
+    "log": "eab1193f2230ec6319af2ec81b5116b068a734aafab252478c1536150619d481"
+  },
+  {
+    "module": "SevenWeights",
+    "threads": 4,
+    "source": "f046ffcfafe3fb4e8f115ba8649435b85f751162f93ff58b31dfcbf1e6c23e74",
+    "obj": "7b2d9ff32bca5db7d2662815d0922cbb9a4749f46c6f9e62d11b137fb57fad08",
+    "checks": 2,
+    "seconds": 8.27,
+    "log": "c81a63b47a3d95b9e08cbc670c21eb0706ef99305d00fd4fa32936f08ea5e99b"
+  },
+  {
+    "module": "SevenMove",
+    "threads": 4,
+    "source": "3636000a1a322f600abb50270b21917217d357dfd559cd5e3f658e1a0e31c752",
+    "obj": "bb440cffae94db043e5227a72a7ae1c308780d0e4a3ac28c12383403008e608e",
+    "checks": 1,
+    "seconds": 8.1,
+    "log": "d7467bfae0ac11db286ae051f25d33e9cde808b7854ff62ea590fbe007ca56c9"
+  },
+  {
+    "module": "SevenTransport",
+    "threads": 4,
+    "source": "aba6c3d9fb6ded70ca14dcda3e513dfc48b0be38461da05e84182a28468073c9",
+    "obj": "357c27fb421fb3a2bb59399633a1e82a5e8e707463b57ad2a219132a76da326d",
+    "checks": 2,
+    "seconds": 7.7,
+    "log": "a445e355800c1b185d89c768f796422da06b157124325a7761a38761492be030"
+  },
+  {
+    "module": "Three",
+    "threads": 4,
+    "source": "e225a2c8ad1b982f98987713e2e07ccc73c7b42521699796cdb631ccf6be9706",
+    "obj": "8aa23815c5ab8858a030ba963cb958fe726d5c1000cda25e2c1dfc7da27326ba",
+    "checks": 6,
+    "seconds": 7.72,
+    "log": "e4117a274c5994fadc266250a690d42060415f7c2577dbe1eceda97b9f60d765"
+  },
+  {
+    "module": "FieldThree",
+    "threads": 4,
+    "source": "c9b926e455e2a797e309de437141c8e5afc966ad48f37e4f20325d91a883adec",
+    "obj": "78fb268a849ded84873ee15f78cf5e9c0e03a8d7a8c3b2efe0af40d00f29fa43",
+    "checks": 3,
+    "seconds": 7.78,
+    "log": "b304a0d21ffb733135d5228bb4c0d65b7071d3582de0deb1d12fec09888f43b0"
+  },
+  {
+    "module": "CoordinatesQ",
+    "threads": 4,
+    "source": "d7709141e577588849e7aa6ec42bfc0fb9c86cab9e13e8c7d780e4a8444e0e59",
+    "obj": "bb4147f6d53ed6e93945f5e623db3b0755009e3f620d90281da73f3f5eb01797",
+    "checks": 2,
+    "seconds": 8.34,
+    "log": "3df5a713966f5d3ffba2d11dee95ed07d260a92ef6ae4f59e8884c1dbb6da01a"
+  },
+  {
+    "module": "UnitSpan",
+    "threads": 4,
+    "source": "d322ffc22e9f07a263b964f893ac3b18e52e424951af1824433fae750a7b58da",
+    "obj": "6383de80ed67037f6bd2933e5024115e083a14fa7d5216373358db6985f57515",
+    "checks": 1,
+    "seconds": 8.79,
+    "log": "a2fb4859b99f13568eaa4abb67e847dcfa1ceda0574ce9de3155dea34e168b57"
+  },
+  {
+    "module": "LogGridTen",
+    "threads": 4,
+    "source": "a742488f6eda40b9d610121bb94b0f94e62ff518a54a7097dc0bfbcea6a24169",
+    "obj": "eeb3567832ec3aacefcf7ec89f7703d14147f9c4d42c69a7de8393344718a3f0",
+    "checks": 2,
+    "seconds": 12.45,
+    "log": "a8a546f1dbdb4a02327067575c87e5ad9acbd02043fa0a52061013b013a74824"
+  },
+  {
+    "module": "LogGridResidue",
+    "threads": 4,
+    "source": "8c56e7f13351babf75b17e35f4fe58cbdff6bf15587b4d9c2efd28b4ff7223b2",
+    "obj": "1b05350183a595e68b18a43ef7408196743d63918bd5ca8f31bc4c0a3447c0e6",
+    "checks": 1,
+    "seconds": 8.04,
+    "log": "834c55eb4077d78f19cb641cbf67daae3ee2effe46e02640ceea6c7cbc17e2ef"
+  },
+  {
+    "module": "LogGridTransfer",
+    "threads": 4,
+    "source": "74a2b0c984b6902be7754f41c8947832466eba6f437133c355da3b3faa55bc08",
+    "obj": "f44e1da5f3e634701a97132c2cd39251148fff46143addd319afb62ec16bf4df",
+    "checks": 1,
+    "seconds": 8.3,
+    "log": "ad546a4e3c52ff7ec118edbd7cb73a5e65161994672990d1a87e4ed10fe747e3"
+  },
+  {
+    "module": "LogGridExact",
+    "threads": 4,
+    "source": "a5e856c371d65a15826c043ef56be04a007370457e098ca83a5c87d6227a3f71",
+    "obj": "736b0978c9fd05b8411b7fdc7d3a1a431dc694c5e75c8c8f0c557e5b817c0907",
+    "checks": 2,
+    "seconds": 8.73,
+    "log": "588278d665270def06fd4d6690a3a1f01d9d03fa9fbf68871803a0c65e36904b"
+  },
+  {
+    "module": "CubicDisc",
+    "threads": 4,
+    "source": "d6522f4f1e88ba9c1b9773c1c3fd57d4ceaba592a7d9447ca942610e4c75f3d6",
+    "obj": "2ff2cab006d6b941ec194e6949868529e8ff28758bf5b91ff56d0ef44ff75a82",
+    "checks": 0,
+    "seconds": 8.72,
+    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "module": "CubicBloch",
+    "threads": 4,
+    "source": "270823f69f586abf7ef4de9fe09127fdafed4a478a866155ba51cba5db770a1d",
+    "obj": "92e03c3731c04d0f7bd9d81e385ffb5645a1d611ef29cd7e3fda7b63af973e02",
+    "checks": 2,
+    "seconds": 8.9,
+    "log": "5e28f11ef4b79a8c225fd00ed9eba14788a3f7a76f3190e1062395057f793081"
+  },
+  {
+    "module": "CubicRoots",
+    "threads": 4,
+    "source": "ff886670b0ddc9486ca40d22115e625f45f2ad9f09c103c0f14494315dd87299",
+    "obj": "9d35ab34656cf58f046f8d205690ec558903a5172306b3494c466a8b40a64c07",
+    "checks": 3,
+    "seconds": 11.5,
+    "log": "7349a9997841b4bedcb29e6040abf90301f6e12c45987b534ddf17c49697e79f"
+  },
+  {
+    "module": "CubicCancel",
+    "threads": 4,
+    "source": "b5b941f1f478afe5e82d2df918ff6439bc71db1d3968f5af68a9292c1fd3c04b",
+    "obj": "225d1156c201dbde331290ee7871afdd46314eff4484864e29c261ad7b02b1db",
+    "checks": 1,
+    "seconds": 9.33,
+    "log": "20242613430e968099cc0523f1bfb7c2b57a1f8b075d4b808b1a8c63918b067a"
+  },
+  {
+    "module": "CubicOddRows",
+    "threads": 4,
+    "source": "653e387d21f8f2b30ecb1ca8d4cd3e6282dd69ff9060029c17955372bf4c947e",
+    "obj": "23d94ef85891a930faf9b186293fd03bdf8a51b050813c2dc1a2692d45820167",
+    "checks": 6,
+    "seconds": 13.46,
+    "log": "d324053a51cd689af4dbbf5e7ea1e990c4504dc99ccd623354d0bfbd93a97c4c"
+  },
+  {
+    "module": "CubicPhases",
+    "threads": 4,
+    "source": "c71bd7570ce9d09be4f5b018d44fcc4d74be84404a15c54f34e1a690f0b27858",
+    "obj": "665a2d796e6cdfd828acc0e20f64cadad0f230fd3c5a8486714ce76a044c9697",
+    "checks": 3,
+    "seconds": 14.44,
+    "log": "4b0eccb1f7a243caf8a5794ed81872a250dffd9e9082cb78b7afa2a257efeb76"
+  },
+  {
+    "module": "CubicLanden",
+    "threads": 4,
+    "source": "578b7b6d220e826f0d6180c997da7413b2fdba50cb3a5b35d033de771065f37d",
+    "obj": "045358ba6c5807d44c96aeb114764569fb46827a0b89eee15bfb01cc9e137c0b",
+    "checks": 2,
+    "seconds": 8.73,
+    "log": "265efeee27af71abb922613ccc72360dcde6c8e1f21d2961e5213261aa59ccc7"
+  },
+  {
+    "module": "CubicGaussian",
+    "threads": 4,
+    "source": "3cb8cf333939f4babcce105583974a734d063044d9aebfa574522030bb61b147",
+    "obj": "383861a73f96b9e988c4edf457605a48515ff5d3bc9d0684bb189e8e25678c2a",
+    "checks": 1,
+    "seconds": 10.17,
+    "log": "322ffecb118f601cca07fd6f2cb1cd7a2ec82815eb223ccec2c0188cc49e37f7"
+  },
+  {
+    "module": "CubicFive",
+    "threads": 4,
+    "source": "0872f30824ce6d81f1bdfb5d20858e1d8c0bdf358aea90d2011fe17b81b7a36a",
+    "obj": "19b7af23b7ff5bc87b6d14b7e94a31aeab81086d2651fa65111e8aa9f2f37005",
+    "checks": 1,
+    "seconds": 8.49,
+    "log": "67156d63e480efe0560824b9dab0324c840e911da3865b83f06d92adf5020f85"
+  },
+  {
+    "module": "CubicOddSpan",
+    "threads": 4,
+    "source": "9d61d276156fc067cdf38b8bff2708b6893d4377a79c15a365b4f1c6992a184c",
+    "obj": "0b52ac70dbae6c4178ef957789f93741590ce8f87e75e492bde4dee237072d57",
+    "checks": 1,
+    "seconds": 7.66,
+    "log": "29bf1e5c090e0260ecc90bee0cb5ab726bf76aa43fda0269ee2fd61a8edaa575"
+  },
+  {
+    "module": "Thirteen",
+    "threads": 4,
+    "source": "6fb866a9a1d8b63097d3e690fc1934e4ff837209765ae51520f6d1bd8d4eb98a",
+    "obj": "bccf6dc67e0d05f7e683f57e68af358f41e8bf846f0a6d1623b153a3ff573838",
+    "checks": 1,
+    "seconds": 7.49,
+    "log": "3af7e43d38c15e09be4e83e967cd272eabaed8f4348cbd24db2ed913c5cfc012"
+  },
+  {
+    "module": "BlockEvaluation",
+    "threads": 4,
+    "source": "8f4759cc504cd070be061d3e5ad338cae96170f0c6dc00e0c02fc3854ba6fb87",
+    "obj": "a102db81e721bc41bf3b7c3e5dd74bf14d6bc23393050e41d838ad0c915e5e14",
+    "checks": 3,
+    "seconds": 7.68,
+    "log": "25ba14c3672f0c0dba02b2fabfd4895c51839ba3c6e19def390a8e7cf0df4490"
+  },
+  {
+    "module": "PaperTest",
+    "threads": 4,
+    "source": "dca160dc0c37e4e101d64ae240dae6a8a85be4f17ad10364f36a59fa10784001",
+    "obj": "78f9486748517382ee3b3390259b22962e622473fb27f347bc793d0c6b6e670c",
+    "checks": 3,
+    "seconds": 7.47,
+    "log": "486bf0f52b4b8dbd30b465e65667ceb7591604347d4db81188d4e948a37b99f8"
+  },
+  {
+    "module": "BBPSecond",
+    "threads": 4,
+    "source": "e904109937809bcd86d2c7c0868f2299ecdeec6cd6192ed2f884c5ba7326233c",
+    "obj": "975c8464cd94582ce7b651fe9032d1b77d57ce3e3e8cd3d8af8fe630e1b3787b",
+    "checks": 27,
+    "seconds": 7.41,
+    "log": "5abd3828a7447811a26c32ab13d9154aa6f1f8628bab59a853e5dd7a44cf64ea"
+  },
+  {
+    "module": "OrbitBase",
+    "threads": 4,
+    "source": "078a6bbe0444a70bb0f0dd1c98c66050c738f53b0f6d270cd8d890efba9033be",
+    "obj": "50001112960da30d4ef2d0efbb13e98e2c12cccf76e69b209c29c53a9df90109",
+    "checks": 0,
+    "seconds": 9.46,
+    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "module": "PeriodCoordinates",
+    "threads": 4,
+    "source": "8ddbf723390c7170eed0f2e566b4f5c3dc127dd8df1846450e9ee66375758a28",
+    "obj": "bf6d44ab05d7e4adbc4926ff4122ca2d59c020b3c558e0d6f61eaacf074557ec",
+    "checks": 1,
+    "seconds": 7.99,
+    "log": "17c9608e994dabf8358825f85bb219c3dd5975009342f91128a5b41579ecafd0"
+  },
+  {
+    "module": "OrbitCoordinates",
+    "threads": 4,
+    "source": "b8b313ec7bef172b6c5622b9372530606076c8007f2a534f50b0c35de2c6f3eb",
+    "obj": "45ff1a4283c656cfbf3285ac3084f35fdc8a4a6dc28573ffbaf654abbbb0442b",
+    "checks": 2,
+    "seconds": 7.96,
+    "log": "e30c372f25f4aae995eec9b88f742c8573c7254d6a4fb3bc909b2c343e3c903c"
+  },
+  {
+    "module": "PeriodMatrix",
+    "threads": 4,
+    "source": "c0a22c296cb1ca98f3d12858203a8d2090ffc4526aed9825bda63b3f72f28e5f",
+    "obj": "11a07e3311cb5ef0911d076a9ffb0c1430409942f4405109342c6d796080e823",
+    "checks": 2,
+    "seconds": 7.82,
+    "log": "3346f66128b8b8f94454f0936cef18a90b9e13a6457ed06ae77dbcc84bf89ef9"
+  },
+  {
+    "module": "PeriodBridge",
+    "threads": 4,
+    "source": "15f974aa52e7cca007432074a0272f6b7792414a0bc9e3747f349797c3ca998c",
+    "obj": "53f7a13929c6a9e41786054ce8df6d6eb63545f15822a037c9ee46e43f2966f4",
+    "checks": 3,
+    "seconds": 7.55,
+    "log": "2d616fc9b9a16886fc40c19bcaf97211ebf10057f588aec9abb657b742768bcd"
+  },
+  {
+    "module": "PeriodFilter",
+    "threads": 4,
+    "source": "f17947768ba52a215925d019cd79fdaacf996f51a7f94b7ac19071e8fd981d80",
+    "obj": "7deb5e0bae1f83fe95353adb153483021098bab90da49d6b737fe3fe36d5806c",
+    "checks": 3,
+    "seconds": 10.45,
+    "log": "f678e63b4481e3d1f7f2783f102b48cdf6e85dc607a532a958fa48af0729f1df"
+  },
+  {
+    "module": "PeriodTests",
+    "threads": 4,
+    "source": "efa8ebc4023f7327e0bfcd32e9bba601a3a7e8a02f6ea4507952e2fc6cb81624",
+    "obj": "e9346ee6198b7075cb9fc74883d3acb179b78b284f6cc7ae97dfaabbb158b6ed",
+    "checks": 5,
+    "seconds": 8.01,
+    "log": "deff8dd8b922eccc6dd8b796e5a326b59ba7731308d9ed01cc24691a443e453c"
+  },
+  {
+    "module": "PeriodNumberField",
+    "threads": 4,
+    "source": "440249e3f4191e67150936916400cf9ffcfb14116de56ff5063ca13b98ed1eae",
+    "obj": "85e20c328c1ae194960c1976135d36ff6524d1b958b7b47958c5921281234ad3",
+    "checks": 3,
+    "seconds": 7.73,
+    "log": "c1fce3aa30e70d6b5e350d2f7cbe1baf524623d620e129fa39f46f62f9c26919"
+  },
+  {
+    "module": "PeriodSigned",
+    "threads": 4,
+    "source": "210bd0c2b7c154bf9754f1e4ad19ec63596d2a376ed16f9a75ce0adf171d4753",
+    "obj": "9714a3fb5201f72dba868ecfdc39b2a563221946e3a916f14f6d5fad0114c6cc",
+    "checks": 4,
+    "seconds": 7.59,
+    "log": "0bdc136e1894f7b43696f0c1ea6dbf0bb010a8fb7938418f21a0db59fb5ee70e"
+  },
+  {
+    "module": "PeriodClassification",
+    "threads": 4,
+    "source": "895a0598bff7ce437c215d6ef09669cd221d0943dedaac33d5634c00215c75d7",
+    "obj": "52be5e853f877db28cd1f0e049fbc47a8e3573f9e07a19494603efb0a04b8d47",
+    "checks": 8,
+    "seconds": 7.6,
+    "log": "f89b9d962d3dd1c40019f1f6bdc7b63ae1e7a4c560bd429c401c772fbc8333ef"
+  },
+  {
+    "module": "OrbitFull",
+    "threads": 4,
+    "source": "8b3cc3b262c5a541ae52908e53fc0317b05b75923a0480d7183be1214df3e8d2",
+    "obj": "10d1408092fac1ef25d8e3f68c30e7701f4222f1a45eb62e9d1a78eeb36da5a8",
+    "checks": 3,
+    "seconds": 7.79,
+    "log": "e5d4ce95c956168698661291767dbdffaadc8bc720a5c6c007d0fcfeb5e47be3"
+  },
+  {
+    "module": "PeriodPreprint",
+    "threads": 4,
+    "source": "c856b26722f54063850ac67accb0616551ea6614d693391999aedb0e32daf9d1",
+    "obj": "5c01e8e49a0d00ecc5e09608f7e12919b50679d8ab380e11d90f5ba3ff9f3711",
+    "checks": 3,
+    "seconds": 7.88,
+    "log": "31e7ae47b7ed24f46a3fba99b9d48b700ac82f26eb1a3007427639f6db90abf0"
+  },
+  {
+    "module": "PeriodSpan",
+    "threads": 4,
+    "source": "43c86e7a536da6d644c21983de3e3cac4449385ed1a7e0771886aa64b578bc4b",
+    "obj": "6ad5809f9ecb70d64ec99a5acfb20f03bc7c4852d02a702d573ce3a4894d6f12",
+    "checks": 3,
+    "seconds": 9.1,
+    "log": "b12bbb90ebb987d5c51986f1765634ef41bd6b09bb9d4d059d4207c0401fe5dd"
+  },
+  {
+    "module": "SummandExact",
+    "threads": 4,
+    "source": "3cb6903352f81718678708e180cf35f38343a94df5431c295c4e7975b5e427f1",
+    "obj": "9c95303602f5762b36dcba48d0c29daf8b13534fd3c249364fa504be65e04611",
+    "checks": 3,
+    "seconds": 8.3,
+    "log": "6ec4d8bb1dba32ad8829a107cb9fa5ca47a575ee2f26579f632e7a426a6ef1cc"
+  },
+  {
+    "module": "SummandDiagram",
+    "threads": 4,
+    "source": "3e8fd64259ef647c8d83e9131235dd30c6420968c7bf275c763a357d25fd9a8b",
+    "obj": "f7f408548af08105d33c0c53aa5ae1aa9943d3c253a2569fb22af71f8bb4afda",
+    "checks": 4,
+    "seconds": 8.41,
+    "log": "366a7994880fdc1c8c79026520932cf730f18a4d68bd5dc5d0c9867aeec3e4f9"
+  },
+  {
+    "module": "GeoSmooth",
+    "threads": 4,
+    "source": "96f4c64bf4afe70f10abb170497adc13196d1e72ac89abf6b2694d3d4f1b32e6",
+    "obj": "c4435b3de1ebeb17804a550e400bbf0cd63a81880c012f48f6abc6dffb1a86d8",
+    "checks": 3,
+    "seconds": 9.24,
+    "log": "42d9b3a22dbb413bb4971bba9347c45b52dbd23d3fb06133e532b3b4534eb9ef"
+  },
+  {
+    "module": "GeoData",
+    "threads": 4,
+    "source": "2765d38400c8f24451de6f3cd9a6dd78e1b3c71456da97314f69ca91a6123df3",
+    "obj": "0cc4b1e2c89b8b3b9c6a517dc0fee7dbe0644ab072d9cab0397ddcf47a754f0a",
+    "checks": 0,
+    "seconds": 7.8,
+    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "module": "SummandTheory",
+    "threads": 4,
+    "source": "b1fb83d1e1970fb6460d51c6a08a531ee9f7ed4e8687aae051d6b9d9880c2687",
+    "obj": "7f82b8387469b0873dd89cec9101bcb0b8bc186ec81c588bf84367d412f61621",
+    "checks": 4,
+    "seconds": 8.31,
+    "log": "c63c26afb1bfbdc8fd511e1cf2aa8636833edd4816f0b75ce7a15f4c50045066"
+  },
+  {
+    "module": "SummandStalk",
+    "threads": 4,
+    "source": "2296e6a7911d2c1450337a684c0ee168f461b78b9e34f44351192ba5c8674274",
+    "obj": "36087a3974ac39905920e4c7f29cafe1841ed2362494a846b93678de2b0b7e10",
+    "checks": 4,
+    "seconds": 8.9,
+    "log": "abe46f5a4b6ffd9a1b0f7b8f5a836fa7ea93c6aa1a58bf0fe47482f2b7cfaef5"
+  },
+  {
+    "module": "SummandTransfer",
+    "threads": 4,
+    "source": "609547628e40719cd340188d730da4f33d0b2f15d972ac970488bb23817d8eda",
+    "obj": "94886147e0ae6f7ce50e2dd53bdfb0bef852cd556715130264c638ec4ed7a2a5",
+    "checks": 4,
+    "seconds": 8.52,
+    "log": "510a4d1ba6b873a29d7777f64ee8bb0f1495d2b4da7dc7c6a3a4cb62d8cbf954"
+  },
+  {
+    "module": "GeoProducts",
+    "threads": 4,
+    "source": "ff37c7f873cc79f1790cb16419ddca38870cab67c4b7ea96a31d5677c9f74298",
+    "obj": "8edb86cf40847ab1c0a21388833fec62e43a31726de38f1f30843ba057d5e2b4",
+    "checks": 3,
+    "seconds": 7.81,
+    "log": "6fa4dd18cf8423c9fcb7ff60ba5d8e8514171efb24bf6b3ed5cc128204f012e8"
+  },
+  {
+    "module": "GeoDiscs",
+    "threads": 4,
+    "source": "f7a426cd722d550d9f4b088b2a0ba6c75da2a3b3f9ffa9cc82d8944196e703ed",
+    "obj": "f86a0ba103fdb6405bf612a7d502fe0d66644d603305da853d6750ff6ab61313",
+    "checks": 2,
+    "seconds": 8.08,
+    "log": "2b6c5ff8a13ca0fccb4aa81890f1965017955fc837b0710d86e08b353d4ff7b5"
+  },
+  {
+    "module": "GeoFinal",
+    "threads": 4,
+    "source": "461772cea5b20b58244d5155c48227f4abd31080e7bb56d4f0fdf728dc1d47e6",
+    "obj": "fc57bb86dae613d34d89a0890e2fa2c019035362356ae37fb2d93bd071a95e29",
+    "checks": 3,
+    "seconds": 8.31,
+    "log": "114ab434e345017bfcd5303f173fa3d61d0e9bf691172766d01114175c869cc4"
+  },
+  {
+    "module": "SummandComparison",
+    "threads": 4,
+    "source": "c77f588e2c6e404be5cb4619b3c1d05ccd3e6dd8a8f5ed3a125a98c33d2c25e6",
+    "obj": "195ffb594cedd975f145ed9618eb8c1b85953fac44afb858e584f54e80e4e684",
+    "checks": 4,
+    "seconds": 7.9,
+    "log": "42045674f751607c2646068b41be9ec2c2ef440188bb77d44751ecfcfbd85acf"
+  },
+  {
+    "module": "SummandFiltration",
+    "threads": 4,
+    "source": "3ff8a5df3a3aa8df2fcaaa2c63e888a8ba9f063160ec1f38b73a3f00ad340b4a",
+    "obj": "8dd0137b867d1ea3a4222fd481775220093a9d9bc87393d5ecd6833d1f9215a9",
+    "checks": 2,
+    "seconds": 7.55,
+    "log": "120dadf11c84af6047deef7d258f346383adedd5c964aac793ece73c2a52ac22"
+  },
+  {
+    "module": "GeoPoints",
+    "threads": 4,
+    "source": "f30af3b426b977acb42c2e8c42bfbadbba51613d0a6ba3aee71cc924484a18cd",
+    "obj": "1f005521e88de8dd332dbf9cbf0fbd5805e82eaddefca8bed8e6a0e5a063ee26",
+    "checks": 3,
+    "seconds": 8.26,
+    "log": "2f5170075d175ae8113b392bd72d58455def4227d427d6f2b0bfda9c7bf69b18"
+  },
+  {
+    "module": "GeoRelative",
+    "threads": 4,
+    "source": "84dea49f86e37152a5feb87a17e2aa2ce364570dcc00fa52804168306401b02d",
+    "obj": "2830f48d6b8101ed1e55f4d596d2cfe9e07cdd3b820df3e8aac2757560babb8c",
+    "checks": 5,
+    "seconds": 8.61,
+    "log": "9f7a464a36510dfd0847ff6f1a4ff695ff5dece4c85be7f91e45a79c6f05dbd9"
+  },
+  {
+    "module": "OrbitReduction",
+    "threads": 4,
+    "source": "4a5d443b7cbeb814107d751401c35bf4b30e8095a4e4cab5cf922fcdd4c3eb85",
+    "obj": "3573371681629b9237f8cf24ab8938c7c29ab7402990e9466e5e20eb75947122",
+    "checks": 4,
+    "seconds": 8.2,
+    "log": "91b54a0e42aaf57230bc187d11731aacf2ff3178aea872ded3535871df0b8c1d"
+  },
+  {
+    "module": "OrbitDirect",
+    "threads": 4,
+    "source": "4d24c6cfc40410a7379021b7198dcf98e53444ccfbe15a5d917024fe7a3f7af7",
+    "obj": "c0b6f162ee7ecc8dff1850832b0f0c10a432e541f158847788b0c753254a7f85",
+    "checks": 4,
+    "seconds": 9.06,
+    "log": "bf70c5108a60b41744a9ef62e3d115b098c2f73377631d5672f443238f32628f"
+  },
+  {
+    "module": "OrbitUntwist",
+    "threads": 4,
+    "source": "21613d9a0d5d94c060a77dc53ab6c9ee90bb3ebb4b558600533df0b4a8e1216c",
+    "obj": "aa7d2d54de0f01498f0f06d0258a35cef5183ba11337fc346d533c4b8bcb8763",
+    "checks": 4,
+    "seconds": 8.89,
+    "log": "5563c12817af8284d726376c7d8f3a0284d08c4423c11eced3acfa7d90be0981"
+  },
+  {
+    "module": "OrbitAmbient",
+    "threads": 4,
+    "source": "f2c885426a2031f2a548f3281d03cd3a24007afd46f26fb1bae911828d944058",
+    "obj": "03c9e8765bc875bd6f77cc1368c0e82cdab2fda474a035385d46aaad24af2ed9",
+    "checks": 5,
+    "seconds": 9.2,
+    "log": "1859f72e6b85f648eb95c6e391604b365ad3047cecd8d3b5f1e7c3d2e0f8dedc"
+  },
+  {
+    "module": "PeriodGeometry",
+    "threads": 4,
+    "source": "3e4645c23345d0dc07eca4d288b3d471e292beeb5132e84631e611222ad6ab54",
+    "obj": "b716d42a17aa7ff5bc2d69b6f679119a55c9606aca07d7168962e19bdbc3e9bf",
+    "checks": 4,
+    "seconds": 7.71,
+    "log": "4cbaee7f49218671563d5ea4628f52597911eb7282522c61a6f7387ff60978c6"
+  },
+  {
+    "module": "PeriodTwoInputs",
+    "threads": 4,
+    "source": "c18ebb6de67d463f81d61dc0e758823fb3c9d437de41a37dcc58038bd0a51d9a",
+    "obj": "9f4daab310c397541a4eb7f9b9e7113e81b3accd8b22539e0adbf275375fab9b",
+    "checks": 5,
+    "seconds": 7.43,
+    "log": "4b5dc56f5af988d9da0809d0880f8842e7d992c260d1ba686f95a13cd6f272da"
+  },
+  {
+    "module": "SummandRelative",
+    "threads": 4,
+    "source": "6252bac7c7f82056aff1ef6ee04ca9e2a48595c1881d8ac15f3b7c18dd8d5add",
+    "obj": "d68fe0cd845e09009cd0c75aad3ac72f920718d186784e144c6c11c46d2496a9",
+    "checks": 2,
+    "seconds": 7.96,
+    "log": "1db45303f57901a2490d7ed175cdf548a1b64da26e1c3b81f8a67555d719281a"
+  },
+  {
+    "module": "SummandProduct",
+    "threads": 4,
+    "source": "1287ab852405bd1f828e601fb1f96d881e52d64f7757c56a9cd016fa47dbed89",
+    "obj": "273fc8c4c30f2232baeedcfbf455ec80d181d4a6899d34aa525d59355d01bc9f",
+    "checks": 3,
+    "seconds": 7.67,
+    "log": "9104736ec8814af5b200f5f6e695a0a62495fca79454a45d33480787f3372f57"
+  },
+  {
+    "module": "PeriodConcrete",
+    "threads": 4,
+    "source": "532f1c249af723d43e692cf33669631beb062ced2cf389d06bb27a34fe82aff2",
+    "obj": "a9426d1e305d0a70f14361eaf4287d4695a2a5f0d03d497ee9c5fd17daf834cd",
+    "checks": 3,
+    "seconds": 7.79,
+    "log": "ea6b0a9ddeb883cd9f28d03883731a5ff64e828ccc8fac3309fd5d11c6417bc6"
+  },
+  {
+    "module": "BBPPeriod",
+    "threads": 4,
+    "source": "69cba7809a04ae4139b337ecfc227cdf282e07bc2166f603929df71750ed36e6",
+    "obj": "0b7647bb26cd19110fb5f9c6be5bc29b856ea51ed5b3ea273ce9c6aa5d469c5a",
+    "checks": 35,
+    "seconds": 7.51,
+    "log": "d51b1b168347577912a0a7261ca59df628ea62933eddb4e3bf9a545d5e5c0a03"
+  },
+  {
+    "module": "AbelDefs",
+    "threads": 4,
+    "source": "1bcb95c660f7bf72c0504ee6521a20ce3692baa28abd9f5eabb1d28b90e3fed2",
+    "obj": "3f054bf185b24443cf9bed42c9358bee18e54c0c5f2d567cad7c385ec975171b",
+    "checks": 0,
+    "seconds": 7.78,
+    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "module": "AbelOk",
+    "threads": 4,
+    "source": "e486b7a04e417ba5bd097032c04f146d5431b63afe6e18ab4f58dd59d62b5316",
+    "obj": "b7f294f3b8aba095257b61c5c94a85d20f53685daf821767843b45bedb723d1e",
+    "checks": 0,
+    "seconds": 7.83,
+    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "module": "AbelPeriod",
+    "threads": 4,
+    "source": "46de56c626634f917b2d7d4c0b63247a1816f23e2f0df578c6b84908c3c98a64",
+    "obj": "7937b811cdd5feba7bbec6fa81c65d7f0488f29ec08d4fb1a8a8871b0c0340ab",
+    "checks": 0,
+    "seconds": 8.3,
+    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "module": "AbelTrace",
+    "threads": 4,
+    "source": "a499a81fba6370935898165962fa624a65fb9e402afbd369d60dfb607a0e4f7f",
+    "obj": "9484ba580d4d1800de6b1d0b1d67b44ae9fe06f463cd07b2e04e8ba4b0b57743",
+    "checks": 3,
+    "seconds": 8.0,
+    "log": "a3f8a10e1b86a56fb31d79b53b0b82c9b2999c64e267ed91abcaca628b37dd60"
+  },
+  {
+    "module": "CatalogueAudit",
+    "threads": 4,
+    "source": "63bd1faaf8893a896e5c781b91932e730bc3ab0315e546161efaaf0c7f795f37",
+    "obj": "72dceabc921f6071e93447d2d0a80b876b8ea643cbf920e08e705639d410430e",
+    "checks": 0,
+    "seconds": 8.54,
+    "log": "86209c3abcebc57483bdf43a3da311e114b9a95e1d59accbe98aa9a888cd4510"
+  },
+  {
+    "module": "DegreeAudit",
+    "threads": 4,
+    "source": "05ebb6b27811782def53f6e6163d41f971f94eddd86a63cffea7cbfda488fefd",
+    "obj": "7775cef4d94f671bd92422ddcacb008ecdc878eae5bca450ad4500036ee84f29",
+    "checks": 0,
+    "seconds": 9.07,
+    "log": "e1f5cb1bf95eed81c6cf7ee2b549c4980a8601aa2e180365a16251ec90ff775d"
+  },
+  {
+    "module": "ForcePlace",
+    "threads": 4,
+    "source": "b502e269b7b45a8c713d04747c0e03406ea2acea585ef8839bdd8859347afd66",
+    "obj": "fb17131282811d4ac304a1d3a2455eefca9942d5bd970ca4022a3489dc015aa5",
+    "checks": 3,
+    "seconds": 8.35,
+    "log": "2b1af420f203e926d318afaef9d5df3c459dd3e9fb3deaedb2df6c21483e7815"
+  },
+  {
+    "module": "LogLiftField",
+    "threads": 4,
+    "source": "ddd832204cd3f28165ce5c90c037c3ba56487e3105ccf32f8319b32ebf9a842e",
+    "obj": "db3e5bb9e5e7db373cf0ccc5ac94710efac0bd150cf5b3bda0ea172238039c56",
+    "checks": 2,
+    "seconds": 9.13,
+    "log": "aa5e51b4e3fcc0686219b569c0a97d6d74ec41709660f47806d928aebac40adc"
+  },
+  {
+    "module": "LogLiftGroup",
+    "threads": 4,
+    "source": "c16fdde66dd30a383676a368e154512f911254572c7279398490a260b8721480",
+    "obj": "3766ab4f834850b42797ea06815340ec8f2bb2a5678f50d1da5614dce67ef127",
+    "checks": 2,
+    "seconds": 9.34,
+    "log": "27aa1a650959210e0a206b46a7fadd963fbdc361bb4935eed3bb67f787ddf79b"
+  },
+  {
+    "module": "OrderSines",
+    "threads": 4,
+    "source": "0facd62526bcfd36d5063c0c8c2189ea35d13a3a0ff5a9f8719064c149e538da",
+    "obj": "c5a32f9890367b0e3959208e3df405306414075e181f7e4d8a3e2527f5f73a69",
+    "checks": 3,
+    "seconds": 8.73,
+    "log": "619ca3881d3a9fa3ec7a0028c59a0aab15133e59135f1808449f2c0d4493848f"
+  },
+  {
+    "module": "OrderUpperBase",
+    "threads": 4,
+    "source": "ce2081f13eb8eabc3d1dce882ff73e232ad0ec5248e126c95023c2bcd87bb037",
+    "obj": "b3a78ad069bf175b7c16874dbd141678dca161e6477cf5aec6dd5064cdb8aecf",
+    "checks": 76,
+    "seconds": 32.06,
+    "log": "9a76750faeef3c0d1039f8795f4e59e26b49a8e42d8f5d1a35b3eeff6fc05305"
+  },
+  {
+    "module": "PentField",
+    "threads": 4,
+    "source": "a6d745d8df89710c1d81a1227f5bc9480ab40b71b91ca63fd71fe5059aab54f0",
+    "obj": "5bf1560ff3e12453f263e6a1b61481c96df5974efc6de92b687d12dc6011524d",
+    "checks": 0,
+    "seconds": 9.56,
+    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "module": "PentSym",
+    "threads": 4,
+    "source": "b7dbd5d6b467e22c31d833b5c4e989022cd59529679f389a14056915dcce2215",
+    "obj": "61476a749c21e01659256d14762e03fbd0260d23c25b030ce5f05ad8ba699764",
+    "checks": 0,
+    "seconds": 8.56,
+    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "module": "PlaneFinish",
+    "threads": 4,
+    "source": "83a3d6b8e1c37ecea7c3cd5e47a78406d787614b0d8284d633820e749c65c030",
+    "obj": "1ac85809a8ca6c72690a76edca32f29d037e6ad6ab6f5857b8d7fac6352fc35a",
+    "checks": 191,
+    "seconds": 55.52,
+    "log": "c2d36eef3cf1efd3bcfb7fe177219531a588747772652d2a762fa1afcb91c4fb"
+  },
+  {
+    "module": "Section13",
+    "threads": 4,
+    "source": "0ea235570b3e11cca541a7bc1fd3fa31041298c6f672fbcdc9c56f2e25d4403e",
+    "obj": "e91c8b035e0ea44028740dc22e2d37f3132d4c64f3137814c572c8843ad99386",
+    "checks": 7,
+    "seconds": 8.07,
+    "log": "c201de0eec6c7adc58e8b7078be616d11366a8a80e3a0028f8f04faa86c45e36"
+  },
+  {
+    "module": "AbelCircle",
+    "threads": 4,
+    "source": "65cc8c687d13819c7aa9f1749f1b2e6eecc060dc99d139a78319de295a570d8d",
+    "obj": "4c3457eb935f9c5d6342be2d9a711091348fd2f62db626fde8187bf384c96874",
+    "checks": 1,
+    "seconds": 7.62,
+    "log": "a422dded797c2db4444927a06e90f62b61fc9d3e745947994f1af5e4bf57795c"
+  },
+  {
+    "module": "AbelDiff",
+    "threads": 4,
+    "source": "88c0c09d9932a9e1e2037e09c061be48f2b80eaa1ce863b3cba935dea4c6309b",
+    "obj": "40ca372235d9db93c50cd4bf84e5fc2ac2efd372d505b8b4615536efd766dd2a",
+    "checks": 0,
+    "seconds": 7.69,
+    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "module": "AbelFirst",
+    "threads": 4,
+    "source": "8bd79fe5120e49a8ae4d6dc0a927d0192ebc25ebd2e0d4169577111b2b2ceaef",
+    "obj": "235f3d7160e7657567ac9d077e3b505bc273f073e5b5e87b6955ca8a61722dc6",
+    "checks": 3,
+    "seconds": 7.4,
+    "log": "61a1e9e1808ab3fabb60cbfd5bd0d624630708cc8b64498587a9ac7c2199d77f"
+  },
+  {
+    "module": "AbelMoments",
+    "threads": 4,
+    "source": "9f31595684e14d481e83e247188cb3a890507455b5d1aa0e5d08ea3a7d0ba015",
+    "obj": "320c773f89919315df8ec0b547017266819d2fe0863c03a2641f65c2a340d7fa",
+    "checks": 3,
+    "seconds": 7.96,
+    "log": "4900aa24c94a7299853e3a9764fbe439f35eef7a12fd6f885875f7cfc899784a"
+  },
+  {
+    "module": "AbelP",
+    "threads": 4,
+    "source": "bd61c7351636ee1a41e653ec0325e464716c5c24b51d364f78ff9109e977a8fa",
+    "obj": "40fdd08dec261c1df24cfcde8361d6367c944d24e36e39c60c4f405bd3639afa",
+    "checks": 0,
+    "seconds": 51.75,
+    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "module": "ForceGrid",
+    "threads": 4,
+    "source": "324b38f56d5020485f5204052b2149fcafd1045ddb23b22bee461f007dae2b18",
+    "obj": "ffbfcb02244fa03b66782560d43179af38ffe0f8bafaa37988bc15f9cbcb2b12",
+    "checks": 2,
+    "seconds": 7.64,
+    "log": "9eddc34a9598232a38116b68df99fcc2c27747484afc29a0da38d05da431c82a"
+  },
+  {
+    "module": "LogLift",
+    "threads": 4,
+    "source": "b59fec0ad9006281b4132c1f9cb6cba041d56ed418708817764f1cc0296de096",
+    "obj": "e13833772a6ef581a61054c18d730941643bba02c1bd757cf69aa5ec535a2762",
+    "checks": 1,
+    "seconds": 7.84,
+    "log": "cc1a56c9eb7d94ccfce1ba15245b2c6e3e7c98d57f69e09dc5d9cddc2c6453e0"
+  },
+  {
+    "module": "OrderPositive",
+    "threads": 4,
+    "source": "7fd02808a8f4da034f6688898bed48767d7ec134cc92b08590042be70221b621",
+    "obj": "e161358ae507c95478bc70ffc9c8f899a9ad86465a2684eabf44d5ad46a1f03e",
+    "checks": 6,
+    "seconds": 8.08,
+    "log": "5724cada9deaea1526cbb774fb3c4a249aa117a7c3c0925bfe3e7a060a31bed5"
+  },
+  {
+    "module": "PentRows",
+    "threads": 4,
+    "source": "64b4f8e9a788fbe59e0c5f70cdfa2b36f979502194d9b8724e9b558f2cc7a6fc",
+    "obj": "bdf969e951bb769ef4c0e6a799eb59f48e36f7ac9e6a04d49f679e4dd599947b",
+    "checks": 0,
+    "seconds": 7.53,
+    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "module": "PentTable",
+    "threads": 4,
+    "source": "f29927555a78686ed5f436c79448f1616f51d09dcfabfb0e2d97d92a4af4ad75",
+    "obj": "b6b872b38e8d8986915c5097483e58a668f799b42246d0cb4da4bff8dc94becd",
+    "checks": 3,
+    "seconds": 16.04,
+    "log": "0b9b96f39988b2a39bd147ac3d25a28b7c4ac43a9430f0fac136631fba198d10"
+  },
+  {
+    "module": "PentWord",
+    "threads": 4,
+    "source": "24f275a629917c1445cf0120c23cc0a0bed84ad74812c2a0520a7478f056742b",
+    "obj": "0fe09a03239946088469f30eabdcd3fa2a636cf404a0ba6b2174acaa60ee13f0",
+    "checks": 0,
+    "seconds": 9.22,
+    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "module": "AbelBranch",
+    "threads": 4,
+    "source": "6755f1bac9c843983459c5e759ebfeb2cf8f7f983074af009447a4225421217d",
+    "obj": "4c2f3ef0153a65f1435e5ce9ee2483729a8328688bcf1ca8fcbfc2401feee7c4",
+    "checks": 0,
+    "seconds": 12.31,
+    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "module": "AbelCorrection",
+    "threads": 4,
+    "source": "83447aa466cb85a8352984ca0f1bfc29731a4adda63d5be9d1078330c6f37e31",
+    "obj": "f79e31abebc7e2b89072c2141da04e95e8e7c490a8941b248500fa7aa45ad7bf",
+    "checks": 0,
+    "seconds": 9.03,
+    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "module": "AbelEuler",
+    "threads": 4,
+    "source": "d15f42e6d5742724ee3c45af377bdbd121f2f4e21912efcdfb7f89ebe0c39dcb",
+    "obj": "219dd38b03f550c4e76e839afb2097bc6e38aa7d44faef90f6a6131d78056ade",
+    "checks": 2,
+    "seconds": 9.87,
+    "log": "b3bb5b435cd90d61d050893b46d617bee81e2a52ecdf91b2ab22567775009966"
+  },
+  {
+    "module": "AbelLiftMoment",
+    "threads": 4,
+    "source": "cd7e4ced7ce14a70b4f12cdf37e3f973ae48ccf96fb03b4573d32ca56bedd8be",
+    "obj": "8b8d58fd2bc2ab4eca19501f4c08afdaa043877fb54cca8971acb0a073060a0a",
+    "checks": 1,
+    "seconds": 8.71,
+    "log": "7f03d847e646eb871adf59168d6c45af8eff7632bad668914ccebc4526cfdf6b"
+  },
+  {
+    "module": "AbelSlope",
+    "threads": 4,
+    "source": "7b7fffb7dc40070c6737451c79bfb72025b89923f392c24a7f4182638263b9d1",
+    "obj": "6a9b24b30d4ab2e293fd56ba381b8118e579afa77f381f104886b945adc0ccd5",
+    "checks": 0,
+    "seconds": 8.73,
+    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "module": "AbelStationary",
+    "threads": 4,
+    "source": "deeb4ceab797b49d948de55c04d599f1f8c175206493700d1c95d6817a2775be",
+    "obj": "eebc76cd29d9c70f3faf8e61fa87ff311a15fd5dc678825853f9df2fd22723d7",
+    "checks": 0,
+    "seconds": 8.46,
+    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "module": "AbelWeights",
+    "threads": 4,
+    "source": "5875a2acc5e3ffca933954d2c3ccbdffd7e252d2b04bced0fa7838c5776c248a",
+    "obj": "f319f3c5f20496a57374c0e94a586fa3e420ec059ba01d7b3f3f924fee6d3e35",
+    "checks": 2,
+    "seconds": 7.45,
+    "log": "6a87af3c6beb650eade86f47222514145aa0d6b34f884c5accf488d26f9ae731"
+  },
+  {
+    "module": "ForceFactor",
+    "threads": 4,
+    "source": "bd4b707f781aa4021b7112284620df33e974db66a4988cbb74683a0587bcddac",
+    "obj": "1fc52a4f512de85b290dfa79f10ddc5828f3497443550ff423b4da12c638f009",
+    "checks": 2,
+    "seconds": 7.55,
+    "log": "7ddc955717a7d75b0dced21ed9a3746dcd1bf55022983c751e57794e7ec693dc"
+  },
+  {
+    "module": "ForceSeries",
+    "threads": 4,
+    "source": "bd47b320460a052af24c9dba70fadf9c5f268717c1e829cd75035bd7f026e7a5",
+    "obj": "3c411d8cde9e4a31c03a20a0b68a0a58dd966c6bf15cb49438b23d72bf3a0069",
+    "checks": 3,
+    "seconds": 7.55,
+    "log": "28462bfb1ae56c14e82a03c49ce1d145d7c32cac7e3cc6e48d06e2efb1542bbb"
+  },
+  {
+    "module": "OrderIff",
+    "threads": 4,
+    "source": "1aeec209a42d13fccbdd70339342538e4fe6e2b4ae1cd0921de9465e8220741a",
+    "obj": "ef6cbde28ba400cb8000c27b130e99a4ff1f79a370afb73bd6d213889ddda111",
+    "checks": 2,
+    "seconds": 7.44,
+    "log": "1511491e153f82d72739af5b9c7f8978f582ed24e37ff52a3e159d20d34ae57f"
+  },
+  {
+    "module": "PentBalance",
+    "threads": 4,
+    "source": "d1898cbb85ce106b696ab7d1a99e40bfc7891ad490cc3df4ecc39de711470a97",
+    "obj": "490002727b428767ad28e6e610c6c93a7ad4615b1d5d0f4f5784376095447f76",
+    "checks": 3,
+    "seconds": 7.8,
+    "log": "044010fc08043695c0a9d46c5d5c810b9bad60f38a8bd195e4d067e3c5cbfa5c"
+  },
+  {
+    "module": "PentLift",
+    "threads": 4,
+    "source": "d69d2178b7321a3afa2a44d23c8c2cb36259bc88c6a1ee7d343ecb83dd783ed5",
+    "obj": "9ffbe1c708eba60b85578ff80b518f702ae9d428b852f29ee358446fbe374cb1",
+    "checks": 0,
+    "seconds": 7.6,
+    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "module": "PentSeven",
+    "threads": 4,
+    "source": "c5c62006731e351fc98580145aa8642500ab1294cb2614ed9687391418225d71",
+    "obj": "882f6f4ab801ce95155d1c69a41c8d4a87976568c61ac3e4f22384ae5e3a61c1",
+    "checks": 1,
+    "seconds": 8.52,
+    "log": "4ce867197aa32dce75e5ccb9a6182f7afd4836daa0d7acf2f723585393179166"
+  },
+  {
+    "module": "AbelFinal",
+    "threads": 4,
+    "source": "2c06963c1f43b26d838d3920f7a9b5d110a6ef1f24e18f51a121e5b2867e363b",
+    "obj": "cdb25d6b3f1c43bc7e655ebbc6431616f7c249058c6003a76cebca2970ab25b6",
+    "checks": 2,
+    "seconds": 8.05,
+    "log": "95b4411734ac52c204ea5f752120343a6356878cfc0741d5420f367d18f1c2d6"
+  },
+  {
+    "module": "ForceCandidates",
+    "threads": 4,
+    "source": "169f0e22fc0aab79c68132b78e1eff97eaac06196288eabc3818e16de11c3f10",
+    "obj": "0e0b7b527e6852e1483537cd6b512ae6cefc136aee4d0d2d68cf97760bef3079",
+    "checks": 3,
+    "seconds": 8.0,
+    "log": "4a341fed44553aa6396f212fea47bbd082e91247da7ff2f62d506ed80069c720"
+  },
+  {
+    "module": "ForceOrbit",
+    "threads": 4,
+    "source": "fa611708ec8f2d74f7f851a637e38b9dbc3c87bce4145f6ddff599eef122f740",
+    "obj": "1bf164ba2f518f4839aacba4f04cdc24068b3a6773c80974d64a5116d6a062f9",
+    "checks": 4,
+    "seconds": 7.78,
+    "log": "eeabdd34e3fc12c501427a003ffe169c84a830f7444d8bb5c5b78bf699c93734"
+  },
+  {
+    "module": "ForceResidue",
+    "threads": 4,
+    "source": "146f3a0575e251c2b4a223d2a578ebc75d45ee5655083a479c13a8cb0372ab85",
+    "obj": "f02b9a34a1d529baa5d7104220d51a9d2f660f2833beeb0ee1c32099cd56bffe",
+    "checks": 4,
+    "seconds": 8.75,
+    "log": "e0c8d31e4f5ca8e2766c5b9983219694ab76d30263e7264c7ddff52cb394f950"
+  },
+  {
+    "module": "ForceTernary",
+    "threads": 4,
+    "source": "5db812eecf9756e19ede00610f499dbe7067eb2fb2330772fa96642e3e1e51fa",
+    "obj": "cd9743d942cc04ae415f2932179f29712c6f007cc699d9f4f620d5aa79ecec24",
+    "checks": 9,
+    "seconds": 10.4,
+    "log": "02071230c9af425e4f4115f5e8cc793c96317b084ccb248917b6865329e251e1"
+  },
+  {
+    "module": "ForceTwist",
+    "threads": 4,
+    "source": "2c0e4ddf90ae01abb60abb5188599c08d5e6c24df6c1d78a5f685466d081e878",
+    "obj": "fed09449117435d9f7a8c3dad7f48990eaf6ae7fe16504af4793f4fa68178ac6",
+    "checks": 3,
+    "seconds": 7.89,
+    "log": "a51134049c0a7d1f9fcb0a924958cad6ffb12f49ab0ba2a291787011dd0d89d4"
+  },
+  {
+    "module": "PentApply",
+    "threads": 4,
+    "source": "8e38ae69a518a129e41e11669ac7965563e21f5d9d0cb5f81f0e09bb56eb8e7e",
+    "obj": "7982274ec131946d2b2a916aae7eb09f0b811728860c1caf6d0563bbc72a5532",
+    "checks": 3,
+    "seconds": 8.53,
+    "log": "c93ac0eadd707411fddd579606692854fc0fb876341ac0fa5f48e38c95e9f8ee"
+  },
+  {
+    "module": "PentConclusion",
+    "threads": 4,
+    "source": "6c5dd5082ea6b7a5535f6d7e03c97fc80d3b68a352f65753cf5e36e288feb362",
+    "obj": "ddfd175bc5ac8390fb1c9dc1560003b7fe2422f7a4044817ad17535469510823",
+    "checks": 2,
+    "seconds": 7.84,
+    "log": "51463a0e06dd88bb097f5a9c4df130cef04e5a3ac97a758b463b65a1ecc2fe96"
+  },
+  {
+    "module": "PentMembers",
+    "threads": 4,
+    "source": "4d8f553afecb3304b9b96ab88a776b16632444769be226a0f23e82a7899b3c3d",
+    "obj": "dd710890dc87fc96b2f80c741b95cbaf4075972a01b2a60780b7b7e0170a0aa5",
+    "checks": 1,
+    "seconds": 9.92,
+    "log": "ed736ee4db6255abf32ed7f96cacff19fc04abadcfec53e03dfde9a90a06a5e6"
+  },
+  {
+    "module": "AbelLattice",
+    "threads": 4,
+    "source": "5fda7c0cf5c59df69559fc4ba773b627d85555b1e3a771f5f2fcd3fc7839c4f8",
+    "obj": "056cc59899db2fe7643b942ddf9441726f920da7aac86865a9b827c3c70a1857",
+    "checks": 4,
+    "seconds": 8.88,
+    "log": "d89828fc03e002f34c9be34c422ea562c288c55c879ab93bedcb82c8d4a5af7d"
+  },
+  {
+    "module": "ForceDyadic",
+    "threads": 4,
+    "source": "2412178d5f5425afb915fc9cfecb88d5ffc856257bbb3378baf8e4a22bd97061",
+    "obj": "23a462b5bf8edb5945826aafbf4fc69156b0b876e8c02bb741af9cf3ee28ff14",
+    "checks": 9,
+    "seconds": 10.83,
+    "log": "f7b481913cc98eb10034e0cefde3bbb4c3e49bbbe1a6d5bce5ec4069b954c022"
+  },
+  {
+    "module": "ForceFraction",
+    "threads": 4,
+    "source": "5f3e5f97d62649c566ea3265eaeb55c747cd5ac62609663c92addcd1d7b10bc8",
+    "obj": "457ae0c8544c77ed4fdd7704950f584774a59b98094de16e5c68fabf75fb49af",
+    "checks": 11,
+    "seconds": 12.4,
+    "log": "1d5b120de4bc292a7bb9e1678323cfcf6580490c38b093b6d9a2f5296186c049"
+  },
+  {
+    "module": "ForceProjection",
+    "threads": 4,
+    "source": "9d44da0cedc3bab9ee8c25c50fe9db38522129382aec370e113b96a3c91b6119",
+    "obj": "5e33cab5e20c2fa7913fa6019c4c555c7a392ef6efe1068dd15e674b64d1fd21",
+    "checks": 3,
+    "seconds": 8.5,
+    "log": "b2128a6d5b7cf16c82d5fd38e35e8a5aace3c7faca53257bc648e8808e278b2f"
+  },
+  {
+    "module": "ForceExamples",
+    "threads": 4,
+    "source": "4b5683fac7e53a47c39994c7ded6973bd2257aa1c700fece837872bff838a835",
+    "obj": "4754a4b59f3b7e032a90ee8cc42627862295c2d3d8c7c4c294988b742d5da9e9",
+    "checks": 5,
+    "seconds": 8.36,
+    "log": "071401b228af1cbea808f7d8d6197a3a4c5436d927871c9ef5d6a981300d6277"
+  },
+  {
+    "module": "ForceComplete",
+    "threads": 4,
+    "source": "27c5c686e3a9ded609d2fc83958f7e31a3c3f56afef73346e842d0a72304adbf",
+    "obj": "143f956077d4d2c517eeec13e9bb2e85fde069206de69faadaa280b6bbab38fb",
+    "checks": 4,
+    "seconds": 7.91,
+    "log": "bbf23b4bc9c2a9c7829589bbb6c3d2027a86a29858907d28f53a171a91bc33bb"
+  },
+  {
+    "module": "BBPFinal",
+    "threads": 4,
+    "source": "d2d6bd380c6d65277cd499f03892107e10a3dd942d93923cab58d4f0115852aa",
+    "obj": "6e5b6c192a8c9ce58bd73711d0c92ab0097d772efbde10995e2b955f764598ec",
+    "checks": 39,
+    "seconds": 8.09,
+    "log": "9abba978149dadb274e1c21b110ad7e6b023c491dc11ac6eeb65cffa1b26572c"
+  },
+  {
+    "module": "I180Defs",
+    "threads": 4,
+    "source": "af8eaf7fd68205b3a1daa7a5e6da769c37c8f0548b0606c6c6abfc4bbc146ebc",
+    "obj": "837383ae348b5c870e679c7f74ffa02167049a2c2a46a04efed6b958ed358b04",
+    "checks": 0,
+    "seconds": 7.79,
+    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "module": "I180Calc",
+    "threads": 4,
+    "source": "081a05f84da65ef9b0277f037e31b39e3a148afb0c471d4e4536a210b01b1df8",
+    "obj": "95c9bd48f011756c54702a6a94bbad594eb122af0a4be39d41588005adfdab76",
+    "checks": 0,
+    "seconds": 7.95,
+    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "module": "I180EmbedDefs",
+    "threads": 4,
+    "source": "4a7daae005e244be96b60a6c4b1fc21a2d130f03ed413ca4ae6f33fb8659887c",
+    "obj": "e74543d60f67e89b633e3e392dfb1880147d70584b2dfbb184653602af3814f1",
+    "checks": 0,
+    "seconds": 7.9,
+    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "module": "I180Embed",
+    "threads": 4,
+    "source": "39e44d2393c9592d34827e8a41b6de20ebfb96cc63e321d47902453402460295",
+    "obj": "149174ce228b9a75b23345281590d18acd18c7b27553308c9d297dd06eff5427",
+    "checks": 5,
+    "seconds": 8.37,
+    "log": "0dace09a5f85cd405f4057937265dfe82bbecb82b01a9a6f98329cf621847796"
+  },
+  {
+    "module": "I180Mach",
+    "threads": 4,
+    "source": "b43afef741cb038b61d32472539481190c228fc55ad5c98abfc5e185dc856f72",
+    "obj": "e37b497c1b593c83baec557272f654d8d09d12b2fe049b3d7a581b6e3d60cae9",
+    "checks": 5,
+    "seconds": 8.34,
+    "log": "0fd14603cf0a7ca87650b1be712a1270ebb20e87679531a58a0e07e21b5e8944"
+  },
+  {
+    "module": "I180Numbers",
+    "threads": 4,
+    "source": "8320afd86eddedd5b452fbed2d07553338255ae96fa2dcc057ccba3c5151d2fc",
+    "obj": "d3fdfc4885750762cb536fcd5d2d1eb1cb02d4281983349611839ef355774fd9",
+    "checks": 6,
+    "seconds": 14.32,
+    "log": "eace210095a347259aa03a5d2950cfa5db1d7f8ca6557a3a4ca416ed52727bf6"
+  },
+  {
+    "module": "I180Pair",
+    "threads": 4,
+    "source": "f023b30255c0281e7d8da40cea76c0e3412a233752ef00b04971dd946fef0242",
+    "obj": "c14aaf0996b03ab26cb2073ffa2e5e695c26f02aa46570579fa6aaf72afb9b97",
+    "checks": 3,
+    "seconds": 8.28,
+    "log": "561d33467824b57a662234149f161ab7f99a2baad018ebda4969a57f6fbb2cad"
+  },
+  {
+    "module": "I180Product",
+    "threads": 4,
+    "source": "d12dcb04e9066efdb3d05bee00bcefb0b11781b6e7001e1b69bef6bd77fe5b0c",
+    "obj": "3d3fd392215dc3bc54c92125acd0c614cfde2c05aeab256ed3808bfd87e14391",
+    "checks": 2,
+    "seconds": 8.4,
+    "log": "055f6e71854cbf71bf5b9e759c81546a2798c42b0d992cd90c304ea048a3a90e"
+  },
+  {
+    "module": "I180Tail",
+    "threads": 4,
+    "source": "89d9fab6bd168446d7eac66e04f335cabce7e60ca205edb030cbfa7ff5eb15f0",
+    "obj": "f8626226386bac16586177c484b29b63b0b266d03acb16ac74b2e23a15ea23e8",
+    "checks": 6,
+    "seconds": 8.75,
+    "log": "a076598b112157cf16b1034bbce257430b031a0fdbbaf4def4c2af6f518f944b"
+  },
+  {
+    "module": "I180Transfer",
+    "threads": 4,
+    "source": "1dc6f60eaa74f47b3309040c838458110ab0e69a3bb60ef2c8fa53da7306c17c",
+    "obj": "e4d4b277d021e78dd823112776ad985f202c60f859ec641f39dfb3e28b619232",
+    "checks": 3,
+    "seconds": 8.63,
+    "log": "e69f9ffe3cf456d9f721f3e99d36d09e31e88e0d66b49d68420ed79300e60af0"
+  },
+  {
+    "module": "I180Select",
+    "threads": 4,
+    "source": "b20a0f084229a93ac796836c9086898c10ed81a6f18353ed761d7afe5e577871",
+    "obj": "5147deadd7cbdb41b3822b98fba3807502be217a8f46ba89cbd4f1f8a746c5da",
+    "checks": 6,
+    "seconds": 8.66,
+    "log": "b47e017da429c309bacab12d6af125e4a19fe1e9ea8850c164ab31e1ef21ab19"
+  },
+  {
+    "module": "I180Evaluation",
+    "threads": 4,
+    "source": "cf9e7f95168f10e020df5bc7da6aec0b47245e691c3aef638ce68b23e286fdb3",
+    "obj": "0811a5ce331a619eb53b9de1336691449fcd6e1113838f8fc145c7fc76d3ec79",
+    "checks": 2,
+    "seconds": 9.48,
+    "log": "06767933e40ecd51c4d0151c26a8b915ffdd83feff02440d265f7fd981ffc86d"
+  },
+  {
+    "module": "I180Bounds",
+    "threads": 4,
+    "source": "78e07ef3abab2059dd1f801925abae2230c1bcfe2c06b61f7addf8bfbc5c5836",
+    "obj": "43daf279163cde1feef228beff5b31158c664cb0822d2f346aedce839f9c7b96",
+    "checks": 3,
+    "seconds": 8.3,
+    "log": "6db97799d5070511fc88c038a716a251acd77caf80e1fba920e91b82c9389918"
+  },
+  {
+    "module": "I180Final",
+    "threads": 4,
+    "source": "901ab0688b46c91be0b6e1d589e9ca401a0257746ff89527ca2d19c9bcd8750f",
+    "obj": "5ac64c8fede68d5252afdcdb5269f2a0e414c2d0f0add4ed67c8cf3007ff2c9f",
+    "checks": 5,
+    "seconds": 8.28,
+    "log": "bc4d9b743f186010972575aaca08c871af4d64c75f43d2b343f2ba24d9cca883"
+  },
+  {
+    "module": "I180All",
+    "threads": 4,
+    "source": "f0efe15abcd310d543d36939cbbf767d10d5f05612bfe8e7806edf6d64dd14cb",
+    "obj": "ae77e0bc348bf228fdb93b79516c4cab75b7fdd86d99e8cbefc0df84ce980af2",
+    "checks": 6,
+    "seconds": 8.75,
+    "log": "8bcca072153b9687ab668ab2615a2825aef54e68336977e7178e713969b68124"
+  },
+  {
+    "module": "LocalChain",
+    "threads": 4,
+    "source": "4c33877d9141c0b5fcb68a7c719e4f483cdca46717c21115d73d702101eb5d4b",
+    "obj": "ff8e9ac19cf5e8c782278205b45e78d56db19592d654826b4f3fa2a5971037f8",
+    "checks": 3,
+    "seconds": 8.74,
+    "log": "90dcfef5437007195be3a594f5d78f69940a4f009a13de06e8a53c397b7c42b8"
+  },
+  {
+    "module": "GridEstimate",
+    "threads": 4,
+    "source": "5846c6fb8b8cbcb4d25b0b7a1693a7dcabdff1c8089e1c6937432e125883d85d",
+    "obj": "49a7e4a015eaaf19e77d3ae9f5cd7f26b6a927422645c53c6748ac9f7019d162",
+    "checks": 8,
+    "seconds": 9.56,
+    "log": "6ed9f032fab390cd0943e195bfbc89f1c00425d4da337e2e67575d140f46174e"
+  },
+  {
+    "module": "Frobenius",
+    "threads": 4,
+    "source": "4000526ad66b544fef55507bbcb6bfd30693617a25155d164aaec9eb17626f12",
+    "obj": "c1e0eca342c80a8964b52c91bd41045a798fb3ef914a46955d600d28411a2e19",
+    "checks": 6,
+    "seconds": 9.35,
+    "log": "9c5f9a2927a1d95af31f786dee6f24c87e64078aa6b6f644c3872b1565d4dc9b"
+  },
+  {
+    "module": "LocalTable",
+    "threads": 4,
+    "source": "c78661d21b7eb61b58c0824fb365efa837a996571b5c96deed424adfda4e360b",
+    "obj": "5451959855af99adfca26fd5f3970c2552c91438c277b5827d8de8b5e2de0caf",
+    "checks": 74,
+    "seconds": 33.23,
+    "log": "9e852840963c32ba21b88ef39f2a727a54fd79bd7265999af363e5f71f095126"
+  },
+  {
+    "module": "LogIntegrals",
+    "threads": 4,
+    "source": "6d3e20c0e658e96a928382f7fbe3bcd41fc43b65598079cf0ce90551851e4678",
+    "obj": "65690893f31277ba1a9900745b91d42efbe7f0b43225db94b109a88e119f390e",
+    "checks": 6,
+    "seconds": 11.48,
+    "log": "b79eaa02af44dbda5f790e6b517160c80495ea3bf6b801299f2c8a3d1c03fc71"
+  },
+  {
+    "module": "PeriodLinks",
+    "threads": 4,
+    "source": "a2d9f941b605ddb04131953aea38c042c56843a0583f419e97c74c02cb505961",
+    "obj": "2d836ea30ca3df46a49d896ffb39f5dc3b6ba8c3ea67ef7d48d8afb5f60c95a1",
+    "checks": 4,
+    "seconds": 8.6,
+    "log": "1a13db2d9637417124f20b31af3a9caca15918046987166b9135125fa6474f28"
+  },
+  {
+    "module": "OrbitWitnesses",
+    "threads": 4,
+    "source": "034c5c61e93c94b4c0d1412f0b14a8789b7c5ded253d030d436ffa6948b55fcc",
+    "obj": "e480754800cd1e881393db6eb6e77502e1d1200a68e6520790e9b2dd9d8a1ec8",
+    "checks": 6,
+    "seconds": 9.23,
+    "log": "8e8c93cd397442be978caf6826d0a5d4cf7eb48e7472798e1f2900aa71a18b41"
+  },
+  {
+    "module": "CharacterLift",
+    "threads": 4,
+    "source": "1433c4a054d4f38414d384bac7d7ea0917297cbe1ee9ddcaf4a7dd7d07396aaf",
+    "obj": "a061a009889dc3d489ee5c9eaf82456e795f467f01c98d831a597b0eaa9f40d4",
+    "checks": 4,
+    "seconds": 9.02,
+    "log": "a26896b72b1a5a5cf80e635e673bc4b8543dafaa241ef4fe17da6e8026475de4"
+  },
+  {
+    "module": "PaperBridges",
+    "threads": 4,
+    "source": "f4cedfc4be52a09c75289b65af29da7e2c9aa6e645cfdb119a18892b02b5b36d",
+    "obj": "c9b91fcfd7983a226b3ee815e80557347ed2630bd9bb5973360602a8cc03c8b6",
+    "checks": 0,
+    "seconds": 8.32,
+    "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "module": "CanonicalGridCheck",
+    "threads": 4,
+    "source": "c563f562c3d90622d4a8d3d6be87dee91a6315d364ca496f5b87b894f05f3994",
+    "obj": "fd7550a8a2b7c0aff7718556110615518c2735f5756595900e5e03da55011851",
+    "checks": 2,
+    "seconds": 8.75,
+    "log": "0f335be88e5427953c763f147e6affdc6d607b8871a36a8d8c45e2e424862df4"
+  }
+]

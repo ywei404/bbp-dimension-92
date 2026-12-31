@@ -1,0 +1,4 @@
+'BBP.Period.directSum_mul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Period.blockIndex_eval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Period.BettiSystem.orbit_of_direct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Period.linear_of_direct_orbit' depends on axioms: [propext, Classical.choice, Quot.sound]

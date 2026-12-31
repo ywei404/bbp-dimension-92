@@ -1,0 +1,4 @@
+'BBP.Summand.Comparison.respects' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Summand.System.deRham_square' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Summand.System.etale_square' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Summand.System.realizations' depends on axioms: [propext, Classical.choice, Quot.sound]

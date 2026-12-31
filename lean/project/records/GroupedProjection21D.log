@@ -1,0 +1,14 @@
+'BBP.Upper.QReduction.Projections.verify21_169' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Upper.QReduction.Projections.verify21_170' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Upper.QReduction.Projections.verify21_171' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Upper.QReduction.Projections.verify21_172' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Upper.QReduction.Projections.verify21_173' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Upper.QReduction.Projections.verify21_174' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Upper.QReduction.Projections.verify21_175' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Upper.QReduction.Projections.verify21_176' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Upper.QReduction.Projections.verify21_177' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Upper.QReduction.Projections.verify21_178' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Upper.QReduction.Projections.verify21_179' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Upper.QReduction.Projections.verify21_180' depends on axioms: [propext, Classical.choice, Quot.sound]
+"4.37.1"
+True.intro : True

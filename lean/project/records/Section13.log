@@ -1,0 +1,7 @@
+'BBP.Formal94.H₁_agrees' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Formal94.independent94' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Formal94.relation_counts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Formal94.formal_and_evaluated' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Formal94.exact_lift_iff_germ_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Formal94.all_twelve_irreducible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Formal94.six_zero_classes' depends on axioms: [propext, Classical.choice, Quot.sound]

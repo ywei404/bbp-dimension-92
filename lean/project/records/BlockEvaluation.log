@@ -1,0 +1,3 @@
+'BBP.Second.Cert.evaluate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Second.both_sums' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Second.value_mem' depends on axioms: [propext, Classical.choice, Quot.sound]

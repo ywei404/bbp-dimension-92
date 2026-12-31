@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env
+*.log
+lean/.lake/
+*.olean
+*.ilean
+BBP_Dimension_92.pdf
+BBP_Dimension_92.tex
+*.bundle
+*.zip

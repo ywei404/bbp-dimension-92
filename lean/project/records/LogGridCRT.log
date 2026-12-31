@@ -1,0 +1,5 @@
+LogGridCRT.lean:108:13: warning: Unused tactic linter: `try` can be removed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+'BBP.LogGrid.CRT.ev_poly' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.LogGrid.CRT.orbit' depends on axioms: [propext, Classical.choice, Quot.sound]

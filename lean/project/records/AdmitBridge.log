@@ -1,0 +1,3 @@
+'BBP.Pairs.actual_generators' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Pairs.in_span_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Pairs.paired_realized_iff' depends on axioms: [propext, Classical.choice, Quot.sound]

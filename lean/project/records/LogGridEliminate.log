@@ -1,0 +1,4 @@
+'BBP.LogGrid.det2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.LogGrid.kill2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.LogGrid.kill5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.LogGrid.line3' depends on axioms: [propext, Classical.choice, Quot.sound]

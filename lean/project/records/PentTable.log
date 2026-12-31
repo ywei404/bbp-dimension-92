@@ -1,0 +1,3 @@
+'BBP.Pent.row_checks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Pent.seed_checks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Pent.lengths' does not depend on any axioms

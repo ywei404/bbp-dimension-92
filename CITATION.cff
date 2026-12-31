@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+message: "Please cite the accompanying manuscript and identify the revision of the software used."
+type: software
+title: "The 92-Dimensional BBP Space of Algebraic Multiples of π — Verification software and Lean proofs"
+version: "v13r3"
+authors:
+  - family-names: "Wei"
+    given-names: "Yuchen"
+    affiliation: "University of Auckland"
+keywords:
+  - "BBP series"
+  - "Lean 4"
+  - "formal verification"

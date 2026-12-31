@@ -1,0 +1,3 @@
+'BBP.Second.choose_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Second.choose_cert' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Second.part_exists' depends on axioms: [propext, Classical.choice, Quot.sound]

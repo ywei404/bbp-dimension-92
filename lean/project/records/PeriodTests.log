@@ -1,0 +1,5 @@
+'BBP.Period.GridData.obstruction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Period.GridData.radial' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Period.GridData.test_Z' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Period.GridData.test_C' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Period.GridData.bridge' depends on axioms: [propext, Classical.choice, Quot.sound]

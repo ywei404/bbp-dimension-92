@@ -1,0 +1,3 @@
+'BBP.Summand.SectionMaps.image_complement' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Summand.exact_parts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Summand.transport_parts' depends on axioms: [propext, Classical.choice, Quot.sound]

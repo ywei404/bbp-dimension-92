@@ -1,0 +1,1 @@
+'BBP.Angle.angular_derivative' depends on axioms: [propext, Classical.choice, Quot.sound]

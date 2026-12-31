@@ -1,0 +1,2 @@
+'BBP.Period.leftPolynomial_eval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Period.PolynomialPeriod.linear' depends on axioms: [propext, Classical.choice, Quot.sound]

@@ -1,0 +1,3 @@
+'BBP.Period.Family.classification' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Period.Family.linear_input_of_preprint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BBP.Period.Family.classification_of_preprint' depends on axioms: [propext, Classical.choice, Quot.sound]
